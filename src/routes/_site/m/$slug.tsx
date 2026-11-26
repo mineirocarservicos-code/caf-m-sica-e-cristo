@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Headphones, Mic2, Share2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Headphones, Mic2 } from "lucide-react";
+import { useEffect } from "react";
 import { formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
-import { songLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SongList } from "@/components/site/SongList";
+import { CommentsSection, SocialActions } from "@/components/site/Social";
 
 // LINK PERMANENTE DA MÚSICA: /m/{slug}
 // É este endereço que vai no QR Code do livro. Trocar o MP3, a capa ou o título
@@ -28,7 +28,6 @@ function SongPage() {
   });
   const more = useQuery({ queryKey: ["songs"], queryFn: listSongs });
   const { current, isPlaying, playQueue, toggle, load } = usePlayer();
-  const [copied, setCopied] = useState(false);
 
   const song = data?.song ?? null;
   const track = song ? toTrack(song) : null;
@@ -70,21 +69,6 @@ function SongPage() {
     );
   }
 
-  const share = async () => {
-    const url = songLink(song.slug);
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: song.title, text: `Ouça "${song.title}"`, url });
-        return;
-      }
-    } catch {
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const others = (more.data ?? []).filter((s) => s.id !== song.id).slice(0, 5);
 
   return (
@@ -110,21 +94,23 @@ function SongPage() {
             onClick={() => (isCurrent ? toggle() : track && playQueue([track], 0))}
             className={track ? "" : "pointer-events-none opacity-40"}
           />
-          <button
-            type="button"
-            onClick={share}
-            aria-label="Compartilhar"
-            className="flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-bold text-[var(--text)] transition hover:border-white"
-          >
-            {copied ? <Check size={16} /> : <Share2 size={16} />}
-            {copied ? "Link copiado" : "Compartilhar"}
-          </button>
+          <SocialActions
+            songId={song.id}
+            title={song.title}
+            slug={song.slug}
+            onComment={() =>
+              document.getElementById("comentarios")?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            size={26}
+            className="[&_button:not([aria-pressed=true])]:!text-[var(--text)]"
+          />
           {!track && <span className="text-sm text-[var(--text-muted)]">Áudio em breve</span>}
         </div>
       </PageHeader>
 
       <div className="grid gap-8 px-4 sm:px-8 lg:grid-cols-[1fr_340px]">
-        {song.lyrics ? (
+        <div className="space-y-8">
+        {song.lyrics && (
           <section className="rounded-xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
             <h2 className="mb-5 flex items-center gap-2 text-xl font-bold">
               <Mic2 size={22} /> Letra
@@ -133,9 +119,9 @@ function SongPage() {
               {song.lyrics}
             </div>
           </section>
-        ) : (
-          <div />
         )}
+          <CommentsSection songId={song.id} />
+        </div>
 
         {others.length > 0 && (
           <aside>

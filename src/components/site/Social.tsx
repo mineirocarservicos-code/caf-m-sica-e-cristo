@@ -1,0 +1,261 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Check, Heart, MessageCircle, Send, Share2, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { songLink } from "@/lib/db";
+import {
+  getSavedName,
+  postComment,
+  saveName,
+  timeAgo,
+  useCommentCount,
+  useComments,
+  useLike,
+} from "@/lib/social";
+
+function compact(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",")} mil`;
+  return String(n);
+}
+
+export async function shareSong(title: string, slug: string): Promise<"shared" | "copied" | "none"> {
+  const url = songLink(slug);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, text: `Ouça "${title}" — Café, Música e Cristo`, url });
+      return "shared";
+    }
+    await navigator.clipboard.writeText(url);
+    return "copied";
+  } catch {
+    return "none";
+  }
+}
+
+/** Botão de curtir (coração) com contagem. */
+export function LikeButton({ songId, size = 22, showCount = true }: { songId: string; size?: number; showCount?: boolean }) {
+  const { liked, likes, toggle } = useLike(songId);
+  const [pop, setPop] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!liked) {
+          setPop(true);
+          setTimeout(() => setPop(false), 350);
+        }
+        toggle();
+      }}
+      aria-pressed={liked}
+      aria-label={liked ? "Descurtir" : "Curtir"}
+      title={liked ? "Descurtir" : "Curtir"}
+      className={`inline-flex items-center gap-1.5 rounded-full p-2 transition ${liked ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+    >
+      <Heart
+        size={size}
+        fill={liked ? "currentColor" : "none"}
+        className={`transition-transform duration-300 ${pop ? "scale-125" : "scale-100"}`}
+      />
+      {showCount && likes > 0 && <span className="text-sm font-semibold tabular-nums">{compact(likes)}</span>}
+    </button>
+  );
+}
+
+/** Linha de ações: curtir, comentar, compartilhar. */
+export function SocialActions({
+  songId,
+  title,
+  slug,
+  onComment,
+  size = 24,
+  className = "",
+}: {
+  songId: string;
+  title: string;
+  slug: string;
+  onComment: () => void;
+  size?: number;
+  className?: string;
+}) {
+  const count = useCommentCount(songId);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className={`flex items-center gap-1 ${className}`}>
+      <LikeButton songId={songId} size={size} />
+      <button
+        type="button"
+        onClick={onComment}
+        aria-label="Comentar"
+        title="Comentar"
+        className="inline-flex items-center gap-1.5 rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text)]"
+      >
+        <MessageCircle size={size} />
+        {(count.data ?? 0) > 0 && (
+          <span className="text-sm font-semibold tabular-nums">{compact(count.data ?? 0)}</span>
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={async () => {
+          const r = await shareSong(title, slug);
+          if (r === "copied") {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          }
+        }}
+        aria-label="Compartilhar"
+        title="Compartilhar"
+        className="inline-flex items-center gap-1.5 rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text)]"
+      >
+        {copied ? <Check size={size} /> : <Share2 size={size} />}
+        {copied && <span className="text-sm font-semibold">Link copiado</span>}
+      </button>
+    </div>
+  );
+}
+
+function CommentForm({ songId, autoFocus = false }: { songId: string; autoFocus?: boolean }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => setName(getSavedName()), []);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !message.trim()) {
+      setError("Escreva seu nome e o comentário.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await postComment(songId, name, message);
+      saveName(name.trim());
+      setMessage("");
+      await queryClient.invalidateQueries({ queryKey: ["song-comments", songId] });
+      await queryClient.invalidateQueries({ queryKey: ["song-comment-count", songId] });
+    } catch {
+      setError("Não foi possível enviar agora. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        maxLength={60}
+        placeholder="Seu nome"
+        className="w-full rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-2.5 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]"
+      />
+      <div className="flex items-end gap-2">
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={600}
+          rows={2}
+          autoFocus={autoFocus}
+          placeholder="Escreva um comentário, um testemunho, um amém…"
+          className="min-h-[48px] flex-1 resize-none rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-2.5 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]"
+        />
+        <button
+          type="submit"
+          disabled={busy}
+          aria-label="Enviar comentário"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] transition hover:scale-105 disabled:opacity-50"
+        >
+          <Send size={20} />
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-400">{error}</p>}
+    </form>
+  );
+}
+
+function CommentList({ songId }: { songId: string }) {
+  const { data, isLoading } = useComments(songId);
+  if (isLoading) return <p className="py-4 text-sm text-[var(--text-muted)]">Carregando comentários…</p>;
+  if (!data || data.length === 0) {
+    return (
+      <p className="py-6 text-center text-sm text-[var(--text-muted)]">
+        Ninguém comentou ainda. Seja o primeiro!
+      </p>
+    );
+  }
+  return (
+    <ul className="space-y-4">
+      {data.map((c) => (
+        <li key={c.id} className="flex gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/20 text-sm font-bold uppercase text-[var(--brand)]">
+            {c.author_name.trim().charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <p className="text-sm">
+              <span className="font-bold text-[var(--text)]">{c.author_name}</span>{" "}
+              <span className="text-[var(--text-muted)]">· {timeAgo(c.created_at)}</span>
+            </p>
+            <p className="mt-0.5 whitespace-pre-line break-words text-[var(--text)]/90">{c.message}</p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Seção de comentários (página da música). */
+export function CommentsSection({ songId }: { songId: string }) {
+  const count = useCommentCount(songId);
+  return (
+    <section id="comentarios" className="rounded-xl bg-[var(--surface-2)] p-5 sm:p-6">
+      <h2 className="mb-4 flex items-center gap-2 text-xl font-bold">
+        <MessageCircle size={22} className="text-[var(--brand)]" /> Comentários
+        {(count.data ?? 0) > 0 && <span className="text-[var(--text-muted)]">({count.data})</span>}
+      </h2>
+      <CommentForm songId={songId} />
+      <div className="mt-6">
+        <CommentList songId={songId} />
+      </div>
+    </section>
+  );
+}
+
+/** Painel de comentários que sobe por cima do player. */
+export function CommentsSheet({
+  songId,
+  title,
+  open,
+  onClose,
+}: {
+  songId: string;
+  title: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
+      <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
+      <div className="relative flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--surface-2)] text-[var(--text)] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--stroke)] p-4">
+          <div className="min-w-0">
+            <p className="text-lg font-bold">Comentários</p>
+            <p className="truncate text-sm text-[var(--text-muted)]">{title}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+            <X size={22} />
+          </button>
+        </div>
+        <div className="dark-scroll flex-1 overflow-y-auto p-4">
+          <CommentList songId={songId} />
+        </div>
+        <div className="border-t border-[var(--stroke)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <CommentForm songId={songId} />
+        </div>
+      </div>
+    </div>
+  );
+}

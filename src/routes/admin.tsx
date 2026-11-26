@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Menu as MenuIcon,
+  MessageCircle,
   Mic,
   Music2,
   Newspaper,
@@ -86,7 +87,8 @@ type AdminPath =
   | "/admin/musicas"
   | "/admin/playlists"
   | "/admin/banners"
-  | "/admin/configuracoes";
+  | "/admin/configuracoes"
+  | "/admin/comentarios";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -100,6 +102,7 @@ const MENU: { group: string; items: MenuLink[] }[] = [
       { label: "Músicas", icon: Music2, to: "/admin/musicas" },
       { label: "Playlists e bibliotecas", icon: ListMusic, to: "/admin/playlists" },
       { label: "Categorias de música", icon: Tags, resource: "categorias-musica" },
+      { label: "Comentários", icon: MessageCircle, to: "/admin/comentarios" },
     ],
   },
   {

@@ -15,12 +15,12 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { formatTime } from "@/lib/api";
 import { useDominantColor } from "@/lib/color";
-import { songLink } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { SoundBars } from "@/components/site/Decor";
+import { CommentsSheet, LikeButton, SocialActions, shareSong } from "@/components/site/Social";
 import { usePlayer } from "./PlayerProvider";
 
 function ProgressBar({ large = false }: { large?: boolean }) {
@@ -175,6 +175,7 @@ export function PlayerBar() {
   const { current, isPlaying, toggle, setExpanded, currentTime, duration } = usePlayer();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const tint = useDominantColor(current?.coverUrl);
+  const [commentsOpen, setCommentsOpen] = useState(false);
   if (!current) return null;
   const inAdmin = pathname.startsWith("/admin");
   const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
@@ -205,6 +206,11 @@ export function PlayerBar() {
                 <p className="truncate text-xs opacity-80">{subtitle}</p>
               </div>
             </button>
+            {!isEpisode && (
+              <span className="shrink-0 [&_button:not([aria-pressed=true])]:!text-[var(--text)]">
+                <LikeButton songId={current.id} size={22} showCount={false} />
+              </span>
+            )}
             <button
               type="button"
               onClick={toggle}
@@ -242,6 +248,16 @@ export function PlayerBar() {
             )}
             <p className="truncate text-xs text-[var(--text-muted)]">{subtitle}</p>
           </div>
+          {!isEpisode && (
+            <SocialActions
+              songId={current.id}
+              title={current.title}
+              slug={current.slug}
+              onComment={() => setCommentsOpen(true)}
+              size={18}
+              className="shrink-0"
+            />
+          )}
         </div>
         <div className="flex w-[40%] max-w-[720px] flex-col items-center gap-1">
           <Controls />
@@ -255,12 +271,20 @@ export function PlayerBar() {
         </div>
       </div>
 
-      <FullPlayer tint={tint} />
+      <FullPlayer tint={tint} onComment={() => setCommentsOpen(true)} />
+      {!isEpisode && (
+        <CommentsSheet
+          songId={current.id}
+          title={current.title}
+          open={commentsOpen}
+          onClose={() => setCommentsOpen(false)}
+        />
+      )}
     </>
   );
 }
 
-function FullPlayer({ tint }: { tint: string }) {
+function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }) {
   const { current, expanded, setExpanded, queue, index, playQueue, isPlaying } = usePlayer();
 
   useEffect(() => {
@@ -278,7 +302,11 @@ function FullPlayer({ tint }: { tint: string }) {
   if (!current || !expanded) return null;
 
   const share = async () => {
-    const url = current.kind === "episode" ? `${window.location.origin}/podcast` : songLink(current.slug);
+    if (current.kind !== "episode") {
+      await shareSong(current.title, current.slug);
+      return;
+    }
+    const url = `${window.location.origin}/podcast`;
     try {
       if (navigator.share) return await navigator.share({ title: current.title, url });
       await navigator.clipboard.writeText(url);
@@ -343,7 +371,17 @@ function FullPlayer({ tint }: { tint: string }) {
                 </p>
               </div>
             </div>
-            <div className="mt-6">
+            {current.kind !== "episode" && (
+              <SocialActions
+                songId={current.id}
+                title={current.title}
+                slug={current.slug}
+                onComment={onComment}
+                size={26}
+                className="-ml-2 mt-4 [&_button:not([aria-pressed=true])]:!text-[var(--text)]"
+              />
+            )}
+            <div className="mt-4">
               <ProgressBar large />
             </div>
             <div className="mt-4">
