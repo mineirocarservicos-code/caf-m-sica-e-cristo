@@ -33,7 +33,32 @@ where (kind, slug) in (
   ('music', 'cura-e-restauracao'), ('music', 'testemunho'),
   ('product', 'livros'), ('product', 'canecas'), ('post', 'fe-e-vida'));
 
--- Este teste fica pendente enquanto o workspace bloquear buckets públicos.
-select 'audio e covers públicos' as test,
-  count(*) = 2 and coalesce(bool_and(public), false) as passed
+select 'audio e covers privados' as test,
+  count(*) = 2 and coalesce(bool_and(not public), false) as passed
 from storage.buckets where id in ('audio', 'covers');
+
+select 'leitura de audio e covers para todos' as test,
+  count(*) = 1 as passed
+from pg_policies
+where schemaname = 'storage' and tablename = 'objects' and cmd = 'SELECT'
+  and roles = array['public']::name[]
+  and qual = '(bucket_id = ANY (ARRAY[''audio''::text, ''covers''::text]))';
+
+select 'envio de audio e covers somente para admin' as test,
+  count(*) = 1 as passed
+from pg_policies
+where schemaname = 'storage' and tablename = 'objects' and cmd = 'INSERT'
+  and with_check = '((bucket_id = ANY (ARRAY[''audio''::text, ''covers''::text])) AND is_admin())';
+
+select 'troca de audio e covers somente para admin' as test,
+  count(*) = 1 as passed
+from pg_policies
+where schemaname = 'storage' and tablename = 'objects' and cmd = 'UPDATE'
+  and qual = '((bucket_id = ANY (ARRAY[''audio''::text, ''covers''::text])) AND is_admin())'
+  and (with_check is null or with_check = qual);
+
+select 'exclusão de audio e covers somente para admin' as test,
+  count(*) = 1 as passed
+from pg_policies
+where schemaname = 'storage' and tablename = 'objects' and cmd = 'DELETE'
+  and qual = '((bucket_id = ANY (ARRAY[''audio''::text, ''covers''::text])) AND is_admin())';
