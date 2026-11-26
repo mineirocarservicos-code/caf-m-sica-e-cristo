@@ -1,0 +1,404 @@
+import {
+  capitalizeFirst,
+  formatRef,
+  getVerses,
+  loadBooks,
+  parseReference,
+  type Ref,
+  type Verse,
+} from "./bible";
+import { db } from "./db";
+
+/**
+ * Versículo do dia.
+ * Cada dia do ano mostra uma entrada desta lista (gira em ciclo).
+ * Se no painel houver um Devocional publicado com a data de hoje, ele tem prioridade.
+ */
+export type DailyEntry = {
+  /** Versículo em destaque no card. */
+  verse: string;
+  /** Passagem completa sugerida para leitura. */
+  passage: string;
+  /** Mensagem curta do dia. */
+  message: string;
+  /** Nota de rodapé (contexto da passagem). */
+  note: string;
+};
+
+export const DAILY: DailyEntry[] = [
+  {
+    verse: "Jo 3:16",
+    passage: "Jo 3:14-21",
+    message:
+      "Antes de você fazer qualquer coisa certa, Deus já tinha decidido te amar. Hoje, descanse nesse amor que não depende de você.",
+    note: "Jesus fala com Nicodemos, um mestre da lei que foi até Ele de noite, cheio de perguntas. A resposta foi a maior declaração de amor da Bíblia.",
+  },
+  {
+    verse: "Sl 23:4",
+    passage: "Sl 23:1-6",
+    message:
+      "O vale pode ser escuro, mas você não atravessa sozinho. O Pastor vai na frente, e a vara e o cajado Dele são cuidado, não castigo.",
+    note: "Davi foi pastor de ovelhas antes de ser rei. Ele escreve sobre Deus a partir do que conhecia: um pastor que guia, protege e não abandona.",
+  },
+  {
+    verse: "Mt 11:28",
+    passage: "Mt 11:25-30",
+    message:
+      "Jesus não pede que você chegue forte. Ele chama justamente quem está cansado. Leve o peso de hoje até Ele.",
+    note: "O \"jugo\" era a peça de madeira que unia dois bois no trabalho. Jesus convida a caminhar junto com Ele, que carrega o lado mais pesado.",
+  },
+  {
+    verse: "Is 41:10",
+    passage: "Is 41:8-13",
+    message:
+      "O medo fala alto, mas a promessa fala mais: Deus está contigo, te fortalece e te segura pela mão.",
+    note: "Isaías escreve a um povo que se sentia pequeno e esquecido. Deus lembra que eles são escolhidos e que a mão Dele não solta.",
+  },
+  {
+    verse: "Fp 4:6-7",
+    passage: "Fp 4:4-9",
+    message:
+      "Troque a ansiedade por oração. Conte tudo a Deus, agradeça, e deixe a paz Dele guardar seu coração.",
+    note: "Paulo escreveu esta carta preso, e mesmo assim fala de alegria e paz. A paz de Deus não depende das circunstâncias.",
+  },
+  {
+    verse: "Rm 8:28",
+    passage: "Rm 8:28-39",
+    message:
+      "Nem tudo o que acontece é bom, mas Deus é capaz de usar tudo para o seu bem. Nada fica fora das mãos Dele.",
+    note: "O capítulo termina dizendo que nada, nem a morte, nem a vida, nem o futuro, pode nos separar do amor de Deus em Cristo Jesus.",
+  },
+  {
+    verse: "Is 53:5",
+    passage: "Is 53:3-6",
+    message:
+      "Cada ferida de Jesus tem o seu nome. Ele levou a dor que era sua para te dar paz e cura.",
+    note: "Esta profecia foi escrita cerca de 700 anos antes da cruz e descreve com detalhes o sofrimento do Messias por nós.",
+  },
+  {
+    verse: "Lm 3:22-23",
+    passage: "Lm 3:19-26",
+    message:
+      "Ontem passou. As misericórdias de Deus amanheceram novas hoje, prontas para você.",
+    note: "Jeremias escreve no meio das ruínas de Jerusalém. No pior cenário, ele se lembra de que a fidelidade de Deus continua grande.",
+  },
+  {
+    verse: "Jr 29:11",
+    passage: "Jr 29:10-14",
+    message:
+      "Deus pensa em você com paz, não com mal. O seu futuro tem esperança, mesmo que hoje você ainda não veja.",
+    note: "A promessa foi feita a um povo exilado na Babilônia. Deus pediu que plantassem, construíssem e esperassem: Ele cumpriria a palavra.",
+  },
+  {
+    verse: "Sl 46:10",
+    passage: "Sl 46:1-11",
+    message:
+      "Pare um pouco. Respire. Antes de resolver tudo, lembre que Deus é Deus, e Ele está no controle.",
+    note: "O salmo começa no meio de terremotos e mares agitados e termina em silêncio e confiança: o Senhor está conosco.",
+  },
+  {
+    verse: "Js 1:9",
+    passage: "Js 1:5-9",
+    message:
+      "Coragem não é ausência de medo. É seguir em frente sabendo que Deus vai com você onde quer que você for.",
+    note: "Josué recebia a missão de liderar o povo depois de Moisés. Deus repete três vezes: seja forte e corajoso.",
+  },
+  {
+    verse: "Mt 6:33",
+    passage: "Mt 6:25-34",
+    message:
+      "Coloque Deus em primeiro lugar hoje: na agenda, nas escolhas e no coração. O resto, Ele acrescenta.",
+    note: "Jesus aponta para as aves e os lírios: se Deus cuida deles com tanto carinho, quanto mais de você.",
+  },
+  {
+    verse: "Pv 3:5-6",
+    passage: "Pv 3:1-8",
+    message:
+      "Você não precisa entender tudo para confiar. Entregue o caminho a Deus, e Ele endireita as veredas.",
+    note: "Provérbios é um livro de conselhos de pai para filho. Este é um dos mais conhecidos: confiança de coração inteiro.",
+  },
+  {
+    verse: "2Co 12:9",
+    passage: "2Co 12:7-10",
+    message:
+      "A sua fraqueza não assusta Deus. É justamente ali que a graça Dele aparece com mais força.",
+    note: "Paulo pediu três vezes para Deus tirar um sofrimento. A resposta não foi o fim da dor, mas uma graça que bastava.",
+  },
+  {
+    verse: "Sl 147:3",
+    passage: "Sl 147:1-6",
+    message:
+      "Jesus sara o coração partido. Ele conhece cada pedaço e sabe como juntar de novo.",
+    note: "O mesmo Deus que conta as estrelas e chama cada uma pelo nome se abaixa para cuidar das feridas do coração.",
+  },
+  {
+    verse: "Jo 14:27",
+    passage: "Jo 14:23-27",
+    message:
+      "A paz que o mundo oferece passa. A paz de Jesus fica, mesmo quando tudo ao redor balança.",
+    note: "Jesus disse estas palavras na última ceia, horas antes da cruz. Ele deixou paz como herança para os discípulos.",
+  },
+  {
+    verse: "Jo 10:11",
+    passage: "Jo 10:11-18",
+    message:
+      "Você tem um Pastor que deu a vida por você. Não há lugar mais seguro do que perto Dele.",
+    note: "Na época, o pastor dormia na porta do curral para proteger as ovelhas. Jesus foi além: deu a própria vida.",
+  },
+  {
+    verse: "1Jo 4:19",
+    passage: "1Jo 4:7-19",
+    message:
+      "O amor começou do lado de Deus. Tudo o que você oferece a Ele é resposta a um amor que veio primeiro.",
+    note: "João, o discípulo amado, escreve já idoso. A mensagem dele se resume em uma frase: Deus é amor.",
+  },
+  {
+    verse: "Ap 3:20",
+    passage: "Ap 3:19-22",
+    message:
+      "Jesus está batendo à porta. Não com força, mas com paciência. Abra hoje e deixe Ele sentar à mesa com você.",
+    note: "Na cultura bíblica, comer junto era sinal de amizade e intimidade. Jesus quer um relacionamento, não só uma visita.",
+  },
+  {
+    verse: "Sl 91:1-2",
+    passage: "Sl 91:1-16",
+    message:
+      "Existe um esconderijo seguro para a sua alma: a presença de Deus. Corra para lá hoje.",
+    note: "O Salmo 91 é chamado de salmo da proteção. Ele promete que Deus guarda, livra e responde a quem o busca.",
+  },
+  {
+    verse: "Is 40:31",
+    passage: "Is 40:28-31",
+    message:
+      "Se as forças acabaram, ótimo lugar para começar. Quem espera no Senhor ganha forças novas.",
+    note: "A águia, quando envelhece, passa por um tempo de renovação. A imagem fala de recomeço para quem se sente cansado.",
+  },
+  {
+    verse: "Lc 15:20",
+    passage: "Lc 15:11-24",
+    message:
+      "Não importa a distância. O Pai já está olhando para a estrada, pronto para correr até você.",
+    note: "Na parábola do filho pródigo, o pai corre, algo que um homem respeitado não fazia na época. É o retrato do amor de Deus.",
+  },
+  {
+    verse: "Mc 5:34",
+    passage: "Mc 5:25-34",
+    message:
+      "Um toque de fé no manto de Jesus mudou uma história de doze anos. Ele ainda cura e ainda chama de filha, de filho.",
+    note: "A mulher estava doente havia 12 anos e era excluída da comunidade. Jesus não só a curou, mas a chamou de filha em público.",
+  },
+  {
+    verse: "Hb 13:8",
+    passage: "Hb 13:5-8",
+    message:
+      "Tudo muda: pessoas, planos, estações. Jesus não. O mesmo que curou ontem está com você hoje.",
+    note: "O versículo 5 traz uma promessa que acompanha este: \"Nunca te deixarei, nem te desampararei\".",
+  },
+  {
+    verse: "2Co 5:17",
+    passage: "2Co 5:14-21",
+    message:
+      "Em Cristo, o seu passado não define o seu futuro. Ele faz novas todas as coisas, inclusive você.",
+    note: "Paulo, que antes perseguia cristãos, sabia bem o que significava ser transformado pelo amor de Jesus.",
+  },
+  {
+    verse: "Sl 34:8",
+    passage: "Sl 34:1-10",
+    message:
+      "Não fique só ouvindo falar de Deus. Prove, experimente, e veja como Ele é bom.",
+    note: "Davi escreveu este salmo depois de escapar de um grande perigo. É um convite para viver a bondade de Deus na prática.",
+  },
+  {
+    verse: "Jo 8:36",
+    passage: "Jo 8:31-36",
+    message:
+      "Liberdade de verdade não é fazer tudo o que se quer, é ser livre do que te prendia. Jesus liberta de verdade.",
+    note: "Jesus falava a pessoas que diziam nunca ter sido escravas de ninguém, mas que viviam presas ao pecado.",
+  },
+  {
+    verse: "Rm 5:8",
+    passage: "Rm 5:1-8",
+    message:
+      "Deus não esperou você melhorar para te amar. Ele provou o amor Dele quando você ainda estava longe.",
+    note: "Paulo mostra que o amor de Deus não é recompensa: é presente dado a quem não merecia.",
+  },
+  {
+    verse: "Ef 2:8-9",
+    passage: "Ef 2:4-10",
+    message:
+      "Salvação não se compra nem se conquista. É presente. Só resta receber com gratidão.",
+    note: "A palavra \"graça\" significa favor que não se merece. É o coração de todo o evangelho.",
+  },
+  {
+    verse: "Mt 5:14",
+    passage: "Mt 5:13-16",
+    message:
+      "Você é luz. Não para aparecer, mas para que as pessoas vejam Jesus através de você.",
+    note: "Faz parte do Sermão do Monte. As cidades da Galileia eram construídas nos montes e podiam ser vistas de longe à noite.",
+  },
+  {
+    verse: "Sl 121:1-2",
+    passage: "Sl 121:1-8",
+    message:
+      "Quando olhar para os problemas, levante um pouco mais os olhos. O seu socorro vem de quem fez o céu e a terra.",
+    note: "Era cantado pelos peregrinos subindo a Jerusalém. Os montes eram perigosos, mas o Deus deles era maior.",
+  },
+  {
+    verse: "Is 43:2",
+    passage: "Is 43:1-7",
+    message:
+      "Deus não prometeu que não haveria águas e fogo, prometeu que estaria com você dentro deles.",
+    note: "O capítulo começa com Deus dizendo: \"Não temas, eu te chamei pelo teu nome; tu és meu\".",
+  },
+  {
+    verse: "Jo 15:5",
+    passage: "Jo 15:1-11",
+    message:
+      "O ramo não precisa se esforçar para dar fruto, só precisa ficar ligado na videira. Fique perto de Jesus hoje.",
+    note: "Jesus usa a imagem das videiras, muito comuns em Israel, para falar de uma vida ligada a Ele.",
+  },
+  {
+    verse: "Gl 2:20",
+    passage: "Gl 2:16-21",
+    message:
+      "Jesus te amou e se entregou por você. Viva hoje como quem tem Cristo morando dentro.",
+    note: "Paulo resume a vida cristã: não é esforço próprio, é Cristo vivendo em nós pela fé.",
+  },
+  {
+    verse: "Sl 30:5",
+    passage: "Sl 30:1-12",
+    message:
+      "A noite de choro tem fim. A alegria vem pela manhã, e Deus é especialista em amanheceres.",
+    note: "Davi escreveu este salmo para a dedicação da sua casa, lembrando como Deus o tirou de um tempo de dor.",
+  },
+  {
+    verse: "1Pe 5:7",
+    passage: "1Pe 5:6-11",
+    message:
+      "Lance sobre Deus toda a sua ansiedade. Não um pouco: toda. Ele cuida de você.",
+    note: "Pedro, que já tinha afundado no mar por medo, sabia o que era ser segurado pela mão de Jesus.",
+  },
+  {
+    verse: "Lc 4:18-19",
+    passage: "Lc 4:16-21",
+    message:
+      "Jesus veio para os quebrados, os presos, os cegos e os cansados. Se você se vê aí, Ele veio por você.",
+    note: "Na sinagoga de Nazaré, Jesus leu esta profecia de Isaías e disse: \"Hoje se cumpriu esta Escritura\".",
+  },
+  {
+    verse: "Mt 28:20",
+    passage: "Mt 28:16-20",
+    message:
+      "Todos os dias. Os bons e os difíceis. Jesus prometeu estar com você até o fim.",
+    note: "São as últimas palavras de Jesus no evangelho de Mateus, logo antes de voltar para o Pai.",
+  },
+  {
+    verse: "Sl 103:2-3",
+    passage: "Sl 103:1-12",
+    message:
+      "Não se esqueça de nenhum benefício. Ele perdoa, Ele sara, Ele renova. Louve com a alma hoje.",
+    note: "Davi fala consigo mesmo, como quem lembra o próprio coração de tudo o que Deus já fez.",
+  },
+  {
+    verse: "Jo 11:25",
+    passage: "Jo 11:17-27",
+    message:
+      "Onde parece fim, Jesus diz: eu sou a ressurreição. Nenhuma situação é morta demais para Ele.",
+    note: "Jesus disse isso a Marta, diante do túmulo do irmão dela, Lázaro, que Ele ressuscitaria logo depois.",
+  },
+];
+
+export type DailyVerse = {
+  dateKey: string; // AAAA-MM-DD
+  verseRef: string;
+  passageRef: string | null;
+  verses: Verse[];
+  passage: Verse[];
+  message: string;
+  note: string;
+  coverPath: string | null;
+  songId: string | null;
+  fromDevotional: boolean;
+};
+
+/** Data de hoje no horário de Brasília (AAAA-MM-DD). */
+export function todayKey(date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+function dayIndex(key: string): number {
+  const [y, m, d] = key.split("-").map(Number) as [number, number, number];
+  const days = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  return ((days % DAILY.length) + DAILY.length) % DAILY.length;
+}
+
+function finishText(verses: Verse[]): Verse[] {
+  return verses.map((v, i) => ({
+    ...v,
+    text:
+      (i === 0 ? capitalizeFirst(v.text) : v.text).replace(/[;,:]$/, i === verses.length - 1 ? "." : "$&"),
+  }));
+}
+
+export async function getDailyVerse(key = todayKey()): Promise<DailyVerse> {
+  const books = await loadBooks();
+
+  // 1) Devocional publicado para hoje (painel) tem prioridade
+  const { data: dev } = await db()
+    .from("devotionals")
+    .select("*")
+    .eq("publish_date", key)
+    .eq("is_published", true)
+    .limit(1)
+    .maybeSingle();
+  if (dev) {
+    const d = dev as Record<string, unknown>;
+    const refText = String(d["verse_reference"] ?? "");
+    const ref = parseReference(refText, books);
+    const passageRef: Ref | null = ref ? { book: ref.book, chapter: ref.chapter } : null;
+    const verses: Verse[] =
+      typeof d["verse_text"] === "string" && d["verse_text"]
+        ? [{ number: ref?.verseStart ?? 1, text: String(d["verse_text"]) }]
+        : ref
+          ? await getVerses(ref)
+          : [];
+    return {
+      dateKey: key,
+      verseRef: ref ? formatRef(ref) : refText,
+      passageRef: passageRef ? formatRef(passageRef) : null,
+      verses,
+      passage: passageRef ? await getVerses(passageRef) : [],
+      message: String(d["body"] ?? "").split(/\n{2,}/)[0] ?? "",
+      note: String(d["title"] ?? ""),
+      coverPath: (d["cover_path"] as string | null) ?? null,
+      songId: (d["song_id"] as string | null) ?? null,
+      fromDevotional: true,
+    };
+  }
+
+  // 2) Lista do próprio site, um por dia
+  const entry = DAILY[dayIndex(key)]!;
+  const vRef = parseReference(entry.verse, books)!;
+  const pRef = parseReference(entry.passage, books);
+  return {
+    dateKey: key,
+    verseRef: formatRef(vRef),
+    passageRef: pRef ? formatRef(pRef) : null,
+    verses: finishText(await getVerses(vRef)),
+    passage: pRef ? await getVerses(pRef) : [],
+    message: entry.message,
+    note: entry.note,
+    coverPath: null,
+    songId: null,
+    fromDevotional: false,
+  };
+}
+
+export function verseText(verses: Verse[]): string {
+  return verses.map((v) => v.text).join(" ");
+}

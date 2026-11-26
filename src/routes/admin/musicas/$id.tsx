@@ -24,6 +24,8 @@ export const Route = createFileRoute("/admin/musicas/$id")({
 
 type Form = {
   title: string;
+  artist: string;
+  composer: string;
   slug: string;
   lyrics: string;
   description: string;
@@ -34,6 +36,8 @@ type Form = {
 
 const EMPTY: Form = {
   title: "",
+  artist: "",
+  composer: "",
   slug: "",
   lyrics: "",
   description: "",
@@ -77,6 +81,8 @@ function SongEditor() {
     if (!song) return;
     setForm({
       title: song.title,
+      artist: song.artist ?? "",
+      composer: song.composer ?? "",
       slug: song.slug,
       lyrics: song.lyrics ?? "",
       description: song.description ?? "",
@@ -123,6 +129,8 @@ function SongEditor() {
 
       const base: Partial<Song> = {
         title: form.title.trim(),
+        artist: form.artist.trim() || null,
+        composer: form.composer.trim() || null,
         slug,
         lyrics: form.lyrics.trim() || null,
         description: form.description.trim() || null,
@@ -227,6 +235,25 @@ function SongEditor() {
               required
             />
           </Field>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Cantor(a) / intérprete">
+              <input
+                value={form.artist}
+                onChange={(e) => set("artist", e.target.value)}
+                className="input"
+                placeholder="Ex.: Daniel"
+              />
+            </Field>
+            <Field label="Compositor(es)">
+              <input
+                value={form.composer}
+                onChange={(e) => set("composer", e.target.value)}
+                className="input"
+                placeholder="Ex.: Daniel"
+              />
+            </Field>
+          </div>
 
           <div className="grid grid-cols-2 gap-4">
             <Field label="Capítulo do livro (opcional)">

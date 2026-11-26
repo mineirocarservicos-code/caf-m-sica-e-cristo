@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Clock3, Pause, Play } from "lucide-react";
-import { formatTime, toTracks, type Song } from "@/lib/api";
+import { artistOf, formatTime, toTracks, type Song } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
@@ -106,7 +106,7 @@ export function SongList({ songs, showHeader = true }: { songs: Song[]; showHead
                         <Equalizer paused={false} />
                       </span>
                     )}
-                    Café, Música e Cristo
+                    {artistOf(song)}
                   </p>
                 </div>
               </div>

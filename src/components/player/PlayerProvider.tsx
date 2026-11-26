@@ -176,7 +176,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !current) return;
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.title,
-      artist: "Café, Música e Cristo",
+      artist: current.artist ?? "Café, Música e Cristo",
       album: current.subtitle ?? (current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo"),
       artwork: current.coverUrl
         ? [{ src: current.coverUrl, sizes: "512x512", type: "image/jpeg" }]

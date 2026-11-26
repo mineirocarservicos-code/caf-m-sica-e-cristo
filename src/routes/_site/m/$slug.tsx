@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Headphones, Mic2 } from "lucide-react";
 import { useEffect } from "react";
-import { formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
+import { artistOf, formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageHeader } from "@/components/site/PageHeader";
@@ -82,7 +82,7 @@ function SongPage() {
         spinning={isCurrent && isPlaying}
         meta={
           <>
-            Café, Música e Cristo
+            {artistOf(song)}
             {song.duration_seconds ? ` · ${formatTime(song.duration_seconds)}` : ""}
             <span className="mx-1.5">·</span>
             <CafesCount songId={song.id} />
@@ -110,6 +110,22 @@ function SongPage() {
         </div>
       </PageHeader>
 
+      {(song.artist || song.composer) && (
+        <div className="flex flex-wrap gap-x-8 gap-y-2 px-4 pb-6 text-sm sm:px-8">
+          {song.artist && (
+            <p>
+              <span className="text-[var(--text-muted)]">Cantor(a): </span>
+              <span className="font-semibold">{song.artist}</span>
+            </p>
+          )}
+          {song.composer && (
+            <p>
+              <span className="text-[var(--text-muted)]">Composição: </span>
+              <span className="font-semibold">{song.composer}</span>
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid gap-8 px-4 sm:px-8 lg:grid-cols-[1fr_340px]">
         <div className="space-y-8">
         {song.lyrics && (

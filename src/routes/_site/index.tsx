@@ -9,6 +9,7 @@ import {
   listPlaylists,
   listRecent,
   listSongs,
+  artistOf,
   toTrack,
   toTracks,
   type Playlist,
@@ -22,6 +23,7 @@ import { HeroBanner } from "@/components/site/HeroBanner";
 import { MediaCard, PlayCircle, Shelf } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
 import { PillarGrid } from "@/components/site/AboutBlocks";
+import { DailyVerseCard } from "@/components/site/DailyVerseCard";
 import { listCategories, useSiteSettings } from "@/lib/content";
 
 export const Route = createFileRoute("/_site/")({
@@ -99,6 +101,10 @@ function Home() {
 
         <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
 
+        <section className="mt-6">
+          <DailyVerseCard />
+        </section>
+
         {quick.length > 0 && (
           <div className="mt-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
             {quick.map((q) => {
@@ -113,8 +119,11 @@ function Home() {
               const inner = (
                 <>
                   <Cover src={cover} alt="" className="h-14 w-14 rounded-l-md sm:h-16 sm:w-16" />
-                  <span className="flex-1 py-2 pr-2 text-sm font-bold leading-snug text-[var(--text)] break-words [overflow-wrap:anywhere]">
-                    {title}
+                  <span className="flex-1 py-2 pr-2 leading-snug break-words [overflow-wrap:anywhere]">
+                    <span className="block text-sm font-bold text-[var(--text)]">{title}</span>
+                    <span className="block text-xs text-[var(--text-muted)]">
+                      {isSong ? artistOf(q.item as Song) : "Playlist"}
+                    </span>
                   </span>
                   <PlayCircle
                     size="sm"
@@ -152,7 +161,7 @@ function Home() {
               <MediaCard
                 key={song.id}
                 title={song.title}
-                subtitle={song.chapter_number != null ? `Capítulo ${song.chapter_number}` : "Música"}
+                subtitle={artistOf(song)}
                 cover={fileUrl("covers", song.cover_path)}
                 target={{ kind: "song", slug: song.slug }}
                 playing={current?.id === song.id && isPlaying}

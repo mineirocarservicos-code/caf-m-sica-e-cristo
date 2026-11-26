@@ -9,6 +9,10 @@ export type Song = {
   lyrics: string | null;
   chapter_number: number | null;
   description: string | null;
+  /** Cantor / intérprete. */
+  artist?: string | null;
+  /** Compositor(es). */
+  composer?: string | null;
   duration_seconds: number | null;
   is_featured: boolean;
   featured_order: number;
@@ -44,6 +48,8 @@ export type Track = {
   kind?: "song" | "episode";
   /** Texto embaixo do título no player. */
   subtitle?: string;
+  /** Cantor / intérprete. */
+  artist?: string;
 };
 
 export function toTrack(song: Song): Track | null {
@@ -57,6 +63,7 @@ export function toTrack(song: Song): Track | null {
     coverUrl: fileUrl("covers", song.cover_path),
     chapter: song.chapter_number,
     duration: song.duration_seconds,
+    ...(song.artist ? { artist: song.artist, subtitle: song.artist } : {}),
   };
 }
 
@@ -222,6 +229,23 @@ export async function uniqueSongSlug(base: string, ignoreId?: string): Promise<s
 }
 
 export async function saveSong(
+  id: string | null,
+  values: Partial<Omit<Song, "id" | "created_at" | "updated_at">>,
+): Promise<Song> {
+  try {
+    return await saveSongRaw(id, values);
+  } catch (e) {
+    // Banco ainda sem as colunas novas (atualização pendente): salva sem elas
+    const msg = e instanceof Error ? e.message : "";
+    if (/artist|composer/.test(msg) && ("artist" in values || "composer" in values)) {
+      const { artist: _a, composer: _c, ...rest } = values;
+      return await saveSongRaw(id, rest);
+    }
+    throw e;
+  }
+}
+
+async function saveSongRaw(
   id: string | null,
   values: Partial<Omit<Song, "id" | "created_at" | "updated_at">>,
 ): Promise<Song> {
@@ -402,4 +426,11 @@ export async function saveBannerOrder(ids: string[]): Promise<void> {
       check(await db().from("banners").update({ sort_order: index }).eq("id", id));
     }),
   );
+}
+
+export const DEFAULT_ARTIST = "Café, Música e Cristo";
+
+/** Nome mostrado embaixo do título: cantor ou, se vazio, o nome do projeto. */
+export function artistOf(song: { artist?: string | null }): string {
+  return song.artist?.trim() || DEFAULT_ARTIST;
 }

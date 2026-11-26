@@ -105,6 +105,7 @@ function AdminSongs() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{s.title}</p>
                     <p className="truncate text-sm text-[var(--muted-ink)]">
+                      {s.artist ? `${s.artist} · ` : ""}
                       {s.chapter_number != null ? `Capítulo ${s.chapter_number} · ` : ""}/m/
                       {s.slug}
                     </p>

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Shuffle, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { listSongs, toTrack, toTracks } from "@/lib/api";
+import { artistOf, listSongs, toTrack, toTracks } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { MediaCard, PlayCircle } from "@/components/site/MediaCard";
@@ -91,7 +91,7 @@ function Musicas() {
             <div className="w-full max-w-[380px]">
               <MediaCard
                 title={top.title}
-                subtitle={top.chapter_number != null ? `Capítulo ${top.chapter_number}` : "Música"}
+                subtitle={artistOf(top)}
                 cover={fileUrl("covers", top.cover_path)}
                 target={{ kind: "song", slug: top.slug }}
                 playing={current?.id === top.id && isPlaying}

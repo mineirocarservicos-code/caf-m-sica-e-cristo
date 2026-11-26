@@ -1,6 +1,7 @@
 import { Link, Outlet } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  BookMarked,
   BookOpen,
   Disc3,
   Headphones,
@@ -17,6 +18,7 @@ import {
   Newspaper,
   Search,
   ShoppingBag,
+  Sun,
   Tv,
   type LucideIcon,
 } from "lucide-react";
@@ -28,12 +30,14 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
 import { SoundBars } from "./Decor";
 
-type NavItem = { to: "/" | "/musicas" | "/playlists" | "/sobre"; label: string; icon: LucideIcon };
+type NavItem = { to: "/" | "/musicas" | "/playlists" | "/sobre" | "/biblia" | "/versiculo-do-dia"; label: string; icon: LucideIcon };
 
 const MAIN_NAV: NavItem[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/musicas", label: "Buscar músicas", icon: Search },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
+  { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
+  { to: "/versiculo-do-dia", label: "Versículo do dia", icon: Sun },
   { to: "/sobre", label: "Sobre o projeto", icon: Disc3 },
 ];
 
@@ -156,9 +160,11 @@ function MobileNav() {
   const items: { to: NavItem["to"]; label: string; icon: LucideIcon }[] = [
     { to: "/", label: "Início", icon: Home },
     { to: "/musicas", label: "Buscar", icon: Search },
+    { to: "/biblia", label: "Bíblia", icon: BookMarked },
     { to: "/playlists", label: "Playlists", icon: ListMusic },
   ];
   const more = [
+    { to: "/versiculo-do-dia", label: "Versículo do dia", icon: Sun },
     { to: "/sobre", label: "Sobre o projeto", icon: Disc3 },
     ...SOON.map((s) => ({ to: `/${s.secao}` as const, label: s.label, icon: s.icon })),
   ];
@@ -191,7 +197,7 @@ function MobileNav() {
         </div>
       )}
       <nav className="fixed inset-x-0 bottom-0 z-[46] bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-[var(--bg)]/80 pb-[env(safe-area-inset-bottom)] md:hidden">
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {items.map((item) => (
             <Link
               key={item.to}
