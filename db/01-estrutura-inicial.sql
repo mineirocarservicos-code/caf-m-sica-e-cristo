@@ -187,8 +187,9 @@ create index plays_song_id_idx on public.plays (song_id);
 create index playlist_songs_position_idx on public.playlist_songs (playlist_id, position);
 
 -- ============ Armazenamento (MP3 e capas) ============
+-- Buckets PRIVADOS: o site entrega os arquivos pela rota /f/... (link assinado).
 insert into storage.buckets (id, name, public)
-values ('audio', 'audio', true), ('covers', 'covers', true)
+values ('audio', 'audio', false), ('covers', 'covers', false)
 on conflict (id) do nothing;
 
 create policy "publico le audio e capas" on storage.objects

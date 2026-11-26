@@ -40,9 +40,13 @@ export function db(): SupabaseClient {
 
 export type Bucket = "audio" | "covers";
 
+/**
+ * Endereço de um arquivo enviado (MP3, capa, foto).
+ * Os buckets são privados; a rota /f/... do próprio site gera um link assinado.
+ */
 export function fileUrl(bucket: Bucket, path: string | null | undefined): string | null {
   if (!path) return null;
-  return db().storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  return `/f/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
 export function siteOrigin(): string {
