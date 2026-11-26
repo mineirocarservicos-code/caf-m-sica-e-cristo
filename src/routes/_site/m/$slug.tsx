@@ -7,7 +7,7 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SongList } from "@/components/site/SongList";
-import { CommentsSection, SocialActions } from "@/components/site/Social";
+import { CafesCount, CommentsSection, SocialActions } from "@/components/site/Social";
 
 // LINK PERMANENTE DA MÚSICA: /m/{slug}
 // É este endereço que vai no QR Code do livro. Trocar o MP3, a capa ou o título
@@ -84,6 +84,8 @@ function SongPage() {
           <>
             Café, Música e Cristo
             {song.duration_seconds ? ` · ${formatTime(song.duration_seconds)}` : ""}
+            <span className="mx-1.5">·</span>
+            <CafesCount songId={song.id} />
           </>
         }
       >

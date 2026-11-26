@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Heart, MessageCircle, Send, Share2, X } from "lucide-react";
+import { Check, MessageCircle, Send, Share2, X } from "lucide-react";
+import { CoffeeHeart } from "./Decor";
 import { useEffect, useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
 import {
@@ -46,14 +47,14 @@ export function LikeButton({ songId, size = 22, showCount = true }: { songId: st
         toggle();
       }}
       aria-pressed={liked}
-      aria-label={liked ? "Descurtir" : "Curtir"}
-      title={liked ? "Descurtir" : "Curtir"}
+      aria-label={liked ? "Tirar meu café" : "Oferecer um café"}
+      title={liked ? "Tirar meu café" : "Oferecer um café (curtir)"}
       className={`inline-flex items-center gap-1.5 rounded-full p-2 transition ${liked ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
     >
-      <Heart
+      <CoffeeHeart
         size={size}
-        fill={liked ? "currentColor" : "none"}
-        className={`transition-transform duration-300 ${pop ? "scale-125" : "scale-100"}`}
+        filled={liked}
+        className={`transition-transform duration-300 ${pop ? "-translate-y-0.5 scale-125" : "scale-100"}`}
       />
       {showCount && likes > 0 && <span className="text-sm font-semibold tabular-nums">{compact(likes)}</span>}
     </button>
@@ -257,5 +258,20 @@ export function CommentsSheet({
         </div>
       </div>
     </div>
+  );
+}
+
+export function cafesLabel(n: number): string {
+  return `${compact(n)} ${n === 1 ? "café" : "cafés"}`;
+}
+
+/** "☕ 12 cafés" — total de curtidas da música. */
+export function CafesCount({ songId, className = "" }: { songId: string; className?: string }) {
+  const { likes, liked } = useLike(songId);
+  return (
+    <span className={`inline-flex items-center gap-1.5 ${className}`}>
+      <CoffeeHeart size={16} filled={liked} className={liked ? "text-[var(--brand)]" : ""} />
+      {likes === 0 ? "Seja o primeiro a oferecer um café" : cafesLabel(likes)}
+    </span>
   );
 }

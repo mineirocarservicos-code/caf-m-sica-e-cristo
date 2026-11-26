@@ -125,3 +125,47 @@ export function SoundBars({
     </div>
   );
 }
+
+/**
+ * Ícone de "curtir" do site: xícara de café com um coraçãozinho em cima.
+ * Vazia (só contorno) ou cheia (colorida) quando a pessoa já ofereceu o café.
+ */
+export function CoffeeHeart({
+  filled = false,
+  size = 24,
+  className = "",
+}: {
+  filled?: boolean;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* coraçãozinho saindo da xícara */}
+      <path
+        d="M10.5 2.6c-.9-.9-2.4-.8-3 .3-.5.9-.2 1.9.5 2.6L10.5 8l2.5-2.5c.7-.7 1-1.7.5-2.6-.6-1.1-2.1-1.2-3-.3Z"
+        fill={filled ? "currentColor" : "none"}
+      />
+      {/* xícara */}
+      <path
+        d="M3.5 10.5h14v4.5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-4.5Z"
+        fill={filled ? "currentColor" : "none"}
+      />
+      {/* alça */}
+      <path d="M17.5 12h1.25a2.25 2.25 0 0 1 0 4.5H17" />
+      {/* café dentro (aparece quando vazia) */}
+      {!filled && <path d="M6 13.2h9" opacity={0.55} />}
+    </svg>
+  );
+}

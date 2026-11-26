@@ -20,7 +20,7 @@ import { formatTime } from "@/lib/api";
 import { useDominantColor } from "@/lib/color";
 import { Cover } from "@/components/site/Cover";
 import { SoundBars } from "@/components/site/Decor";
-import { CommentsSheet, LikeButton, SocialActions, shareSong } from "@/components/site/Social";
+import { CafesCount, CommentsSheet, LikeButton, SocialActions, shareSong } from "@/components/site/Social";
 import { usePlayer } from "./PlayerProvider";
 
 function ProgressBar({ large = false }: { large?: boolean }) {
@@ -369,6 +369,9 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                   {current.subtitle ??
                     `${current.chapter ? `Capítulo ${current.chapter} · ` : ""}Café, Música e Cristo`}
                 </p>
+                {current.kind !== "episode" && (
+                  <CafesCount songId={current.id} className="mt-2 text-sm font-semibold text-[var(--text)]/85" />
+                )}
               </div>
             </div>
             {current.kind !== "episode" && (
