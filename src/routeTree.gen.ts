@@ -9,50 +9,567 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as SiteRouteImport } from './routes/_site'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
+import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
+import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminBannersRouteImport } from './routes/admin/banners'
+import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
+import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
+import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog/$slug'
+import { Route as SiteCSlugRouteImport } from './routes/_site/c/$slug'
+import { Route as SiteDevocionalIndexRouteImport } from './routes/_site/devocional/index'
+import { Route as SiteDevocionalSlugRouteImport } from './routes/_site/devocional/$slug'
+import { Route as SiteLojaIndexRouteImport } from './routes/_site/loja/index'
+import { Route as SiteLojaSlugRouteImport } from './routes/_site/loja/$slug'
+import { Route as SiteMSlugRouteImport } from './routes/_site/m/$slug'
+import { Route as SitePSlugRouteImport } from './routes/_site/p/$slug'
+import { Route as SitePlaylistsIndexRouteImport } from './routes/_site/playlists/index'
+import { Route as AdminMusicasIndexRouteImport } from './routes/admin/musicas/index'
+import { Route as AdminMusicasIdRouteImport } from './routes/admin/musicas/$id'
+import { Route as AdminPlaylistsIndexRouteImport } from './routes/admin/playlists/index'
+import { Route as AdminPlaylistsIdRouteImport } from './routes/admin/playlists/$id'
+import { Route as AdminRResourceIndexRouteImport } from './routes/admin/r/$resource/index'
+import { Route as AdminRResourceIdRouteImport } from './routes/admin/r/$resource/$id'
 
-const IndexRoute = IndexRouteImport.update({
+const SiteRoute = SiteRouteImport.update({
+  id: '/_site',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteMusicasRoute = SiteMusicasRouteImport.update({
+  id: '/musicas',
+  path: '/musicas',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePodcastRoute = SitePodcastRouteImport.update({
+  id: '/podcast',
+  path: '/podcast',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteSobreRoute = SiteSobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
+  getParentRoute: () => SiteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminBannersRoute = AdminBannersRouteImport.update({
+  id: '/banners',
+  path: '/banners',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => AdminRoute,
+} as any)
+const SiteBlogIndexRoute = SiteBlogIndexRouteImport.update({
+  id: '/blog/',
+  path: '/blog/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteBlogSlugRoute = SiteBlogSlugRouteImport.update({
+  id: '/blog/$slug',
+  path: '/blog/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteCSlugRoute = SiteCSlugRouteImport.update({
+  id: '/c/$slug',
+  path: '/c/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteDevocionalIndexRoute = SiteDevocionalIndexRouteImport.update({
+  id: '/devocional/',
+  path: '/devocional/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteDevocionalSlugRoute = SiteDevocionalSlugRouteImport.update({
+  id: '/devocional/$slug',
+  path: '/devocional/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLojaIndexRoute = SiteLojaIndexRouteImport.update({
+  id: '/loja/',
+  path: '/loja/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLojaSlugRoute = SiteLojaSlugRouteImport.update({
+  id: '/loja/$slug',
+  path: '/loja/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteMSlugRoute = SiteMSlugRouteImport.update({
+  id: '/m/$slug',
+  path: '/m/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePSlugRoute = SitePSlugRouteImport.update({
+  id: '/p/$slug',
+  path: '/p/$slug',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePlaylistsIndexRoute = SitePlaylistsIndexRouteImport.update({
+  id: '/playlists/',
+  path: '/playlists/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const AdminMusicasIndexRoute = AdminMusicasIndexRouteImport.update({
+  id: '/musicas/',
+  path: '/musicas/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminMusicasIdRoute = AdminMusicasIdRouteImport.update({
+  id: '/musicas/$id',
+  path: '/musicas/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlaylistsIndexRoute = AdminPlaylistsIndexRouteImport.update({
+  id: '/playlists/',
+  path: '/playlists/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPlaylistsIdRoute = AdminPlaylistsIdRouteImport.update({
+  id: '/playlists/$id',
+  path: '/playlists/$id',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRResourceIndexRoute = AdminRResourceIndexRouteImport.update({
+  id: '/r/$resource/',
+  path: '/r/$resource/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminRResourceIdRoute = AdminRResourceIdRouteImport.update({
+  id: '/r/$resource/$id',
+  path: '/r/$resource/$id',
+  getParentRoute: () => AdminRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof SiteIndexRoute
+  '/admin': typeof AdminRouteWithChildren
+  '/musicas': typeof SiteMusicasRoute
+  '/podcast': typeof SitePodcastRoute
+  '/sobre': typeof SiteSobreRoute
+  '/admin/banners': typeof AdminBannersRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/': typeof AdminIndexRoute
+  '/blog/$slug': typeof SiteBlogSlugRoute
+  '/c/$slug': typeof SiteCSlugRoute
+  '/devocional/$slug': typeof SiteDevocionalSlugRoute
+  '/loja/$slug': typeof SiteLojaSlugRoute
+  '/m/$slug': typeof SiteMSlugRoute
+  '/p/$slug': typeof SitePSlugRoute
+  '/admin/musicas/$id': typeof AdminMusicasIdRoute
+  '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/blog/': typeof SiteBlogIndexRoute
+  '/devocional/': typeof SiteDevocionalIndexRoute
+  '/loja/': typeof SiteLojaIndexRoute
+  '/playlists/': typeof SitePlaylistsIndexRoute
+  '/admin/musicas/': typeof AdminMusicasIndexRoute
+  '/admin/playlists/': typeof AdminPlaylistsIndexRoute
+  '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/musicas': typeof SiteMusicasRoute
+  '/podcast': typeof SitePodcastRoute
+  '/sobre': typeof SiteSobreRoute
+  '/admin/banners': typeof AdminBannersRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/': typeof SiteIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/blog/$slug': typeof SiteBlogSlugRoute
+  '/c/$slug': typeof SiteCSlugRoute
+  '/devocional/$slug': typeof SiteDevocionalSlugRoute
+  '/loja/$slug': typeof SiteLojaSlugRoute
+  '/m/$slug': typeof SiteMSlugRoute
+  '/p/$slug': typeof SitePSlugRoute
+  '/admin/musicas/$id': typeof AdminMusicasIdRoute
+  '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/blog': typeof SiteBlogIndexRoute
+  '/devocional': typeof SiteDevocionalIndexRoute
+  '/loja': typeof SiteLojaIndexRoute
+  '/playlists': typeof SitePlaylistsIndexRoute
+  '/admin/musicas': typeof AdminMusicasIndexRoute
+  '/admin/playlists': typeof AdminPlaylistsIndexRoute
+  '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/admin/r/$resource': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_site': typeof SiteRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
+  '/_site/musicas': typeof SiteMusicasRoute
+  '/_site/podcast': typeof SitePodcastRoute
+  '/_site/sobre': typeof SiteSobreRoute
+  '/admin/banners': typeof AdminBannersRoute
+  '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/_site/': typeof SiteIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/_site/blog/$slug': typeof SiteBlogSlugRoute
+  '/_site/c/$slug': typeof SiteCSlugRoute
+  '/_site/devocional/$slug': typeof SiteDevocionalSlugRoute
+  '/_site/loja/$slug': typeof SiteLojaSlugRoute
+  '/_site/m/$slug': typeof SiteMSlugRoute
+  '/_site/p/$slug': typeof SitePSlugRoute
+  '/admin/musicas/$id': typeof AdminMusicasIdRoute
+  '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/_site/blog/': typeof SiteBlogIndexRoute
+  '/_site/devocional/': typeof SiteDevocionalIndexRoute
+  '/_site/loja/': typeof SiteLojaIndexRoute
+  '/_site/playlists/': typeof SitePlaylistsIndexRoute
+  '/admin/musicas/': typeof AdminMusicasIndexRoute
+  '/admin/playlists/': typeof AdminPlaylistsIndexRoute
+  '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/musicas'
+    | '/podcast'
+    | '/sobre'
+    | '/admin/banners'
+    | '/admin/configuracoes'
+    | '/admin/'
+    | '/blog/$slug'
+    | '/c/$slug'
+    | '/devocional/$slug'
+    | '/loja/$slug'
+    | '/m/$slug'
+    | '/p/$slug'
+    | '/admin/musicas/$id'
+    | '/admin/playlists/$id'
+    | '/blog/'
+    | '/devocional/'
+    | '/loja/'
+    | '/playlists/'
+    | '/admin/musicas/'
+    | '/admin/playlists/'
+    | '/admin/r/$resource/$id'
+    | '/admin/r/$resource/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/musicas'
+    | '/podcast'
+    | '/sobre'
+    | '/admin/banners'
+    | '/admin/configuracoes'
+    | '/'
+    | '/admin'
+    | '/blog/$slug'
+    | '/c/$slug'
+    | '/devocional/$slug'
+    | '/loja/$slug'
+    | '/m/$slug'
+    | '/p/$slug'
+    | '/admin/musicas/$id'
+    | '/admin/playlists/$id'
+    | '/blog'
+    | '/devocional'
+    | '/loja'
+    | '/playlists'
+    | '/admin/musicas'
+    | '/admin/playlists'
+    | '/admin/r/$resource/$id'
+    | '/admin/r/$resource'
+  id:
+    | '__root__'
+    | '/_site'
+    | '/admin'
+    | '/_site/musicas'
+    | '/_site/podcast'
+    | '/_site/sobre'
+    | '/admin/banners'
+    | '/admin/configuracoes'
+    | '/_site/'
+    | '/admin/'
+    | '/_site/blog/$slug'
+    | '/_site/c/$slug'
+    | '/_site/devocional/$slug'
+    | '/_site/loja/$slug'
+    | '/_site/m/$slug'
+    | '/_site/p/$slug'
+    | '/admin/musicas/$id'
+    | '/admin/playlists/$id'
+    | '/_site/blog/'
+    | '/_site/devocional/'
+    | '/_site/loja/'
+    | '/_site/playlists/'
+    | '/admin/musicas/'
+    | '/admin/playlists/'
+    | '/admin/r/$resource/$id'
+    | '/admin/r/$resource/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  SiteRoute: typeof SiteRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_site': {
+      id: '/_site'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof SiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_site/': {
+      id: '/_site/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/musicas': {
+      id: '/_site/musicas'
+      path: '/musicas'
+      fullPath: '/musicas'
+      preLoaderRoute: typeof SiteMusicasRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/podcast': {
+      id: '/_site/podcast'
+      path: '/podcast'
+      fullPath: '/podcast'
+      preLoaderRoute: typeof SitePodcastRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/sobre': {
+      id: '/_site/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SiteSobreRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/banners': {
+      id: '/admin/banners'
+      path: '/banners'
+      fullPath: '/admin/banners'
+      preLoaderRoute: typeof AdminBannersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/configuracoes': {
+      id: '/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AdminConfiguracoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/_site/blog/': {
+      id: '/_site/blog/'
+      path: '/blog'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof SiteBlogIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/blog/$slug': {
+      id: '/_site/blog/$slug'
+      path: '/blog/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof SiteBlogSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/c/$slug': {
+      id: '/_site/c/$slug'
+      path: '/c/$slug'
+      fullPath: '/c/$slug'
+      preLoaderRoute: typeof SiteCSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/devocional/': {
+      id: '/_site/devocional/'
+      path: '/devocional'
+      fullPath: '/devocional/'
+      preLoaderRoute: typeof SiteDevocionalIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/devocional/$slug': {
+      id: '/_site/devocional/$slug'
+      path: '/devocional/$slug'
+      fullPath: '/devocional/$slug'
+      preLoaderRoute: typeof SiteDevocionalSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/loja/': {
+      id: '/_site/loja/'
+      path: '/loja'
+      fullPath: '/loja/'
+      preLoaderRoute: typeof SiteLojaIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/loja/$slug': {
+      id: '/_site/loja/$slug'
+      path: '/loja/$slug'
+      fullPath: '/loja/$slug'
+      preLoaderRoute: typeof SiteLojaSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/m/$slug': {
+      id: '/_site/m/$slug'
+      path: '/m/$slug'
+      fullPath: '/m/$slug'
+      preLoaderRoute: typeof SiteMSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/p/$slug': {
+      id: '/_site/p/$slug'
+      path: '/p/$slug'
+      fullPath: '/p/$slug'
+      preLoaderRoute: typeof SitePSlugRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/playlists/': {
+      id: '/_site/playlists/'
+      path: '/playlists'
+      fullPath: '/playlists/'
+      preLoaderRoute: typeof SitePlaylistsIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/admin/musicas/': {
+      id: '/admin/musicas/'
+      path: '/musicas'
+      fullPath: '/admin/musicas/'
+      preLoaderRoute: typeof AdminMusicasIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/musicas/$id': {
+      id: '/admin/musicas/$id'
+      path: '/musicas/$id'
+      fullPath: '/admin/musicas/$id'
+      preLoaderRoute: typeof AdminMusicasIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/playlists/': {
+      id: '/admin/playlists/'
+      path: '/playlists'
+      fullPath: '/admin/playlists/'
+      preLoaderRoute: typeof AdminPlaylistsIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/playlists/$id': {
+      id: '/admin/playlists/$id'
+      path: '/playlists/$id'
+      fullPath: '/admin/playlists/$id'
+      preLoaderRoute: typeof AdminPlaylistsIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/r/$resource/': {
+      id: '/admin/r/$resource/'
+      path: '/r/$resource'
+      fullPath: '/admin/r/$resource/'
+      preLoaderRoute: typeof AdminRResourceIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/r/$resource/$id': {
+      id: '/admin/r/$resource/$id'
+      path: '/r/$resource/$id'
+      fullPath: '/admin/r/$resource/$id'
+      preLoaderRoute: typeof AdminRResourceIdRouteImport
+      parentRoute: typeof AdminRoute
     }
   }
 }
 
+interface SiteRouteChildren {
+  SiteMusicasRoute: typeof SiteMusicasRoute
+  SitePodcastRoute: typeof SitePodcastRoute
+  SiteSobreRoute: typeof SiteSobreRoute
+  SiteIndexRoute: typeof SiteIndexRoute
+  SiteBlogSlugRoute: typeof SiteBlogSlugRoute
+  SiteCSlugRoute: typeof SiteCSlugRoute
+  SiteDevocionalSlugRoute: typeof SiteDevocionalSlugRoute
+  SiteLojaSlugRoute: typeof SiteLojaSlugRoute
+  SiteMSlugRoute: typeof SiteMSlugRoute
+  SitePSlugRoute: typeof SitePSlugRoute
+  SiteBlogIndexRoute: typeof SiteBlogIndexRoute
+  SiteDevocionalIndexRoute: typeof SiteDevocionalIndexRoute
+  SiteLojaIndexRoute: typeof SiteLojaIndexRoute
+  SitePlaylistsIndexRoute: typeof SitePlaylistsIndexRoute
+}
+
+const SiteRouteChildren: SiteRouteChildren = {
+  SiteMusicasRoute: SiteMusicasRoute,
+  SitePodcastRoute: SitePodcastRoute,
+  SiteSobreRoute: SiteSobreRoute,
+  SiteIndexRoute: SiteIndexRoute,
+  SiteBlogSlugRoute: SiteBlogSlugRoute,
+  SiteCSlugRoute: SiteCSlugRoute,
+  SiteDevocionalSlugRoute: SiteDevocionalSlugRoute,
+  SiteLojaSlugRoute: SiteLojaSlugRoute,
+  SiteMSlugRoute: SiteMSlugRoute,
+  SitePSlugRoute: SitePSlugRoute,
+  SiteBlogIndexRoute: SiteBlogIndexRoute,
+  SiteDevocionalIndexRoute: SiteDevocionalIndexRoute,
+  SiteLojaIndexRoute: SiteLojaIndexRoute,
+  SitePlaylistsIndexRoute: SitePlaylistsIndexRoute,
+}
+
+const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
+
+interface AdminRouteChildren {
+  AdminBannersRoute: typeof AdminBannersRoute
+  AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminMusicasIdRoute: typeof AdminMusicasIdRoute
+  AdminPlaylistsIdRoute: typeof AdminPlaylistsIdRoute
+  AdminMusicasIndexRoute: typeof AdminMusicasIndexRoute
+  AdminPlaylistsIndexRoute: typeof AdminPlaylistsIndexRoute
+  AdminRResourceIdRoute: typeof AdminRResourceIdRoute
+  AdminRResourceIndexRoute: typeof AdminRResourceIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminBannersRoute: AdminBannersRoute,
+  AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminMusicasIdRoute: AdminMusicasIdRoute,
+  AdminPlaylistsIdRoute: AdminPlaylistsIdRoute,
+  AdminMusicasIndexRoute: AdminMusicasIndexRoute,
+  AdminPlaylistsIndexRoute: AdminPlaylistsIndexRoute,
+  AdminRResourceIdRoute: AdminRResourceIdRoute,
+  AdminRResourceIndexRoute: AdminRResourceIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  SiteRoute: SiteRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
