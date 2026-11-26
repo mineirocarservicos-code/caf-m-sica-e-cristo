@@ -8,6 +8,13 @@
       "when": 1795724735655,
       "tag": "0000_estrutura_inicial_cafe_musica_cristo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795724826285,
+      "tag": "0001_alinhar_permissoes_papeis_reproducoes",
+      "breakpoints": true
     }
   ]
 }
