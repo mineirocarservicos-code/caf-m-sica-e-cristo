@@ -18,6 +18,7 @@ import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
+import { Route as FSplatRouteImport } from './routes/f/$'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
 import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog/$slug'
 import { Route as SiteCSlugRouteImport } from './routes/_site/c/$slug'
@@ -78,6 +79,11 @@ const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
   getParentRoute: () => AdminRoute,
+} as any)
+const FSplatRoute = FSplatRouteImport.update({
+  id: '/f/$',
+  path: '/f/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const SiteBlogIndexRoute = SiteBlogIndexRouteImport.update({
   id: '/blog/',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/sobre': typeof SiteSobreRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/f/$': typeof FSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
   '/c/$slug': typeof SiteCSlugRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/sobre': typeof SiteSobreRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/f/$': typeof FSplatRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
@@ -220,6 +228,7 @@ export interface FileRoutesById {
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/f/$': typeof FSplatRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/_site/blog/$slug': typeof SiteBlogSlugRoute
@@ -249,6 +258,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/banners'
     | '/admin/configuracoes'
+    | '/f/$'
     | '/admin/'
     | '/blog/$slug'
     | '/c/$slug'
@@ -273,6 +283,7 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/banners'
     | '/admin/configuracoes'
+    | '/f/$'
     | '/'
     | '/admin'
     | '/blog/$slug'
@@ -300,6 +311,7 @@ export interface FileRouteTypes {
     | '/_site/sobre'
     | '/admin/banners'
     | '/admin/configuracoes'
+    | '/f/$'
     | '/_site/'
     | '/admin/'
     | '/_site/blog/$slug'
@@ -323,6 +335,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  FSplatRoute: typeof FSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/configuracoes'
       preLoaderRoute: typeof AdminConfiguracoesRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/f/$': {
+      id: '/f/$'
+      path: '/f/$'
+      fullPath: '/f/$'
+      preLoaderRoute: typeof FSplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_site/blog/': {
       id: '/_site/blog/'
@@ -570,6 +590,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  FSplatRoute: FSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
