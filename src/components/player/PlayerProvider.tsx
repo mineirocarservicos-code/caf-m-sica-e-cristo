@@ -99,6 +99,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const track = stateRef.current.queue[stateRef.current.index];
       if (
         track &&
+        track.kind !== "episode" &&
         countedRef.current !== track.id &&
         listenedRef.current >= PLAY_COUNT_AFTER_SECONDS
       ) {
@@ -176,7 +177,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.title,
       artist: "Café, Música e Cristo",
-      album: current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo",
+      album: current.subtitle ?? (current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo"),
       artwork: current.coverUrl
         ? [{ src: current.coverUrl, sizes: "512x512", type: "image/jpeg" }]
         : [],

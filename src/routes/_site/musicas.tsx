@@ -7,6 +7,8 @@ import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { MediaCard, PlayCircle } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
+import { Chip } from "@/components/site/ContentBits";
+import { listCategories, songCategoryMap } from "@/lib/content";
 
 export const Route = createFileRoute("/_site/musicas")({
   head: () => ({
@@ -25,10 +27,13 @@ function normalize(t: string) {
 function Musicas() {
   const { data, isLoading, error } = useQuery({ queryKey: ["songs"], queryFn: listSongs });
   const [q, setQ] = useState("");
+  const [cat, setCat] = useState<string | null>(null);
+  const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
+  const catMap = useQuery({ queryKey: ["song-category-map"], queryFn: songCategoryMap });
   const { playQueue, shuffle, toggleShuffle, current, isPlaying } = usePlayer();
 
   const songs = useMemo(() => {
-    const all = data ?? [];
+    const all = (data ?? []).filter((s) => !cat || (catMap.data?.[s.id] ?? []).includes(cat));
     if (!q.trim()) return all;
     const n = normalize(q);
     return all.filter(
@@ -37,7 +42,7 @@ function Musicas() {
         normalize(s.lyrics ?? "").includes(n) ||
         String(s.chapter_number ?? "") === n.replace(/\D/g, ""),
     );
-  }, [data, q]);
+  }, [data, q, cat, catMap.data]);
 
   const tracks = toTracks(songs);
   const top = q.trim() ? songs[0] : undefined;
@@ -65,6 +70,19 @@ function Musicas() {
           )}
         </label>
       </div>
+
+      {(categories.data?.length ?? 0) > 0 && (
+        <div className="scrollbar-none mt-4 flex gap-2 overflow-x-auto">
+          <Chip active={!cat} onClick={() => setCat(null)}>
+            Tudo
+          </Chip>
+          {categories.data!.map((c) => (
+            <Chip key={c.id} active={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)}>
+              {c.name}
+            </Chip>
+          ))}
+        </div>
+      )}
 
       {top && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">

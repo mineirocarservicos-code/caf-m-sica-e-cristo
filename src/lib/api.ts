@@ -40,6 +40,10 @@ export type Track = {
   coverUrl: string | null;
   chapter: number | null;
   duration: number | null;
+  /** "episode" para episódios do podcast (não têm página /m/). */
+  kind?: "song" | "episode";
+  /** Texto embaixo do título no player. */
+  subtitle?: string;
 };
 
 export function toTrack(song: Song): Track | null {

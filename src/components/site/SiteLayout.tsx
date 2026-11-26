@@ -5,18 +5,25 @@ import {
   Disc3,
   Headphones,
   Home,
+  LayoutGrid,
   Library,
+  Camera,
   ListMusic,
+  Lock,
+  Mail,
+  MessageCircle,
   Mic,
   Music2,
   Newspaper,
   Search,
   ShoppingBag,
+  Tv,
   type LucideIcon,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { listPlaylists } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
+import { useSiteSettings } from "@/lib/content";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
 import { SoundBars } from "./Decor";
@@ -30,7 +37,7 @@ const MAIN_NAV: NavItem[] = [
   { to: "/sobre", label: "Sobre o projeto", icon: Disc3 },
 ];
 
-const SOON: { secao: string; label: string; icon: LucideIcon }[] = [
+const SOON: { secao: "devocional" | "podcast" | "blog" | "loja"; label: string; icon: LucideIcon }[] = [
   { secao: "devocional", label: "Devocional", icon: BookOpen },
   { secao: "podcast", label: "Podcast", icon: Mic },
   { secao: "blog", label: "Blog", icon: Newspaper },
@@ -108,14 +115,13 @@ function Sidebar() {
         </ul>
 
         <p className="mt-6 px-3 pb-2 text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
-          Em breve
+          Mais
         </p>
         <ul className="space-y-1">
           {SOON.map((item) => (
             <li key={item.secao}>
               <Link
-                to="/em-breve/$secao"
-                params={{ secao: item.secao }}
+                to={`/${item.secao}`}
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
                 activeProps={{ className: "bg-[var(--surface-2)] !text-[var(--text)]" }}
               >
@@ -146,56 +152,126 @@ function MobileHeader() {
 }
 
 function MobileNav() {
+  const [open, setOpen] = useState(false);
   const items: { to: NavItem["to"]; label: string; icon: LucideIcon }[] = [
     { to: "/", label: "Início", icon: Home },
     { to: "/musicas", label: "Buscar", icon: Search },
     { to: "/playlists", label: "Playlists", icon: ListMusic },
-    { to: "/sobre", label: "O projeto", icon: Disc3 },
+  ];
+  const more = [
+    { to: "/sobre", label: "Sobre o projeto", icon: Disc3 },
+    ...SOON.map((s) => ({ to: `/${s.secao}` as const, label: s.label, icon: s.icon })),
   ];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-[var(--bg)]/80 pb-[env(safe-area-inset-bottom)] md:hidden">
-      <div className="grid grid-cols-4">
-        {items.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            activeOptions={{ exact: item.to === "/" }}
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] text-[var(--text-muted)]"
-            activeProps={{ className: "!text-[var(--text)] font-semibold" }}
+    <>
+      {open && (
+        <div className="fixed inset-0 z-[45] md:hidden">
+          <button
+            type="button"
+            aria-label="Fechar"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/60"
+          />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-[var(--surface-2)] p-4 pb-[calc(80px+env(safe-area-inset-bottom))] animate-in slide-in-from-bottom duration-200">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/25" />
+            <ul className="grid grid-cols-2 gap-2">
+              {more.map((m) => (
+                <li key={m.to}>
+                  <Link
+                    to={m.to}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-3 rounded-xl bg-[var(--surface-3)] p-4 font-semibold text-[var(--text)]"
+                  >
+                    <m.icon size={20} className="text-[var(--brand)]" /> {m.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+      <nav className="fixed inset-x-0 bottom-0 z-[46] bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-[var(--bg)]/80 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <div className="grid grid-cols-4">
+          {items.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: item.to === "/" }}
+              onClick={() => setOpen(false)}
+              className="flex flex-col items-center gap-1 py-2.5 text-[11px] text-[var(--text-muted)]"
+              activeProps={{ className: "!text-[var(--text)] font-semibold" }}
+            >
+              <item.icon size={24} />
+              {item.label}
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${open ? "font-semibold text-[var(--text)]" : "text-[var(--text-muted)]"}`}
           >
-            <item.icon size={24} />
-            {item.label}
-          </Link>
-        ))}
-      </div>
-    </nav>
+            <LayoutGrid size={24} />
+            Mais
+          </button>
+        </div>
+      </nav>
+    </>
   );
 }
 
 export function SiteFooter() {
+  const settings = useSiteSettings();
+  const socials = [
+    { url: settings.instagram, label: "Instagram", icon: Camera },
+    { url: settings.youtube, label: "YouTube", icon: Tv },
+    { url: settings.spotify, label: "Spotify", icon: Disc3 },
+    { url: settings.whatsapp, label: "WhatsApp", icon: MessageCircle },
+    { url: settings.email ? `mailto:${settings.email}` : "", label: "E-mail", icon: Mail },
+  ].filter((s) => s.url);
   return (
     <footer className="mt-16 border-t border-[var(--stroke)] px-4 py-10 text-sm text-[var(--text-muted)] sm:px-8">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-8 sm:flex-row sm:justify-between">
         <div>
           <Logo />
-          <p className="mt-3">Para ler, ouvir e se apaixonar... por Jesus.</p>
+          <p className="mt-3">{settings.footer_text}</p>
           <SoundBars bars={24} className="mt-4 h-6 w-40 text-[var(--brand)]/60" />
+          {socials.length > 0 && (
+            <div className="mt-5 flex gap-2">
+              {socials.map((s) => (
+                <a
+                  key={s.label}
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.label}
+                  title={s.label}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)] transition hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
+                >
+                  <s.icon size={18} />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <div className="grid grid-cols-2 gap-x-10 gap-y-2 sm:grid-cols-2">
           <Link to="/musicas" className="hover:text-[var(--text)]">Músicas</Link>
           <Link to="/playlists" className="hover:text-[var(--text)]">Playlists</Link>
-          <Link to="/sobre" className="hover:text-[var(--text)]">Sobre</Link>
+          <Link to="/sobre" className="hover:text-[var(--text)]">Sobre o projeto</Link>
           {SOON.map((s) => (
-            <Link
-              key={s.secao}
-              to="/em-breve/$secao"
-              params={{ secao: s.secao }}
-              className="hover:text-[var(--text)]"
-            >
+            <Link key={s.secao} to={`/${s.secao}`} className="hover:text-[var(--text)]">
               {s.label}
             </Link>
           ))}
         </div>
+      </div>
+      <div className="mt-8 flex items-center justify-between border-t border-[var(--stroke)] pt-5 text-xs">
+        <span>© {new Date().getFullYear()} Café, Música e Cristo</span>
+        <Link
+          to="/admin"
+          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[var(--text-muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+        >
+          <Lock size={13} /> Painel
+        </Link>
       </div>
     </footer>
   );

@@ -137,11 +137,10 @@ function Sobre() {
             <Play size={18} fill="currentColor" /> Ouvir as músicas
           </Link>
           <Link
-            to="/em-breve/$secao"
-            params={{ secao: "loja" }}
+            to="/loja"
             className="inline-flex items-center gap-2 rounded-full border border-white/30 px-7 py-3.5 font-bold transition hover:border-white"
           >
-            <BookOpen size={18} /> O livro (em breve)
+            <BookOpen size={18} /> O livro na loja
           </Link>
         </div>
       </div>

@@ -14,6 +14,7 @@ import {
   type Song,
 } from "@/lib/api";
 import { fileUrl, songLink } from "@/lib/db";
+import { getSongCategoryIds, listCategories, setSongCategories } from "@/lib/content";
 import { Cover } from "@/components/site/Cover";
 import { QrCodeCard } from "@/components/admin/QrCodeCard";
 
@@ -51,6 +52,17 @@ function SongEditor() {
     queryFn: () => adminGetSong(id),
     enabled: !isNew,
   });
+
+  const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
+  const songCats = useQuery({
+    queryKey: ["song-categories", id],
+    queryFn: () => getSongCategoryIds(id),
+    enabled: !isNew,
+  });
+  const [catIds, setCatIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (songCats.data) setCatIds(songCats.data);
+  }, [songCats.data]);
 
   const [form, setForm] = useState<Form>(EMPTY);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -136,6 +148,10 @@ function SongEditor() {
         files.cover_path = await uploadFile("covers", `songs/${current.id}`, coverFile, current.cover_path);
       }
       if (Object.keys(files).length) current = await saveSong(current.id, files);
+
+      // 4) Categorias
+      setBusy("Salvando categorias…");
+      await setSongCategories(current.id, catIds);
 
       setAudioFile(null);
       setCoverFile(null);
@@ -295,6 +311,34 @@ function SongEditor() {
               className="input font-mono text-sm leading-relaxed"
               placeholder="Cole a letra aqui. As quebras de linha são mantidas."
             />
+          </Field>
+
+          <Field label="Categorias">
+            <div className="flex flex-wrap gap-2">
+              {(categories.data ?? []).map((c) => {
+                const on = catIds.includes(c.id);
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() =>
+                      setCatIds((ids) => (on ? ids.filter((x) => x !== c.id) : [...ids, c.id]))
+                    }
+                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold transition ${on ? "border-[var(--coffee)] bg-[var(--coffee)] text-[var(--cream)]" : "border-[var(--line)] bg-white text-[var(--ink)]"}`}
+                  >
+                    {on ? "✓ " : ""}
+                    {c.name}
+                  </button>
+                );
+              })}
+              <Link
+                to="/admin/r/$resource"
+                params={{ resource: "categorias-musica" }}
+                className="rounded-full border border-dashed border-[var(--line)] px-3 py-1.5 text-sm text-[var(--muted-ink)]"
+              >
+                + Gerenciar categorias
+              </Link>
+            </div>
           </Field>
 
           <div className="flex flex-wrap gap-6">

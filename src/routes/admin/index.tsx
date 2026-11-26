@@ -1,6 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ListMusic, Music2, Plus } from "lucide-react";
+import {
+  BookOpen,
+  Image,
+  ListMusic,
+  Mic,
+  Music2,
+  Newspaper,
+  Settings,
+  ShoppingBag,
+  Tags,
+} from "lucide-react";
+
+const tile =
+  "flex flex-col items-start gap-2 rounded-xl bg-white/70 p-4 font-semibold text-[var(--coffee)] shadow-sm transition hover:bg-white hover:shadow-md";
 import { adminListPlaylists, adminListSongs, playCounts } from "@/lib/api";
 
 export const Route = createFileRoute("/admin/")({
@@ -28,20 +41,34 @@ function Dashboard() {
         <Stat label="Reproduções" value={plays.data ? totalPlays : undefined} />
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link
-          to="/admin/musicas/$id"
-          params={{ id: "nova" }}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)]"
-        >
-          <Plus size={16} /> Nova música
+      <h2 className="mt-8 text-lg font-bold">Atalhos</h2>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Link to="/admin/musicas/$id" params={{ id: "nova" }} className={tile}>
+          <Music2 size={22} /> Nova música
         </Link>
-        <Link
-          to="/admin/playlists/$id"
-          params={{ id: "nova" }}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--coffee)]"
-        >
-          <ListMusic size={16} /> Nova playlist
+        <Link to="/admin/playlists/$id" params={{ id: "nova" }} className={tile}>
+          <ListMusic size={22} /> Nova playlist
+        </Link>
+        <Link to="/admin/banners" className={tile}>
+          <Image size={22} /> Banners
+        </Link>
+        <Link to="/admin/r/$resource/$id" params={{ resource: "produtos", id: "novo" }} className={tile}>
+          <ShoppingBag size={22} /> Novo produto
+        </Link>
+        <Link to="/admin/r/$resource/$id" params={{ resource: "devocional", id: "novo" }} className={tile}>
+          <BookOpen size={22} /> Novo devocional
+        </Link>
+        <Link to="/admin/r/$resource/$id" params={{ resource: "blog", id: "novo" }} className={tile}>
+          <Newspaper size={22} /> Novo artigo
+        </Link>
+        <Link to="/admin/r/$resource/$id" params={{ resource: "podcast", id: "novo" }} className={tile}>
+          <Mic size={22} /> Novo episódio
+        </Link>
+        <Link to="/admin/r/$resource" params={{ resource: "categorias-musica" }} className={tile}>
+          <Tags size={22} /> Categorias
+        </Link>
+        <Link to="/admin/configuracoes" className={tile}>
+          <Settings size={22} /> Configurações
         </Link>
       </div>
 

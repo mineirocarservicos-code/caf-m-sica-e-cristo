@@ -1,7 +1,24 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
-import { ExternalLink, Image, LayoutDashboard, ListMusic, LogOut, Music2 } from "lucide-react";
+import {
+  BookOpen,
+  ExternalLink,
+  Image,
+  LayoutDashboard,
+  ListMusic,
+  Lock,
+  LogOut,
+  Menu as MenuIcon,
+  Mic,
+  Music2,
+  Newspaper,
+  Settings,
+  ShoppingBag,
+  Tags,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { hasAdmin, isAdmin } from "@/lib/api";
 import { db } from "@/lib/db";
@@ -57,67 +74,175 @@ function AdminLayout() {
     );
   }
 
+  return <AdminShell email={session.user.email ?? ""} />;
+}
+
+type AdminPath =
+  | "/admin"
+  | "/admin/musicas"
+  | "/admin/playlists"
+  | "/admin/banners"
+  | "/admin/configuracoes";
+
+type MenuLink =
+  | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
+  | { label: string; icon: LucideIcon; resource: string };
+
+const MENU: { group: string; items: MenuLink[] }[] = [
+  { group: "Painel", items: [{ label: "Resumo", icon: LayoutDashboard, to: "/admin", exact: true }] },
+  {
+    group: "Música",
+    items: [
+      { label: "Músicas", icon: Music2, to: "/admin/musicas" },
+      { label: "Playlists e bibliotecas", icon: ListMusic, to: "/admin/playlists" },
+      { label: "Categorias de música", icon: Tags, resource: "categorias-musica" },
+    ],
+  },
+  {
+    group: "Página inicial",
+    items: [{ label: "Banners", icon: Image, to: "/admin/banners" }],
+  },
+  {
+    group: "Conteúdo",
+    items: [
+      { label: "Devocional", icon: BookOpen, resource: "devocional" },
+      { label: "Blog", icon: Newspaper, resource: "blog" },
+      { label: "Categorias do blog", icon: Tags, resource: "categorias-blog" },
+      { label: "Podcast", icon: Mic, resource: "podcast" },
+    ],
+  },
+  {
+    group: "Loja",
+    items: [
+      { label: "Produtos", icon: ShoppingBag, resource: "produtos" },
+      { label: "Categorias de produtos", icon: Tags, resource: "categorias-produto" },
+    ],
+  },
+  { group: "Site", items: [{ label: "Configurações", icon: Settings, to: "/admin/configuracoes" }] },
+];
+
+const linkCls =
+  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--cream)]/75 transition hover:bg-white/10 hover:text-[var(--cream)]";
+const activeCls = { className: "!bg-[var(--cream)] !text-[var(--coffee)] font-semibold" };
+
+function AdminMenu({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="min-h-screen bg-[var(--cream)] text-[var(--ink)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--coffee)] text-[var(--cream)]">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2">
-          <Link to="/admin" className="mr-2 flex items-center gap-2">
-            <CoffeeCup className="h-7 w-7" />
-            <span className="hidden font-hand text-lg sm:inline">Painel</span>
-          </Link>
-          <AdminTab to="/admin" exact icon={<LayoutDashboard size={16} />} label="Resumo" />
-          <AdminTab to="/admin/musicas" icon={<Music2 size={16} />} label="Músicas" />
-          <AdminTab to="/admin/playlists" icon={<ListMusic size={16} />} label="Playlists" />
-          <AdminTab to="/admin/banners" icon={<Image size={16} />} label="Banners" />
-          <div className="ml-auto flex items-center gap-1">
-            <Link
-              to="/"
-              className="rounded-full p-2 hover:bg-white/10"
-              aria-label="Ver site"
-              title="Ver site"
-            >
-              <ExternalLink size={18} />
-            </Link>
-            <button
-              type="button"
-              onClick={() => void db().auth.signOut()}
-              className="rounded-full p-2 hover:bg-white/10"
-              aria-label="Sair"
-              title="Sair"
-            >
-              <LogOut size={18} />
-            </button>
-          </div>
+    <nav className="space-y-5">
+      {MENU.map((g) => (
+        <div key={g.group}>
+          <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-widest text-[var(--cream)]/45">
+            {g.group}
+          </p>
+          <ul className="space-y-0.5">
+            {g.items.map((item) => (
+              <li key={item.label}>
+                {"to" in item ? (
+                  <Link
+                    to={item.to}
+                    activeOptions={{ exact: !!item.exact }}
+                    onClick={onNavigate}
+                    className={linkCls}
+                    activeProps={activeCls}
+                  >
+                    <item.icon size={17} /> {item.label}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/admin/r/$resource"
+                    params={{ resource: item.resource }}
+                    onClick={onNavigate}
+                    className={linkCls}
+                    activeProps={activeCls}
+                  >
+                    <item.icon size={17} /> {item.label}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 pb-40">
-        <Outlet />
-      </main>
-    </div>
+      ))}
+    </nav>
   );
 }
 
-function AdminTab({
-  to,
-  label,
-  icon,
-  exact = false,
-}: {
-  to: "/admin" | "/admin/musicas" | "/admin/playlists" | "/admin/banners";
-  label: string;
-  icon: React.ReactNode;
-  exact?: boolean;
-}) {
-  return (
-    <Link
-      to={to}
-      activeOptions={{ exact }}
-      className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm opacity-80 hover:opacity-100"
-      activeProps={{ className: "bg-[var(--cream)] !text-[var(--coffee)] !opacity-100 font-semibold" }}
-    >
-      {icon}
-      <span className="hidden sm:inline">{label}</span>
+function AdminShell({ email }: { email: string }) {
+  const [open, setOpen] = useState(false);
+  const brand = (
+    <Link to="/admin" className="flex items-center gap-2 text-[var(--cream)]">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cream)] text-[var(--coffee)]">
+        <Lock size={16} />
+      </span>
+      <span className="font-bold">Painel</span>
     </Link>
+  );
+  const footer = (
+    <div className="space-y-1 border-t border-white/10 pt-3">
+      <p className="truncate px-3 text-xs text-[var(--cream)]/50">{email}</p>
+      <Link to="/" className={linkCls}>
+        <ExternalLink size={17} /> Ver o site
+      </Link>
+      <button type="button" onClick={() => void db().auth.signOut()} className={linkCls}>
+        <LogOut size={17} /> Sair
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[var(--cream)] text-[var(--ink)] lg:flex">
+      {/* Computador: menu lateral fixo */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto bg-[var(--coffee)] p-4 lg:flex">
+        {brand}
+        <div className="flex-1">
+          <AdminMenu />
+        </div>
+        {footer}
+      </aside>
+
+      {/* Celular: barra de cima + menu deslizante */}
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-[var(--coffee)] px-4 py-2.5 lg:hidden">
+        {brand}
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Abrir menu"
+          className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-[var(--cream)] hover:bg-white/10"
+        >
+          Menu <MenuIcon size={22} />
+        </button>
+      </header>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Fechar menu"
+            onClick={() => setOpen(false)}
+            className="absolute inset-0 bg-black/50"
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-5 overflow-y-auto bg-[var(--coffee)] p-4 animate-in slide-in-from-left duration-200">
+            <div className="flex items-center justify-between">
+              {brand}
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Fechar menu"
+                className="rounded-full p-2 text-[var(--cream)] hover:bg-white/10"
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <div className="flex-1">
+              <AdminMenu onNavigate={() => setOpen(false)} />
+            </div>
+            {footer}
+          </aside>
+        </div>
+      )}
+
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-40">
+        <Outlet />
+      </main>
+    </div>
   );
 }
 

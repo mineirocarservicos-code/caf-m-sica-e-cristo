@@ -178,7 +178,9 @@ export function PlayerBar() {
   if (!current) return null;
   const inAdmin = pathname.startsWith("/admin");
   const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const subtitle = current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo";
+  const subtitle =
+    current.subtitle ?? (current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo");
+  const isEpisode = current.kind === "episode";
 
   return (
     <>
@@ -225,13 +227,19 @@ export function PlayerBar() {
             <Cover src={current.coverUrl} alt={current.title} className="h-14 w-14 rounded-md" />
           </button>
           <div className="min-w-0">
-            <Link
-              to="/m/$slug"
-              params={{ slug: current.slug }}
-              className="block truncate text-sm font-semibold hover:underline"
-            >
-              {current.title}
-            </Link>
+            {isEpisode ? (
+              <Link to="/podcast" className="block truncate text-sm font-semibold hover:underline">
+                {current.title}
+              </Link>
+            ) : (
+              <Link
+                to="/m/$slug"
+                params={{ slug: current.slug }}
+                className="block truncate text-sm font-semibold hover:underline"
+              >
+                {current.title}
+              </Link>
+            )}
             <p className="truncate text-xs text-[var(--text-muted)]">{subtitle}</p>
           </div>
         </div>
@@ -270,7 +278,7 @@ function FullPlayer({ tint }: { tint: string }) {
   if (!current || !expanded) return null;
 
   const share = async () => {
-    const url = songLink(current.slug);
+    const url = current.kind === "episode" ? `${window.location.origin}/podcast` : songLink(current.slug);
     try {
       if (navigator.share) return await navigator.share({ title: current.title, url });
       await navigator.clipboard.writeText(url);
@@ -317,16 +325,21 @@ function FullPlayer({ tint }: { tint: string }) {
             />
             <div className="flex items-end justify-between gap-4">
               <div className="min-w-0">
-                <Link
-                  to="/m/$slug"
-                  params={{ slug: current.slug }}
-                  onClick={() => setExpanded(false)}
-                  className="block truncate text-2xl font-bold hover:underline sm:text-3xl"
-                >
-                  {current.title}
-                </Link>
+                {current.kind === "episode" ? (
+                  <p className="truncate text-2xl font-bold sm:text-3xl">{current.title}</p>
+                ) : (
+                  <Link
+                    to="/m/$slug"
+                    params={{ slug: current.slug }}
+                    onClick={() => setExpanded(false)}
+                    className="block truncate text-2xl font-bold hover:underline sm:text-3xl"
+                  >
+                    {current.title}
+                  </Link>
+                )}
                 <p className="mt-1 text-[var(--text-muted)]">
-                  {current.chapter ? `Capítulo ${current.chapter} · ` : ""}Café, Música e Cristo
+                  {current.subtitle ??
+                    `${current.chapter ? `Capítulo ${current.chapter} · ` : ""}Café, Música e Cristo`}
                 </p>
               </div>
             </div>

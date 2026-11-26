@@ -2,11 +2,14 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { BookOpen, ChevronLeft, ChevronRight, Disc3, Headphones, Heart, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/api";
+import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { MusicNote, SoundBars, Vinyl } from "./Decor";
 
 /** Banner padrão, usado enquanto nenhum banner for cadastrado no painel. */
 function DefaultHero({ onListen }: { onListen: () => void }) {
+  const settings = useSiteSettings();
+  const isDefaultTitle = settings.hero_title === "Café, Música e Cristo";
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-5 pb-0 pt-8 sm:px-10 sm:pt-12">
       <Vinyl spinning className="pointer-events-none absolute -right-14 -top-10 w-40 opacity-70 md:hidden" />
@@ -29,15 +32,16 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
             ))}
           </div>
           <h1 className="mt-4 whitespace-nowrap text-[clamp(1.7rem,7.5vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--text)]">
-            Café, Música <span className="text-[var(--brand)]">e</span> Cristo
+            {isDefaultTitle ? (
+              <>
+                Café, Música <span className="text-[var(--brand)]">e</span> Cristo
+              </>
+            ) : (
+              settings.hero_title
+            )}
           </h1>
-          <p className="mt-3 text-lg text-[var(--text)]/90 sm:text-xl">
-            Para ler, ouvir e se apaixonar...{" "}
-            <span className="font-hand text-2xl text-[var(--brand)] sm:text-3xl">por Jesus.</span>
-          </p>
-          <p className="mt-2 max-w-md text-[var(--text-muted)]">
-            Coloque o fone, pegue seu café e tenha um momento a sós com Deus.
-          </p>
+          <p className="mt-3 text-lg text-[var(--text)]/90 sm:text-xl">{settings.hero_tagline}</p>
+          <p className="mt-2 max-w-md text-[var(--text-muted)]">{settings.hero_subtitle}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"

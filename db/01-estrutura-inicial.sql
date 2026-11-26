@@ -301,4 +301,59 @@ begin
   end loop;
 end $$;
 
--- Arquivos de mídia extra (fotos do blog, loja, banners já usam o bucket "covers")
+
+-- ============ Categorias (músicas, produtos e blog) ============
+create table public.categories (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('music', 'product', 'post')),
+  slug text not null,
+  name text not null,
+  description text,
+  color text,
+  cover_path text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (kind, slug)
+);
+create trigger categories_updated_at before update on public.categories
+  for each row execute function public.set_updated_at();
+alter table public.categories enable row level security;
+create policy "publico le categorias" on public.categories for select using (true);
+create policy "admin gerencia categorias" on public.categories
+  for all using (public.is_admin()) with check (public.is_admin());
+
+create table public.song_categories (
+  song_id uuid not null references public.songs (id) on delete cascade,
+  category_id uuid not null references public.categories (id) on delete cascade,
+  primary key (song_id, category_id)
+);
+alter table public.song_categories enable row level security;
+create policy "publico le categorias das musicas" on public.song_categories for select using (true);
+create policy "admin gerencia categorias das musicas" on public.song_categories
+  for all using (public.is_admin()) with check (public.is_admin());
+
+alter table public.products add column category_id uuid references public.categories (id) on delete set null;
+alter table public.posts add column category_id uuid references public.categories (id) on delete set null;
+
+-- ============ Configurações gerais do site ============
+create table public.site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+create trigger site_settings_updated_at before update on public.site_settings
+  for each row execute function public.set_updated_at();
+alter table public.site_settings enable row level security;
+create policy "publico le configuracoes" on public.site_settings for select using (true);
+create policy "admin gerencia configuracoes" on public.site_settings
+  for all using (public.is_admin()) with check (public.is_admin());
+
+insert into public.categories (kind, slug, name, color, sort_order) values
+  ('music', 'adoracao', 'Adoração', '#8A5A2B', 0),
+  ('music', 'louvor', 'Louvor', '#B9772F', 1),
+  ('music', 'cura-e-restauracao', 'Cura e restauração', '#5E7A4A', 2),
+  ('music', 'testemunho', 'Testemunho', '#7A3E3E', 3),
+  ('product', 'livros', 'Livros', '#8A5A2B', 0),
+  ('product', 'canecas', 'Canecas', '#B9772F', 1),
+  ('post', 'fe-e-vida', 'Fé e vida', '#8A5A2B', 0);

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Disc3, Flame, Headphones, ListMusic } from "lucide-react";
+import { ArrowRight, Disc3, Flame, Headphones, ListMusic, Tags } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   getPlaylistSongs,
@@ -22,6 +22,7 @@ import { HeroBanner } from "@/components/site/HeroBanner";
 import { MediaCard, PlayCircle, Shelf } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
 import { PillarGrid } from "@/components/site/AboutBlocks";
+import { listCategories, useSiteSettings } from "@/lib/content";
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
@@ -51,6 +52,8 @@ function Home() {
   const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6) });
   const playlists = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
   const all = useQuery({ queryKey: ["songs"], queryFn: listSongs });
+  const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
+  const settings = useSiteSettings();
   const [hello, setHello] = useState("Olá");
   const [hoverTint, setHoverTint] = useState<string | null>(null);
   const tint = useDominantColor(hoverTint);
@@ -198,6 +201,41 @@ function Home() {
           )}
         </section>
 
+        {(categories.data?.length ?? 0) > 0 && (
+          <section className="mt-10">
+            <h2 className="mb-3 flex items-center gap-2 px-1 text-xl font-bold tracking-tight sm:text-2xl">
+              <Tags size={22} className="text-[var(--brand)]" /> Navegar por categoria
+            </h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {categories.data!.map((c) => (
+                <Link
+                  key={c.id}
+                  to="/c/$slug"
+                  params={{ slug: c.slug }}
+                  className="group relative aspect-[16/9] overflow-hidden rounded-xl p-4 transition hover:brightness-110"
+                  style={{ backgroundColor: c.color || "#8A5A2B" }}
+                >
+                  <span className="relative z-10 text-lg font-extrabold leading-tight text-white sm:text-xl">
+                    {c.name}
+                  </span>
+                  {c.cover_path ? (
+                    <img
+                      src={fileUrl("covers", c.cover_path) ?? ""}
+                      alt=""
+                      className="absolute -bottom-2 -right-4 h-[70%] rotate-[25deg] rounded shadow-xl transition group-hover:rotate-[20deg]"
+                    />
+                  ) : (
+                    <Disc3
+                      className="absolute -bottom-4 -right-4 h-[75%] w-auto rotate-[25deg] text-black/25 transition group-hover:rotate-[40deg]"
+                      strokeWidth={1.5}
+                    />
+                  )}
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Sobre o projeto */}
         <section className="mt-14">
           <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface)] p-6 sm:p-10">
@@ -208,9 +246,7 @@ function Home() {
               Um livro para ler, ouvir e se apaixonar por Jesus
             </h2>
             <p className="mt-4 max-w-2xl text-[var(--text-muted)] sm:text-lg">
-              Cada capítulo une uma música, uma história e um convite para tomar um café com Deus.
-              Você lê a letra, conhece a mensagem por trás da canção e entende o que o evangelho diz
-              para a sua vida.
+              {settings.about_short}
             </p>
             <div className="mt-8">
               <PillarGrid />
