@@ -1,12 +1,11 @@
--- Café, Música e Cristo — curtidas e comentários nas músicas
--- Para aplicar: peça ao Lovable "Execute no banco do Lovable Cloud, como migração,
--- exatamente o SQL do arquivo db/02-curtidas-e-comentarios.sql".
+-- Curtidas ("cafés") e comentários nas músicas.
+-- Aplicado pelo botão "Atualizar banco" do painel. Pode rodar mais de uma vez.
 --
 -- Os visitantes não precisam de conta: cada navegador recebe um código aleatório
 -- (visitor_id) guardado no próprio aparelho, usado para lembrar quem já curtiu.
 
 -- ============ Curtidas ============
-create table public.song_likes (
+create table if not exists public.song_likes (
   song_id uuid not null references public.songs (id) on delete cascade,
   visitor_id text not null check (char_length(visitor_id) between 8 and 64),
   created_at timestamptz not null default now(),
@@ -14,6 +13,7 @@ create table public.song_likes (
 );
 alter table public.song_likes enable row level security;
 -- Ninguém lê nem grava direto na tabela; tudo passa pelas funções abaixo.
+drop policy if exists "admin le curtidas" on public.song_likes;
 create policy "admin le curtidas" on public.song_likes for select using (public.is_admin());
 
 -- Total de curtidas e se este visitante já curtiu
@@ -61,7 +61,7 @@ grant execute on function public.song_like_info(uuid, text) to anon, authenticat
 grant execute on function public.toggle_song_like(uuid, text) to anon, authenticated;
 
 -- ============ Comentários ============
-create table public.song_comments (
+create table if not exists public.song_comments (
   id uuid primary key default gen_random_uuid(),
   song_id uuid not null references public.songs (id) on delete cascade,
   visitor_id text not null check (char_length(visitor_id) between 8 and 64),
@@ -70,21 +70,25 @@ create table public.song_comments (
   is_visible boolean not null default true,
   created_at timestamptz not null default now()
 );
-create index song_comments_song_idx on public.song_comments (song_id, created_at desc);
+create index if not exists song_comments_song_idx on public.song_comments (song_id, created_at desc);
 alter table public.song_comments enable row level security;
 
+drop policy if exists "publico le comentarios visiveis" on public.song_comments;
 create policy "publico le comentarios visiveis" on public.song_comments
   for select using (is_visible or public.is_admin());
 
 -- Qualquer visitante comenta em música publicada (o comentário já nasce visível)
+drop policy if exists "publico comenta" on public.song_comments;
 create policy "publico comenta" on public.song_comments
   for insert with check (
     is_visible
     and exists (select 1 from public.songs s where s.id = song_id and s.is_published)
   );
 
+drop policy if exists "admin edita comentarios" on public.song_comments;
 create policy "admin edita comentarios" on public.song_comments
   for update using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin exclui comentarios" on public.song_comments;
 create policy "admin exclui comentarios" on public.song_comments
   for delete using (public.is_admin());
 

@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { usePendingMigrations } from "@/lib/dbUpdates";
 import {
   BookOpen,
+  Database,
   Image,
   ListMusic,
   Mic,
@@ -34,6 +36,7 @@ function Dashboard() {
   return (
     <div>
       <h1 className="font-hand text-4xl text-[var(--coffee)]">Resumo</h1>
+      <PendingDbBanner />
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Músicas" value={songs.data?.length} />
         <Stat label="Publicadas" value={songs.data?.filter((s) => s.is_published).length} />
@@ -93,6 +96,29 @@ function Dashboard() {
         ))}
       </ul>
     </div>
+  );
+}
+
+function PendingDbBanner() {
+  const { data } = usePendingMigrations();
+  const pending = (data?.migrations ?? []).filter((m) => !m.applied).length;
+  if (!data) return null;
+  if (data.error) {
+    return (
+      <Link to="/admin/banco" className="mt-4 block rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+        <b>Banco de dados:</b> {data.error}
+      </Link>
+    );
+  }
+  if (pending === 0) return null;
+  return (
+    <Link
+      to="/admin/banco"
+      className="mt-4 flex items-center gap-3 rounded-xl bg-amber-100 p-4 font-semibold text-amber-900"
+    >
+      <Database size={20} /> Há {pending} {pending === 1 ? "atualização" : "atualizações"} de banco
+      pendente{pending === 1 ? "" : "s"}. Toque para atualizar.
+    </Link>
   );
 }
 

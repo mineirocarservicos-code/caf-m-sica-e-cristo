@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   BookOpen,
+  Database,
   ExternalLink,
   Image,
   LayoutDashboard,
@@ -88,7 +89,8 @@ type AdminPath =
   | "/admin/playlists"
   | "/admin/banners"
   | "/admin/configuracoes"
-  | "/admin/comentarios";
+  | "/admin/comentarios"
+  | "/admin/banco";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -125,7 +127,13 @@ const MENU: { group: string; items: MenuLink[] }[] = [
       { label: "Categorias de produtos", icon: Tags, resource: "categorias-produto" },
     ],
   },
-  { group: "Site", items: [{ label: "Configurações", icon: Settings, to: "/admin/configuracoes" }] },
+  {
+    group: "Site",
+    items: [
+      { label: "Configurações", icon: Settings, to: "/admin/configuracoes" },
+      { label: "Banco de dados", icon: Database, to: "/admin/banco" },
+    ],
+  },
 ];
 
 const linkCls =
