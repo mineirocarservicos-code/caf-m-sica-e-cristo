@@ -96,11 +96,11 @@ export function SongList({ songs, showHeader = true }: { songs: Song[]; showHead
                   <Link
                     to="/m/$slug"
                     params={{ slug: song.slug }}
-                    className={`block truncate font-medium hover:underline ${isCurrent ? "text-[var(--brand)]" : "text-[var(--text)]"}`}
+                    className={`block font-medium leading-snug hover:underline break-words [overflow-wrap:anywhere] ${isCurrent ? "text-[var(--brand)]" : "text-[var(--text)]"}`}
                   >
                     {song.title}
                   </Link>
-                  <p className="flex items-center gap-1.5 truncate text-sm text-[var(--text-muted)]">
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm text-[var(--text-muted)]">
                     {isCurrent && isPlaying && (
                       <span className="sm:hidden">
                         <Equalizer paused={false} />

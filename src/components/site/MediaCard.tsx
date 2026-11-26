@@ -85,7 +85,7 @@ export function MediaCard({
           />
         )}
       </div>
-      <p className="mt-3 truncate font-semibold text-[var(--text)]">{title}</p>
+      <p className="mt-3 font-semibold leading-snug text-[var(--text)] break-words [overflow-wrap:anywhere]">{title}</p>
       {subtitle && <p className="mt-0.5 line-clamp-2 text-sm text-[var(--text-muted)]">{subtitle}</p>}
     </>
   );

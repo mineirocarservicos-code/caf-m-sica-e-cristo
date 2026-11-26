@@ -201,7 +201,7 @@ export function PlayerBar() {
             >
               <Cover src={current.coverUrl} alt={current.title} className="h-10 w-10 rounded" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{current.title}</p>
+                <p className="line-clamp-2 text-sm font-semibold leading-tight break-words [overflow-wrap:anywhere]">{current.title}</p>
                 <p className="truncate text-xs opacity-80">{subtitle}</p>
               </div>
             </button>
@@ -209,7 +209,7 @@ export function PlayerBar() {
               type="button"
               onClick={toggle}
               aria-label={isPlaying ? "Pausar" : "Tocar"}
-              className="flex h-10 w-10 items-center justify-center"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
             </button>
@@ -228,14 +228,14 @@ export function PlayerBar() {
           </button>
           <div className="min-w-0">
             {isEpisode ? (
-              <Link to="/podcast" className="block truncate text-sm font-semibold hover:underline">
+              <Link to="/podcast" className="line-clamp-2 block text-sm font-semibold leading-tight hover:underline">
                 {current.title}
               </Link>
             ) : (
               <Link
                 to="/m/$slug"
                 params={{ slug: current.slug }}
-                className="block truncate text-sm font-semibold hover:underline"
+                className="line-clamp-2 block text-sm font-semibold leading-tight hover:underline"
               >
                 {current.title}
               </Link>
@@ -326,13 +326,13 @@ function FullPlayer({ tint }: { tint: string }) {
             <div className="flex items-end justify-between gap-4">
               <div className="min-w-0">
                 {current.kind === "episode" ? (
-                  <p className="truncate text-2xl font-bold sm:text-3xl">{current.title}</p>
+                  <p className="text-2xl font-bold leading-tight sm:text-3xl break-words [overflow-wrap:anywhere]">{current.title}</p>
                 ) : (
                   <Link
                     to="/m/$slug"
                     params={{ slug: current.slug }}
                     onClick={() => setExpanded(false)}
-                    className="block truncate text-2xl font-bold hover:underline sm:text-3xl"
+                    className="block text-2xl font-bold leading-tight hover:underline sm:text-3xl break-words [overflow-wrap:anywhere]"
                   >
                     {current.title}
                   </Link>
@@ -365,7 +365,7 @@ function FullPlayer({ tint }: { tint: string }) {
                         className={`flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-white/10 ${i === index ? "bg-white/10" : ""}`}
                       >
                         <Cover src={t.coverUrl} alt="" className="h-10 w-10 rounded" />
-                        <span className={`truncate ${i === index ? "font-semibold text-[var(--brand)]" : ""}`}>
+                        <span className={`leading-snug ${i === index ? "font-semibold text-[var(--brand)]" : ""}`}>
                           {t.title}
                         </span>
                       </button>

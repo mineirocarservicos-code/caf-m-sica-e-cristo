@@ -73,7 +73,10 @@ export function Vinyl({
   className?: string;
 }) {
   return (
-    <div className={`relative aspect-square ${className}`} aria-hidden="true">
+    <div
+      className={`${/\b(absolute|fixed)\b/.test(className) ? "" : "relative"} aspect-square ${className}`}
+      aria-hidden="true"
+    >
       <div
         className={`absolute inset-0 rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.6)] ${spinning ? "animate-[spin_6s_linear_infinite]" : ""}`}
         style={{

@@ -113,7 +113,7 @@ function Home() {
               const inner = (
                 <>
                   <Cover src={cover} alt="" className="h-14 w-14 rounded-l-md sm:h-16 sm:w-16" />
-                  <span className="line-clamp-2 flex-1 pr-2 text-sm font-bold text-[var(--text)]">
+                  <span className="flex-1 py-2 pr-2 text-sm font-bold leading-snug text-[var(--text)] break-words [overflow-wrap:anywhere]">
                     {title}
                   </span>
                   <PlayCircle
