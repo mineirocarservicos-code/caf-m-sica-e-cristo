@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, type LucideIcon } from "lucide-react";
 import { type ReactNode } from "react";
 import { Cover } from "./Cover";
+import { Vinyl } from "./Decor";
 
 /** Botão redondo de play (cor caramelo), como o botão verde do Spotify. */
 export function PlayCircle({
@@ -60,10 +61,17 @@ export function MediaCard({
   const body = (
     <>
       <div className="relative">
+        {target.kind === "song" && !rounded && (
+          <Vinyl
+            label={cover}
+            spinning={playing}
+            className={`absolute inset-y-[5%] right-0 w-[90%] transition-transform duration-500 ease-out ${playing ? "translate-x-[22%]" : "translate-x-0 group-hover:translate-x-[22%]"}`}
+          />
+        )}
         <Cover
           src={cover}
           alt={title}
-          className={`aspect-square w-full shadow-[0_8px_24px_rgba(0,0,0,0.5)] ${rounded ? "rounded-full" : "rounded-md"}`}
+          className={`relative aspect-square shadow-[0_8px_24px_rgba(0,0,0,0.5)] ${rounded ? "rounded-full" : "rounded-md"} ${target.kind === "song" && !rounded ? "w-[88%]" : "w-full"}`}
         />
         {onPlay && (
           <PlayCircle
@@ -97,17 +105,22 @@ export function MediaCard({
 /** Prateleira horizontal (como as fileiras do Spotify/Deezer). */
 export function Shelf({
   title,
+  icon: Icon,
   action,
   children,
 }: {
   title: string;
+  icon?: LucideIcon;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section className="mt-8">
       <div className="mb-2 flex items-end justify-between px-1">
-        <h2 className="text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">{title}</h2>
+        <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">
+          {Icon && <Icon size={22} className="text-[var(--brand)]" />}
+          {title}
+        </h2>
         {action}
       </div>
       <div className="scrollbar-none -mx-4 flex snap-x gap-1 overflow-x-auto px-1 sm:mx-0 [&>*]:w-[44%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-[200px]">

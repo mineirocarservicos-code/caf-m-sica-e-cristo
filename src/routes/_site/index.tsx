@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Disc3, Flame, Headphones, ListMusic } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   getPlaylistSongs,
@@ -90,7 +90,9 @@ function Home() {
         }}
       />
       <div className="relative px-4 pb-4 pt-4 sm:px-8 sm:pt-6">
-        <h1 className="mb-5 text-2xl font-bold tracking-tight sm:text-3xl">{hello}!</h1>
+        <h1 className="mb-5 flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
+          <Headphones size={26} className="text-[var(--brand)]" /> {hello}!
+        </h1>
 
         <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
 
@@ -142,7 +144,7 @@ function Home() {
         )}
 
         {(featured.data?.length ?? 0) > 0 && (
-          <Shelf title="Destaques">
+          <Shelf title="Em destaque" icon={Flame}>
             {featured.data!.map((song) => (
               <MediaCard
                 key={song.id}
@@ -160,6 +162,7 @@ function Home() {
         {(playlists.data?.length ?? 0) > 0 && (
           <Shelf
             title="Playlists"
+            icon={ListMusic}
             action={
               <Link to="/playlists" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
                 Mostrar tudo
@@ -181,7 +184,9 @@ function Home() {
 
         <section className="mt-10">
           <div className="mb-3 flex items-end justify-between px-1">
-            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Lançamentos</h2>
+            <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
+              <Disc3 size={22} className="text-[var(--brand)]" /> Lançamentos
+            </h2>
             <Link to="/musicas" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
               Todas as músicas
             </Link>

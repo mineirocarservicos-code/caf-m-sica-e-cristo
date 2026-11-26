@@ -61,3 +61,64 @@ export function MusicNote({ className = "" }: { className?: string }) {
     </svg>
   );
 }
+
+/** Disco de vinil (com selo no centro: imagem ou xícara). */
+export function Vinyl({
+  label,
+  spinning = false,
+  className = "",
+}: {
+  label?: string | null;
+  spinning?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`relative aspect-square ${className}`} aria-hidden="true">
+      <div
+        className={`absolute inset-0 rounded-full shadow-[0_10px_40px_rgba(0,0,0,0.6)] ${spinning ? "animate-[spin_6s_linear_infinite]" : ""}`}
+        style={{
+          background:
+            "repeating-radial-gradient(circle at 50% 50%, #111 0px, #111 2px, #1c1c1c 3px, #111 4px), radial-gradient(circle, #222 0%, #050505 100%)",
+        }}
+      >
+        {/* reflexo */}
+        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_30deg,transparent_0deg,rgba(255,255,255,0.12)_40deg,transparent_80deg,transparent_180deg,rgba(255,255,255,0.08)_220deg,transparent_260deg)]" />
+        {/* selo */}
+        <div className="absolute left-1/2 top-1/2 flex h-[36%] w-[36%] -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
+          {label ? (
+            <img src={label} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <CoffeeCup className="h-[60%] w-[60%]" />
+          )}
+          <span className="absolute h-[12%] w-[12%] rounded-full bg-[var(--bg)]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Barras de som animadas (onda/equalizador decorativo). */
+export function SoundBars({
+  bars = 32,
+  className = "",
+  animated = true,
+}: {
+  bars?: number;
+  className?: string;
+  animated?: boolean;
+}) {
+  return (
+    <div className={`flex items-end gap-[3px] ${className}`} aria-hidden="true">
+      {Array.from({ length: bars }, (_, i) => {
+        const h = 25 + Math.round(70 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6)));
+        return (
+          <span
+            key={i}
+            className={`flex-1 rounded-full bg-current ${animated ? "soundbar" : ""}`}
+            style={{ height: `${h}%`, animationDelay: `${-(i % 7) * 0.18}s` }}
+          />
+        );
+      })}
+    </div>
+  );
+}

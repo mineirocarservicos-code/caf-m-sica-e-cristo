@@ -20,6 +20,7 @@ import { formatTime } from "@/lib/api";
 import { useDominantColor } from "@/lib/color";
 import { songLink } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
+import { SoundBars } from "@/components/site/Decor";
 import { usePlayer } from "./PlayerProvider";
 
 function ProgressBar({ large = false }: { large?: boolean }) {
@@ -309,6 +310,11 @@ function FullPlayer({ tint }: { tint: string }) {
             className={`aspect-square w-full rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.5)] transition-transform duration-500 ${isPlaying ? "scale-100" : "scale-[0.94]"}`}
           />
           <div>
+            <SoundBars
+              bars={40}
+              animated={isPlaying}
+              className="mb-6 h-10 text-[var(--brand)]/70"
+            />
             <div className="flex items-end justify-between gap-4">
               <div className="min-w-0">
                 <Link

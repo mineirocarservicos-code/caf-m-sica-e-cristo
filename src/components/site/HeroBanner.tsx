@@ -1,33 +1,44 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Info, Play } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Disc3, Headphones, Heart, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
-import { BrushCross, CoffeeCup, MusicNote } from "./Decor";
+import { MusicNote, SoundBars, Vinyl } from "./Decor";
 
 /** Banner padrão, usado enquanto nenhum banner for cadastrado no painel. */
 function DefaultHero({ onListen }: { onListen: () => void }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-6 py-10 sm:px-10 sm:py-14">
-      <BrushCross className="pointer-events-none absolute -right-6 -top-6 h-[130%] text-white/[0.07] sm:right-10" />
-      <MusicNote className="pointer-events-none absolute right-[38%] top-6 h-10 text-white/15" />
-      <MusicNote className="pointer-events-none absolute bottom-8 right-[22%] h-14 text-white/10" />
-      <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
-        <div className="max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--brand)]">
-            Livro · Músicas · Histórias
-          </p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-[1.05] tracking-tight text-[var(--text)] sm:text-6xl">
-            Café, Música
-            <br />e Cristo
+    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-5 pb-0 pt-8 sm:px-10 sm:pt-12">
+      <Vinyl spinning className="pointer-events-none absolute -right-14 -top-10 w-40 opacity-70 md:hidden" />
+      <MusicNote className="pointer-events-none absolute right-[42%] top-6 h-10 text-white/15" />
+      <MusicNote className="pointer-events-none absolute left-[55%] top-[45%] hidden h-14 text-white/10 md:block" />
+      <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
+        <div className="min-w-0 max-w-xl">
+          <div className="flex flex-wrap gap-2">
+            {[
+              { icon: Headphones, label: "Ouça" },
+              { icon: BookOpen, label: "Leia" },
+              { icon: Heart, label: "Adore" },
+            ].map((c) => (
+              <span
+                key={c.label}
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--brand)]"
+              >
+                <c.icon size={14} /> {c.label}
+              </span>
+            ))}
+          </div>
+          <h1 className="mt-4 whitespace-nowrap text-[clamp(1.7rem,7.5vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--text)]">
+            Café, Música <span className="text-[var(--brand)]">e</span> Cristo
           </h1>
-          <p className="mt-4 text-lg text-[var(--text)]/90 sm:text-xl">
-            Para ler, ouvir e se apaixonar... <span className="font-hand text-2xl text-[var(--brand)] sm:text-3xl">por Jesus.</span>
+          <p className="mt-3 text-lg text-[var(--text)]/90 sm:text-xl">
+            Para ler, ouvir e se apaixonar...{" "}
+            <span className="font-hand text-2xl text-[var(--brand)] sm:text-3xl">por Jesus.</span>
           </p>
           <p className="mt-2 max-w-md text-[var(--text-muted)]">
-            Pegue seu café, faça uma pausa e tenha um momento a sós com Deus.
+            Coloque o fone, pegue seu café e tenha um momento a sós com Deus.
           </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={onListen}
@@ -39,17 +50,23 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
               to="/sobre"
               className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-[var(--text)] transition hover:border-white hover:bg-white/5"
             >
-              <Info size={18} /> Conheça o projeto
+              <Disc3 size={18} /> Conheça o projeto
             </Link>
           </div>
         </div>
-        <div className="relative hidden h-56 w-56 items-center justify-center md:flex">
-          <div className="absolute inset-0 rounded-full bg-[var(--brand)]/20 blur-3xl" />
-          <div className="relative flex h-48 w-48 items-center justify-center rounded-full bg-[var(--text)] text-[var(--coffee)] shadow-2xl">
-            <CoffeeCup className="h-28 w-28" />
-          </div>
+
+        {/* Toca-discos: vinil girando + fone */}
+        <div className="relative mx-auto hidden h-64 w-64 md:block lg:h-72 lg:w-72">
+          <div className="absolute inset-0 rounded-full bg-[var(--brand)]/25 blur-3xl" />
+          <Vinyl spinning className="absolute inset-0" />
+          <span className="absolute -bottom-2 -left-4 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--text)] text-[var(--coffee)] shadow-2xl">
+            <Headphones size={40} strokeWidth={2.2} />
+          </span>
         </div>
       </div>
+
+      {/* Onda sonora na base do banner */}
+      <SoundBars bars={64} className="relative mt-8 h-14 text-[var(--brand)]/35 sm:h-20" />
     </div>
   );
 }

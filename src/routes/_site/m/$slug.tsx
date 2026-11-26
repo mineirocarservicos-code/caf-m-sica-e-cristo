@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Share2 } from "lucide-react";
+import { Check, Headphones, Mic2, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
 import { songLink } from "@/lib/db";
@@ -94,6 +94,8 @@ function SongPage() {
         title={song.title}
         cover={track?.coverUrl ?? null}
         description={song.description}
+        vinyl
+        spinning={isCurrent && isPlaying}
         meta={
           <>
             Café, Música e Cristo
@@ -124,7 +126,9 @@ function SongPage() {
       <div className="grid gap-8 px-4 sm:px-8 lg:grid-cols-[1fr_340px]">
         {song.lyrics ? (
           <section className="rounded-xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
-            <h2 className="mb-5 text-xl font-bold">Letra</h2>
+            <h2 className="mb-5 flex items-center gap-2 text-xl font-bold">
+              <Mic2 size={22} /> Letra
+            </h2>
             <div className="whitespace-pre-line text-xl font-bold leading-relaxed text-[var(--text)]/95 sm:text-2xl">
               {song.lyrics}
             </div>
@@ -135,7 +139,9 @@ function SongPage() {
 
         {others.length > 0 && (
           <aside>
-            <h2 className="mb-2 px-2 text-lg font-bold">Ouça também</h2>
+            <h2 className="mb-2 flex items-center gap-2 px-2 text-lg font-bold">
+              <Headphones size={20} className="text-[var(--brand)]" /> Ouça também
+            </h2>
             <SongList songs={others} showHeader={false} />
           </aside>
         )}

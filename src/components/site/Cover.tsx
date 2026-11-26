@@ -1,4 +1,4 @@
-import { CoffeeCup } from "./Decor";
+import { Vinyl } from "./Decor";
 
 /** Capa da música/playlist. Sem imagem, mostra a xícara do livro. */
 export function Cover({
@@ -24,9 +24,9 @@ export function Cover({
     <div
       aria-label={alt}
       role="img"
-      className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-[oklch(0.42_0.07_55)] to-[oklch(0.22_0.03_50)] text-[var(--brand)] ${className}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden bg-gradient-to-br from-[oklch(0.42_0.07_55)] to-[oklch(0.22_0.03_50)] ${className}`}
     >
-      <CoffeeCup className="h-1/2 w-1/2 opacity-90" />
+      <Vinyl className="w-[78%]" />
     </div>
   );
 }

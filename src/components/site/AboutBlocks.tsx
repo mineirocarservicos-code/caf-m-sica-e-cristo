@@ -1,4 +1,4 @@
-import { BookOpen, Coffee, Music2, QrCode, type LucideIcon } from "lucide-react";
+import { BookOpen, Coffee, Headphones, Music2, type LucideIcon } from "lucide-react";
 
 export const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -17,7 +17,7 @@ export const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
     text: "Cada capítulo nasce de uma música: a letra, a mensagem e a história por trás da canção.",
   },
   {
-    icon: QrCode,
+    icon: Headphones,
     title: "Ouça pelo QR Code",
     text: "Aponte a câmera do celular para o QR Code do capítulo e a música toca na hora.",
   },

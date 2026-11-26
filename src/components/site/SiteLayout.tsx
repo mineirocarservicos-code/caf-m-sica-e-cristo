@@ -2,12 +2,13 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
-  Coffee,
+  Disc3,
+  Headphones,
   Home,
-  Info,
   Library,
   ListMusic,
   Mic,
+  Music2,
   Newspaper,
   Search,
   ShoppingBag,
@@ -18,7 +19,7 @@ import { listPlaylists } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
-import { CoffeeCup } from "./Decor";
+import { SoundBars } from "./Decor";
 
 type NavItem = { to: "/" | "/musicas" | "/playlists" | "/sobre"; label: string; icon: LucideIcon };
 
@@ -26,7 +27,7 @@ const MAIN_NAV: NavItem[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/musicas", label: "Buscar músicas", icon: Search },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
-  { to: "/sobre", label: "Sobre o projeto", icon: Info },
+  { to: "/sobre", label: "Sobre o projeto", icon: Disc3 },
 ];
 
 const SOON: { secao: string; label: string; icon: LucideIcon }[] = [
@@ -38,14 +39,16 @@ const SOON: { secao: string; label: string; icon: LucideIcon }[] = [
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
-        <CoffeeCup className="h-6 w-6" />
+    <Link to="/" className="flex min-w-0 items-center gap-2">
+      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] sm:h-10 sm:w-10">
+        <Headphones size={20} strokeWidth={2.4} />
+        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]">
+          <Music2 size={10} strokeWidth={3} />
+        </span>
       </span>
       {!compact && (
-        <span className="font-hand text-[22px] leading-none text-[var(--text)]">
-          Café, Música
-          <br />e Cristo
+        <span className="truncate whitespace-nowrap text-[15px] font-extrabold tracking-tight text-[var(--text)] sm:text-lg">
+          Café, Música <span className="text-[var(--brand)]">e</span> Cristo
         </span>
       )}
     </Link>
@@ -129,12 +132,12 @@ function Sidebar() {
 
 function MobileHeader() {
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between bg-[var(--bg)]/85 px-4 py-3 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/85 px-4 py-3 backdrop-blur md:hidden">
       <Logo />
       <Link
         to="/musicas"
         aria-label="Buscar"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)]"
       >
         <Search size={20} />
       </Link>
@@ -146,8 +149,8 @@ function MobileNav() {
   const items: { to: NavItem["to"]; label: string; icon: LucideIcon }[] = [
     { to: "/", label: "Início", icon: Home },
     { to: "/musicas", label: "Buscar", icon: Search },
-    { to: "/playlists", label: "Biblioteca", icon: Library },
-    { to: "/sobre", label: "O projeto", icon: Coffee },
+    { to: "/playlists", label: "Playlists", icon: ListMusic },
+    { to: "/sobre", label: "O projeto", icon: Disc3 },
   ];
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 bg-gradient-to-t from-[var(--bg)] via-[var(--bg)] to-[var(--bg)]/80 pb-[env(safe-area-inset-bottom)] md:hidden">
@@ -174,8 +177,9 @@ export function SiteFooter() {
     <footer className="mt-16 border-t border-[var(--stroke)] px-4 py-10 text-sm text-[var(--text-muted)] sm:px-8">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="font-hand text-2xl text-[var(--text)]">Café, Música e Cristo</p>
-          <p className="mt-1">Para ler, ouvir e se apaixonar... por Jesus.</p>
+          <Logo />
+          <p className="mt-3">Para ler, ouvir e se apaixonar... por Jesus.</p>
+          <SoundBars bars={24} className="mt-4 h-6 w-40 text-[var(--brand)]/60" />
         </div>
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Link to="/musicas" className="hover:text-[var(--text)]">Músicas</Link>
