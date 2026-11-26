@@ -181,9 +181,10 @@ export async function isAdmin(): Promise<boolean> {
   return data === true;
 }
 
-export async function hasAdmin(): Promise<boolean> {
+/** true/false = já existe admin ou não; null = banco ainda não configurado. */
+export async function hasAdmin(): Promise<boolean | null> {
   const { data, error } = await db().rpc("has_admin");
-  if (error) return true;
+  if (error) return null;
   return data === true;
 }
 

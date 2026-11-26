@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import {
+  ArrowLeft,
   BookOpen,
   ExternalLink,
   Image,
@@ -70,6 +71,9 @@ function AdminLayout() {
         >
           Sair
         </button>
+        <Link to="/" className="mt-3 block text-sm text-[var(--muted-ink)] hover:text-[var(--coffee)]">
+          Voltar ao início
+        </Link>
       </Centered>
     );
   }
@@ -303,9 +307,15 @@ function Login() {
         <h1 className="mt-2 text-center font-hand text-3xl text-[var(--coffee)]">
           {mode === "login" ? "Entrar no painel" : "Criar conta de admin"}
         </h1>
+        {firstAccess.data === null && (
+          <p className="mt-3 rounded-lg bg-amber-50 p-3 text-center text-sm text-amber-900">
+            O banco de dados ainda não foi configurado. Rode o comando do arquivo
+            db/01-estrutura-inicial.sql no Lovable antes de criar a conta.
+          </p>
+        )}
         {mode === "signup" && (
           <p className="mt-2 text-center text-sm text-[var(--muted-ink)]">
-            Primeiro acesso: a primeira conta criada vira a administradora do site.
+            A primeira conta criada vira a administradora do site.
           </p>
         )}
         <label className="mt-6 block text-sm font-semibold">E-mail</label>
@@ -335,15 +345,19 @@ function Login() {
         >
           {busy ? "Aguarde…" : mode === "login" ? "Entrar" : "Criar conta"}
         </button>
-        {firstAccess.data === false && (
-          <button
-            type="button"
-            onClick={() => setMode(mode === "login" ? "signup" : "login")}
-            className="mt-3 w-full text-center text-sm text-[var(--accent-brown)]"
-          >
-            {mode === "login" ? "Primeiro acesso? Criar conta" : "Já tenho conta"}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => setMode(mode === "login" ? "signup" : "login")}
+          className="mt-4 w-full rounded-full border border-[var(--coffee)] py-2.5 text-sm font-semibold text-[var(--coffee)]"
+        >
+          {mode === "login" ? "Primeiro acesso? Criar conta" : "Já tenho conta, quero entrar"}
+        </button>
+        <Link
+          to="/"
+          className="mt-4 flex items-center justify-center gap-1.5 text-sm text-[var(--muted-ink)] hover:text-[var(--coffee)]"
+        >
+          <ArrowLeft size={15} /> Voltar ao início
+        </Link>
       </form>
     </Centered>
   );
