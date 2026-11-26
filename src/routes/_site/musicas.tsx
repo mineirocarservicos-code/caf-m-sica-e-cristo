@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, Search, Shuffle } from "lucide-react";
+import { Search, Shuffle, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { listSongs, toTracks } from "@/lib/api";
+import { listSongs, toTrack, toTracks } from "@/lib/api";
+import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
+import { MediaCard, PlayCircle } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
 
 export const Route = createFileRoute("/_site/musicas")({
@@ -23,63 +25,120 @@ function normalize(t: string) {
 function Musicas() {
   const { data, isLoading, error } = useQuery({ queryKey: ["songs"], queryFn: listSongs });
   const [q, setQ] = useState("");
-  const { playQueue, shuffle, toggleShuffle } = usePlayer();
+  const { playQueue, shuffle, toggleShuffle, current, isPlaying } = usePlayer();
 
   const songs = useMemo(() => {
     const all = data ?? [];
     if (!q.trim()) return all;
     const n = normalize(q);
     return all.filter(
-      (s) => normalize(s.title).includes(n) || String(s.chapter_number ?? "").includes(n),
+      (s) =>
+        normalize(s.title).includes(n) ||
+        normalize(s.lyrics ?? "").includes(n) ||
+        String(s.chapter_number ?? "") === n.replace(/\D/g, ""),
     );
   }, [data, q]);
 
+  const tracks = toTracks(songs);
+  const top = q.trim() ? songs[0] : undefined;
+
   return (
-    <div className="py-8">
-      <h1 className="font-hand text-4xl text-[var(--coffee)]">Músicas</h1>
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => playQueue(toTracks(songs), 0)}
-          disabled={songs.length === 0}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)] disabled:opacity-50"
-        >
-          <Play size={16} fill="currentColor" /> Tocar tudo
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!shuffle) toggleShuffle();
-            const tracks = toTracks(songs);
-            playQueue(tracks, Math.floor(Math.random() * tracks.length));
-          }}
-          disabled={songs.length === 0}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--coffee)] disabled:opacity-50"
-        >
-          <Shuffle size={16} /> Aleatório
-        </button>
-        <label className="relative ml-auto w-full sm:w-72">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted-ink)]"
-          />
+    <div className="px-4 py-6 sm:px-8">
+      <div className="sticky top-16 z-10 -mx-4 bg-[var(--bg)]/90 px-4 py-2 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <label className="relative block max-w-md">
+          <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar música ou capítulo"
-            className="w-full rounded-full border border-[var(--line)] bg-white/70 py-2.5 pl-9 pr-4 outline-none focus:border-[var(--coffee)]"
+            placeholder="O que você quer ouvir?"
+            className="w-full rounded-full border-2 border-transparent bg-[var(--surface-2)] py-3 pl-12 pr-10 text-[var(--text)] outline-none transition placeholder:text-[var(--text-muted)] hover:bg-[var(--surface-3)] focus:border-[var(--text)]"
           />
+          {q && (
+            <button
+              type="button"
+              aria-label="Limpar busca"
+              onClick={() => setQ("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)]"
+            >
+              <X size={20} />
+            </button>
+          )}
         </label>
       </div>
-      <div className="mt-6">
-        {isLoading ? (
-          <p className="py-6 text-[var(--muted-ink)]">Carregando…</p>
-        ) : error ? (
-          <p className="py-6 text-red-700">Não foi possível carregar as músicas.</p>
-        ) : (
-          <SongList songs={songs} />
-        )}
-      </div>
+
+      {top && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+          <div>
+            <h2 className="mb-3 text-2xl font-bold">Melhor resultado</h2>
+            <div className="w-full max-w-[380px]">
+              <MediaCard
+                title={top.title}
+                subtitle={top.chapter_number != null ? `Capítulo ${top.chapter_number}` : "Música"}
+                cover={fileUrl("covers", top.cover_path)}
+                target={{ kind: "song", slug: top.slug }}
+                playing={current?.id === top.id && isPlaying}
+                onPlay={
+                  toTrack(top)
+                    ? () => playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === top.id)))
+                    : undefined
+                }
+              />
+            </div>
+          </div>
+          <div className="min-w-0">
+            <h2 className="mb-3 text-2xl font-bold">Músicas</h2>
+            <SongList songs={songs.slice(0, 6)} showHeader={false} />
+          </div>
+        </div>
+      )}
+
+      {!q.trim() && (
+        <>
+          <div className="mt-8 flex items-center gap-4">
+            <PlayCircle
+              size="lg"
+              onClick={() => playQueue(tracks, 0)}
+              className={tracks.length ? "" : "pointer-events-none opacity-40"}
+              label="Tocar tudo"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (!shuffle) toggleShuffle();
+                if (tracks.length) playQueue(tracks, Math.floor(Math.random() * tracks.length));
+              }}
+              aria-label="Aleatório"
+              className={`rounded-full p-2 transition hover:scale-105 ${shuffle ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+            >
+              <Shuffle size={28} />
+            </button>
+            <div>
+              <h1 className="text-3xl font-extrabold tracking-tight">Todas as músicas</h1>
+              <p className="text-sm text-[var(--text-muted)]">
+                {data ? `${data.length} ${data.length === 1 ? "música" : "músicas"}` : ""}
+              </p>
+            </div>
+          </div>
+          <div className="mt-6">
+            {isLoading ? (
+              <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
+            ) : error ? (
+              <p className="py-6 text-red-400">Não foi possível carregar as músicas.</p>
+            ) : (
+              <SongList songs={songs} />
+            )}
+          </div>
+        </>
+      )}
+
+      {q.trim() && songs.length === 0 && (
+        <div className="py-20 text-center">
+          <p className="text-xl font-bold">Nada encontrado para "{q}"</p>
+          <p className="mt-2 text-[var(--text-muted)]">
+            Tente outro nome, um trecho da letra ou o número do capítulo.
+          </p>
+        </div>
+      )}
     </div>
   );
 }

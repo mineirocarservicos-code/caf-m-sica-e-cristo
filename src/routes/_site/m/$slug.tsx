@@ -1,11 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Check, Pause, Play, Share2 } from "lucide-react";
+import { Check, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { formatTime, getSongBySlug, toTrack } from "@/lib/api";
+import { formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
 import { songLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { Cover } from "@/components/site/Cover";
+import { PlayCircle } from "@/components/site/MediaCard";
+import { PageHeader } from "@/components/site/PageHeader";
+import { SongList } from "@/components/site/SongList";
 
 // LINK PERMANENTE DA MÚSICA: /m/{slug}
 // É este endereço que vai no QR Code do livro. Trocar o MP3, a capa ou o título
@@ -24,6 +26,7 @@ function SongPage() {
     queryKey: ["song", slug],
     queryFn: () => getSongBySlug(slug),
   });
+  const more = useQuery({ queryKey: ["songs"], queryFn: listSongs });
   const { current, isPlaying, playQueue, toggle, load } = usePlayer();
   const [copied, setCopied] = useState(false);
 
@@ -38,7 +41,7 @@ function SongPage() {
     }
   }, [data?.redirectTo, navigate]);
 
-  // Chegou pelo QR Code: deixa a música carregada na barra, pronta para um toque
+  // Chegou pelo QR Code: deixa a música carregada no player, pronta para um toque
   useEffect(() => {
     if (track && !current) load(track);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -49,17 +52,17 @@ function SongPage() {
   }, [song]);
 
   if (isLoading || data?.redirectTo) {
-    return <p className="py-16 text-center text-[var(--muted-ink)]">Carregando…</p>;
+    return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
   }
 
   if (!song) {
     return (
-      <div className="py-20 text-center">
-        <h1 className="font-hand text-4xl text-[var(--coffee)]">Música não encontrada</h1>
-        <p className="mt-2 text-[var(--muted-ink)]">Ela pode ainda não ter sido publicada.</p>
+      <div className="px-4 py-24 text-center">
+        <h1 className="text-3xl font-extrabold">Música não encontrada</h1>
+        <p className="mt-2 text-[var(--text-muted)]">Ela pode ainda não ter sido publicada.</p>
         <Link
           to="/musicas"
-          className="mt-6 inline-block rounded-full bg-[var(--coffee)] px-6 py-2.5 font-semibold text-[var(--cream)]"
+          className="mt-6 inline-block rounded-full bg-[var(--text)] px-6 py-3 font-bold text-[var(--bg)]"
         >
           Ver todas as músicas
         </Link>
@@ -82,69 +85,61 @@ function SongPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const others = (more.data ?? []).filter((s) => s.id !== song.id).slice(0, 5);
+
   return (
-    <article className="py-8">
-      <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-end">
-        <Cover
-          src={track?.coverUrl}
-          alt={song.title}
-          className="aspect-square w-64 rounded-2xl shadow-xl sm:w-60"
-        />
-        <div className="w-full text-center sm:text-left">
-          {song.chapter_number != null && (
-            <p className="text-sm font-semibold uppercase tracking-widest text-[var(--accent-brown)]">
-              Capítulo {song.chapter_number}
-            </p>
-          )}
-          <h1 className="mt-1 font-hand text-4xl leading-tight text-[var(--coffee)] sm:text-5xl">
-            {song.title}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted-ink)]">
-            Café, Música e Cristo · {formatTime(song.duration_seconds)}
-          </p>
-          <div className="mt-5 flex items-center justify-center gap-3 sm:justify-start">
-            <button
-              type="button"
-              disabled={!track}
-              onClick={() => (isCurrent ? toggle() : track && playQueue([track], 0))}
-              aria-label={isCurrent && isPlaying ? "Pausar" : "Tocar"}
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--coffee)] text-[var(--cream)] shadow-lg transition hover:scale-105 active:scale-95 disabled:opacity-40"
-            >
-              {isCurrent && isPlaying ? (
-                <Pause size={28} fill="currentColor" />
-              ) : (
-                <Play size={28} fill="currentColor" className="translate-x-[2px]" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={share}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--coffee)]"
-            >
-              {copied ? <Check size={16} /> : <Share2 size={16} />}
-              {copied ? "Link copiado" : "Compartilhar"}
-            </button>
-          </div>
-          {!track && (
-            <p className="mt-3 text-sm text-[var(--muted-ink)]">Áudio em breve.</p>
-          )}
+    <article>
+      <PageHeader
+        kind={song.chapter_number != null ? `Música · Capítulo ${song.chapter_number}` : "Música"}
+        title={song.title}
+        cover={track?.coverUrl ?? null}
+        description={song.description}
+        meta={
+          <>
+            Café, Música e Cristo
+            {song.duration_seconds ? ` · ${formatTime(song.duration_seconds)}` : ""}
+          </>
+        }
+      >
+        <div className="flex items-center gap-5">
+          <PlayCircle
+            size="lg"
+            playing={isCurrent && isPlaying}
+            onClick={() => (isCurrent ? toggle() : track && playQueue([track], 0))}
+            className={track ? "" : "pointer-events-none opacity-40"}
+          />
+          <button
+            type="button"
+            onClick={share}
+            aria-label="Compartilhar"
+            className="flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-bold text-[var(--text)] transition hover:border-white"
+          >
+            {copied ? <Check size={16} /> : <Share2 size={16} />}
+            {copied ? "Link copiado" : "Compartilhar"}
+          </button>
+          {!track && <span className="text-sm text-[var(--text-muted)]">Áudio em breve</span>}
         </div>
+      </PageHeader>
+
+      <div className="grid gap-8 px-4 sm:px-8 lg:grid-cols-[1fr_340px]">
+        {song.lyrics ? (
+          <section className="rounded-xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
+            <h2 className="mb-5 text-xl font-bold">Letra</h2>
+            <div className="whitespace-pre-line text-xl font-bold leading-relaxed text-[var(--text)]/95 sm:text-2xl">
+              {song.lyrics}
+            </div>
+          </section>
+        ) : (
+          <div />
+        )}
+
+        {others.length > 0 && (
+          <aside>
+            <h2 className="mb-2 px-2 text-lg font-bold">Ouça também</h2>
+            <SongList songs={others} showHeader={false} />
+          </aside>
+        )}
       </div>
-
-      {song.description && (
-        <p className="mx-auto mt-10 max-w-2xl text-center text-lg italic text-[var(--ink)]">
-          {song.description}
-        </p>
-      )}
-
-      {song.lyrics && (
-        <section className="mx-auto mt-10 max-w-2xl rounded-2xl bg-white/60 p-6 shadow-sm sm:p-10">
-          <h2 className="mb-4 font-hand text-2xl text-[var(--coffee)]">Letra</h2>
-          <div className="whitespace-pre-line text-lg leading-relaxed text-[var(--ink)]">
-            {song.lyrics}
-          </div>
-        </section>
-      )}
     </article>
   );
 }

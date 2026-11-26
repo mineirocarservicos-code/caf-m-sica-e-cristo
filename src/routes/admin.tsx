@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
-import { ExternalLink, LayoutDashboard, ListMusic, LogOut, Music2 } from "lucide-react";
+import { ExternalLink, Image, LayoutDashboard, ListMusic, LogOut, Music2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { hasAdmin, isAdmin } from "@/lib/api";
 import { db } from "@/lib/db";
@@ -68,6 +68,7 @@ function AdminLayout() {
           <AdminTab to="/admin" exact icon={<LayoutDashboard size={16} />} label="Resumo" />
           <AdminTab to="/admin/musicas" icon={<Music2 size={16} />} label="Músicas" />
           <AdminTab to="/admin/playlists" icon={<ListMusic size={16} />} label="Playlists" />
+          <AdminTab to="/admin/banners" icon={<Image size={16} />} label="Banners" />
           <div className="ml-auto flex items-center gap-1">
             <Link
               to="/"
@@ -102,7 +103,7 @@ function AdminTab({
   icon,
   exact = false,
 }: {
-  to: "/admin" | "/admin/musicas" | "/admin/playlists";
+  to: "/admin" | "/admin/musicas" | "/admin/playlists" | "/admin/banners";
   label: string;
   icon: React.ReactNode;
   exact?: boolean;
@@ -115,7 +116,7 @@ function AdminTab({
       activeProps={{ className: "bg-[var(--cream)] !text-[var(--coffee)] !opacity-100 font-semibold" }}
     >
       {icon}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </Link>
   );
 }

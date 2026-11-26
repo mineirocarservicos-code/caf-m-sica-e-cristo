@@ -1,8 +1,9 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { listPlaylists } from "@/lib/api";
+import { getPlaylistSongs, listPlaylists, toTracks } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
-import { Cover } from "@/components/site/Cover";
+import { usePlayer } from "@/components/player/PlayerProvider";
+import { MediaCard } from "@/components/site/MediaCard";
 
 export const Route = createFileRoute("/_site/playlists/")({
   head: () => ({
@@ -16,27 +17,26 @@ export const Route = createFileRoute("/_site/playlists/")({
 
 function Playlists() {
   const { data, isLoading } = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
+  const { playQueue } = usePlayer();
   return (
-    <div className="py-8">
-      <h1 className="font-hand text-4xl text-[var(--coffee)]">Playlists</h1>
+    <div className="px-4 py-6 sm:px-8">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Sua biblioteca</h1>
+      <p className="mt-1 text-[var(--text-muted)]">Playlists para cada momento com Deus.</p>
       {isLoading ? (
-        <p className="py-6 text-[var(--muted-ink)]">Carregando…</p>
+        <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
       ) : (data?.length ?? 0) === 0 ? (
-        <p className="py-10 text-center text-[var(--muted-ink)]">Nenhuma playlist ainda.</p>
+        <p className="py-16 text-center text-[var(--text-muted)]">Nenhuma playlist ainda.</p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="-mx-3 mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {data!.map((p) => (
-            <Link key={p.id} to="/p/$slug" params={{ slug: p.slug }} className="group">
-              <Cover
-                src={fileUrl("covers", p.cover_path)}
-                alt={p.title}
-                className="aspect-square w-full rounded-xl shadow-md transition group-hover:shadow-xl"
-              />
-              <p className="mt-2 truncate font-semibold">{p.title}</p>
-              {p.description && (
-                <p className="line-clamp-2 text-sm text-[var(--muted-ink)]">{p.description}</p>
-              )}
-            </Link>
+            <MediaCard
+              key={p.id}
+              title={p.title}
+              subtitle={p.description ?? "Playlist"}
+              cover={fileUrl("covers", p.cover_path)}
+              target={{ kind: "playlist", slug: p.slug }}
+              onPlay={async () => playQueue(toTracks(await getPlaylistSongs(p.id)), 0)}
+            />
           ))}
         </div>
       )}

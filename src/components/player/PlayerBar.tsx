@@ -1,20 +1,24 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDown,
-  ListMusic,
+  Maximize2,
   Pause,
   Play,
   Repeat,
   Repeat1,
+  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
   Square,
+  Volume1,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { useEffect } from "react";
 import { formatTime } from "@/lib/api";
+import { useDominantColor } from "@/lib/color";
+import { songLink } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { usePlayer } from "./PlayerProvider";
 
@@ -22,8 +26,30 @@ function ProgressBar({ large = false }: { large?: boolean }) {
   const { currentTime, duration, seek } = usePlayer();
   const max = duration > 0 ? duration : 0;
   const pct = max > 0 ? (currentTime / max) * 100 : 0;
+  if (large) {
+    return (
+      <div className="w-full">
+        <input
+          type="range"
+          aria-label="Posição da música"
+          min={0}
+          max={max || 1}
+          step={0.1}
+          value={Math.min(currentTime, max || 1)}
+          onChange={(e) => seek(Number(e.target.value))}
+          className="player-range w-full"
+          style={{ ["--pct" as string]: `${pct}%` }}
+        />
+        <div className="mt-1.5 flex justify-between text-xs tabular-nums text-[var(--text-muted)]">
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(duration)}</span>
+        </div>
+      </div>
+    );
+  }
   return (
-    <div className="w-full">
+    <div className="flex w-full items-center gap-2 text-[11px] tabular-nums text-[var(--text-muted)]">
+      <span className="w-10 text-right">{formatTime(currentTime)}</span>
       <input
         type="range"
         aria-label="Posição da música"
@@ -32,96 +58,90 @@ function ProgressBar({ large = false }: { large?: boolean }) {
         step={0.1}
         value={Math.min(currentTime, max || 1)}
         onChange={(e) => seek(Number(e.target.value))}
-        className="player-range w-full"
+        className="player-range flex-1"
         style={{ ["--pct" as string]: `${pct}%` }}
       />
-      <div
-        className={`mt-1 flex justify-between tabular-nums opacity-80 ${large ? "text-sm" : "text-[11px]"}`}
-      >
-        <span>{formatTime(currentTime)}</span>
-        <span>{formatTime(duration)}</span>
-      </div>
+      <span className="w-10">{formatTime(duration)}</span>
     </div>
   );
 }
 
-function RepeatButton({ size = 20 }: { size?: number }) {
-  const { repeat, cycleRepeat } = usePlayer();
-  const label =
-    repeat === "off" ? "Repetir: desligado" : repeat === "all" ? "Repetir: tudo" : "Repetir: uma";
+function IconButton({
+  label,
+  onClick,
+  active = false,
+  children,
+  className = "",
+}: {
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <button
       type="button"
-      onClick={cycleRepeat}
+      onClick={onClick}
       aria-label={label}
       title={label}
-      className={`rounded-full p-2 transition ${repeat === "off" ? "opacity-60 hover:opacity-100" : "text-[var(--gold)]"}`}
+      className={`relative rounded-full p-2 transition hover:scale-105 ${active ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"} ${className}`}
     >
-      {repeat === "one" ? <Repeat1 size={size} /> : <Repeat size={size} />}
+      {children}
+      {active && (
+        <span className="absolute bottom-0 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--brand)]" />
+      )}
     </button>
   );
 }
 
-function ShuffleButton({ size = 20 }: { size?: number }) {
-  const { shuffle, toggleShuffle } = usePlayer();
+function Controls({ large = false }: { large?: boolean }) {
+  const {
+    isPlaying,
+    toggle,
+    next,
+    previous,
+    stop,
+    repeat,
+    cycleRepeat,
+    shuffle,
+    toggleShuffle,
+  } = usePlayer();
+  const s = large ? 26 : 18;
   return (
-    <button
-      type="button"
-      onClick={toggleShuffle}
-      aria-label={shuffle ? "Aleatório: ligado" : "Aleatório: desligado"}
-      title="Aleatório"
-      className={`rounded-full p-2 transition ${shuffle ? "text-[var(--gold)]" : "opacity-60 hover:opacity-100"}`}
-    >
-      <Shuffle size={size} />
-    </button>
-  );
-}
-
-function MainControls({ large = false }: { large?: boolean }) {
-  const { isPlaying, toggle, next, previous, stop } = usePlayer();
-  const icon = large ? 28 : 20;
-  return (
-    <div className={`flex items-center justify-center ${large ? "gap-5" : "gap-2"}`}>
-      {large && <ShuffleButton size={22} />}
-      <button
-        type="button"
-        onClick={previous}
-        aria-label="Anterior"
-        className="rounded-full p-2 opacity-90 hover:opacity-100"
-      >
-        <SkipBack size={icon} fill="currentColor" />
-      </button>
+    <div className={`flex items-center justify-center ${large ? "w-full justify-between" : "gap-3"}`}>
+      <IconButton label="Aleatório" onClick={toggleShuffle} active={shuffle}>
+        <Shuffle size={s} />
+      </IconButton>
+      <IconButton label="Anterior" onClick={previous}>
+        <SkipBack size={large ? 32 : 20} fill="currentColor" className="text-[var(--text)]" />
+      </IconButton>
       <button
         type="button"
         onClick={toggle}
         aria-label={isPlaying ? "Pausar" : "Tocar"}
-        className={`flex items-center justify-center rounded-full bg-[var(--cream)] text-[var(--coffee)] shadow-md transition hover:scale-105 active:scale-95 ${large ? "h-16 w-16" : "h-10 w-10"}`}
+        className={`flex items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)] transition hover:scale-105 active:scale-95 ${large ? "h-[72px] w-[72px]" : "h-9 w-9"}`}
       >
         {isPlaying ? (
-          <Pause size={large ? 30 : 20} fill="currentColor" />
+          <Pause size={large ? 32 : 18} fill="currentColor" />
         ) : (
-          <Play size={large ? 30 : 20} fill="currentColor" className="translate-x-[1px]" />
+          <Play size={large ? 32 : 18} fill="currentColor" className="translate-x-[1px]" />
         )}
       </button>
-      <button
-        type="button"
-        onClick={next}
-        aria-label="Próxima"
-        className="rounded-full p-2 opacity-90 hover:opacity-100"
+      <IconButton label="Próxima" onClick={next}>
+        <SkipForward size={large ? 32 : 20} fill="currentColor" className="text-[var(--text)]" />
+      </IconButton>
+      <IconButton
+        label={repeat === "off" ? "Repetir" : repeat === "all" ? "Repetir tudo" : "Repetir uma"}
+        onClick={cycleRepeat}
+        active={repeat !== "off"}
       >
-        <SkipForward size={icon} fill="currentColor" />
-      </button>
-      {large ? (
-        <RepeatButton size={22} />
-      ) : (
-        <button
-          type="button"
-          onClick={stop}
-          aria-label="Parar"
-          className="hidden rounded-full p-2 opacity-60 hover:opacity-100 sm:block"
-        >
-          <Square size={16} fill="currentColor" />
-        </button>
+        {repeat === "one" ? <Repeat1 size={s} /> : <Repeat size={s} />}
+      </IconButton>
+      {!large && (
+        <IconButton label="Parar" onClick={stop} className="hidden lg:block">
+          <Square size={14} fill="currentColor" />
+        </IconButton>
       )}
     </div>
   );
@@ -129,16 +149,12 @@ function MainControls({ large = false }: { large?: boolean }) {
 
 function VolumeControl() {
   const { volume, setVolume } = usePlayer();
+  const Icon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
   return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        onClick={() => setVolume(volume > 0 ? 0 : 1)}
-        aria-label={volume > 0 ? "Silenciar" : "Ativar som"}
-        className="opacity-80 hover:opacity-100"
-      >
-        {volume > 0 ? <Volume2 size={18} /> : <VolumeX size={18} />}
-      </button>
+    <div className="flex items-center gap-1">
+      <IconButton label={volume > 0 ? "Silenciar" : "Ativar som"} onClick={() => setVolume(volume > 0 ? 0 : 1)}>
+        <Icon size={18} />
+      </IconButton>
       <input
         type="range"
         aria-label="Volume"
@@ -155,75 +171,88 @@ function VolumeControl() {
 }
 
 export function PlayerBar() {
-  const { current, isPlaying, toggle, setExpanded } = usePlayer();
+  const { current, isPlaying, toggle, setExpanded, currentTime, duration } = usePlayer();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const tint = useDominantColor(current?.coverUrl);
   if (!current) return null;
+  const inAdmin = pathname.startsWith("/admin");
+  const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const subtitle = current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo";
+
   return (
     <>
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/20 bg-[var(--coffee)] text-[var(--cream)] shadow-[0_-8px_24px_rgba(0,0,0,0.25)] pb-[env(safe-area-inset-bottom)]">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-3 py-2 sm:px-4">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left sm:flex-none sm:w-64"
-            aria-label="Abrir player"
-          >
-            <Cover src={current.coverUrl} alt={current.title} className="h-12 w-12 rounded-md" />
-            <div className="min-w-0">
-              <p className="truncate font-semibold leading-tight">{current.title}</p>
-              <p className="truncate text-xs opacity-75">
-                {current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo"}
-              </p>
-            </div>
-          </button>
-
-          <div className="hidden flex-1 flex-col items-center gap-1 sm:flex">
-            <div className="flex items-center gap-1">
-              <ShuffleButton size={18} />
-              <MainControls />
-              <RepeatButton size={18} />
-            </div>
-            <div className="w-full max-w-xl">
-              <ProgressBar />
-            </div>
+      {/* Celular: mini player flutuante acima do menu */}
+      <div
+        className={`fixed inset-x-2 z-40 md:hidden ${inAdmin ? "bottom-2" : "bottom-[calc(64px+env(safe-area-inset-bottom))]"}`}
+      >
+        <div
+          className="overflow-hidden rounded-lg text-[var(--text)] shadow-xl"
+          style={{ backgroundColor: tint }}
+        >
+          <div className="flex items-center gap-3 p-2">
+            <button
+              type="button"
+              onClick={() => setExpanded(true)}
+              className="flex min-w-0 flex-1 items-center gap-3 text-left"
+              aria-label="Abrir player"
+            >
+              <Cover src={current.coverUrl} alt={current.title} className="h-10 w-10 rounded" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{current.title}</p>
+                <p className="truncate text-xs opacity-80">{subtitle}</p>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={isPlaying ? "Pausar" : "Tocar"}
+              className="flex h-10 w-10 items-center justify-center"
+            >
+              {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+            </button>
           </div>
-
-          <div className="hidden w-48 justify-end lg:flex">
-            <VolumeControl />
+          <div className="h-[2px] bg-white/20">
+            <div className="h-full bg-[var(--text)]" style={{ width: `${pct}%` }} />
           </div>
-
-          {/* Celular: só play/pause na barra; o resto abre em tela cheia */}
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={isPlaying ? "Pausar" : "Tocar"}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--cream)] text-[var(--coffee)] sm:hidden"
-          >
-            {isPlaying ? (
-              <Pause size={20} fill="currentColor" />
-            ) : (
-              <Play size={20} fill="currentColor" className="translate-x-[1px]" />
-            )}
-          </button>
         </div>
-        <MobileMiniProgress />
       </div>
-      <FullPlayer />
+
+      {/* Computador: barra completa */}
+      <div className="fixed inset-x-0 bottom-0 z-40 hidden h-[88px] items-center gap-4 bg-[var(--bg)] px-4 text-[var(--text)] md:flex">
+        <div className="flex w-[30%] min-w-0 items-center gap-3">
+          <button type="button" onClick={() => setExpanded(true)} aria-label="Abrir player" className="group relative">
+            <Cover src={current.coverUrl} alt={current.title} className="h-14 w-14 rounded-md" />
+          </button>
+          <div className="min-w-0">
+            <Link
+              to="/m/$slug"
+              params={{ slug: current.slug }}
+              className="block truncate text-sm font-semibold hover:underline"
+            >
+              {current.title}
+            </Link>
+            <p className="truncate text-xs text-[var(--text-muted)]">{subtitle}</p>
+          </div>
+        </div>
+        <div className="flex w-[40%] max-w-[720px] flex-col items-center gap-1">
+          <Controls />
+          <ProgressBar />
+        </div>
+        <div className="flex w-[30%] items-center justify-end gap-1">
+          <VolumeControl />
+          <IconButton label="Tela cheia" onClick={() => setExpanded(true)}>
+            <Maximize2 size={16} />
+          </IconButton>
+        </div>
+      </div>
+
+      <FullPlayer tint={tint} />
     </>
   );
 }
 
-function MobileMiniProgress() {
-  const { currentTime, duration } = usePlayer();
-  const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
-  return (
-    <div className="h-[3px] w-full bg-white/15 sm:hidden">
-      <div className="h-full bg-[var(--gold)]" style={{ width: `${pct}%` }} />
-    </div>
-  );
-}
-
-function FullPlayer() {
-  const { current, expanded, setExpanded, queue, index, playQueue } = usePlayer();
+function FullPlayer({ tint }: { tint: string }) {
+  const { current, expanded, setExpanded, queue, index, playQueue, isPlaying } = usePlayer();
 
   useEffect(() => {
     if (!expanded) return;
@@ -239,9 +268,22 @@ function FullPlayer() {
 
   if (!current || !expanded) return null;
 
+  const share = async () => {
+    const url = songLink(current.slug);
+    try {
+      if (navigator.share) return await navigator.share({ title: current.title, url });
+      await navigator.clipboard.writeText(url);
+    } catch {
+      /* cancelado */
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-gradient-to-b from-[#6b4426] via-[var(--coffee)] to-[#24150b] text-[var(--cream)] animate-in slide-in-from-bottom duration-300">
-      <div className="mx-auto flex min-h-full max-w-md flex-col px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div
+      className="dark-scroll fixed inset-0 z-50 overflow-y-auto text-[var(--text)] animate-in slide-in-from-bottom duration-300"
+      style={{ background: `linear-gradient(180deg, ${tint} 0%, var(--bg) 85%)` }}
+    >
+      <div className="mx-auto flex min-h-full max-w-md flex-col px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-5xl">
         <div className="flex items-center justify-between py-2">
           <button
             type="button"
@@ -251,66 +293,70 @@ function FullPlayer() {
           >
             <ChevronDown size={28} />
           </button>
-          <p className="text-xs uppercase tracking-widest opacity-75">Tocando agora</p>
-          <Link
-            to="/m/$slug"
-            params={{ slug: current.slug }}
-            onClick={() => setExpanded(false)}
-            className="rounded-full p-2 hover:bg-white/10"
-            aria-label="Abrir página da música"
-          >
-            <ListMusic size={22} />
-          </Link>
-        </div>
-
-        <Cover
-          src={current.coverUrl}
-          alt={current.title}
-          className="mt-6 aspect-square w-full rounded-xl shadow-2xl"
-        />
-
-        <div className="mt-8">
-          <h2 className="font-hand text-3xl leading-tight">{current.title}</h2>
-          <p className="mt-1 text-sm opacity-75">
-            {current.chapter ? `Capítulo ${current.chapter} · ` : ""}Café, Música e Cristo
-          </p>
-        </div>
-
-        <div className="mt-6">
-          <ProgressBar large />
-        </div>
-        <div className="mt-4">
-          <MainControls large />
-        </div>
-        <div className="mt-6 hidden justify-center sm:flex">
-          <VolumeControl />
-        </div>
-
-        {queue.length > 1 && (
-          <div className="mt-10">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-wider opacity-75">
-              A seguir
-            </p>
-            <ul className="space-y-1">
-              {queue.map((t, i) => (
-                <li key={`${t.id}-${i}`}>
-                  <button
-                    type="button"
-                    onClick={() => playQueue(queue, i)}
-                    className={`flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-white/10 ${i === index ? "bg-white/10" : ""}`}
-                  >
-                    <Cover src={t.coverUrl} alt={t.title} className="h-10 w-10 rounded" />
-                    <span
-                      className={`truncate ${i === index ? "font-semibold text-[var(--gold)]" : ""}`}
-                    >
-                      {t.title}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          <div className="text-center">
+            <p className="text-[11px] uppercase tracking-widest opacity-80">Tocando agora</p>
+            <p className="text-sm font-semibold">Café, Música e Cristo</p>
           </div>
-        )}
+          <button type="button" onClick={share} aria-label="Compartilhar" className="rounded-full p-2 hover:bg-white/10">
+            <Share2 size={22} />
+          </button>
+        </div>
+
+        <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
+          <Cover
+            src={current.coverUrl}
+            alt={current.title}
+            className={`aspect-square w-full rounded-xl shadow-[0_24px_60px_rgba(0,0,0,0.5)] transition-transform duration-500 ${isPlaying ? "scale-100" : "scale-[0.94]"}`}
+          />
+          <div>
+            <div className="flex items-end justify-between gap-4">
+              <div className="min-w-0">
+                <Link
+                  to="/m/$slug"
+                  params={{ slug: current.slug }}
+                  onClick={() => setExpanded(false)}
+                  className="block truncate text-2xl font-bold hover:underline sm:text-3xl"
+                >
+                  {current.title}
+                </Link>
+                <p className="mt-1 text-[var(--text-muted)]">
+                  {current.chapter ? `Capítulo ${current.chapter} · ` : ""}Café, Música e Cristo
+                </p>
+              </div>
+            </div>
+            <div className="mt-6">
+              <ProgressBar large />
+            </div>
+            <div className="mt-4">
+              <Controls large />
+            </div>
+            <div className="mt-6 hidden justify-center md:flex">
+              <VolumeControl />
+            </div>
+
+            {queue.length > 1 && (
+              <div className="mt-10 rounded-xl bg-black/25 p-4">
+                <p className="mb-3 font-bold">A seguir</p>
+                <ul className="space-y-1">
+                  {queue.map((t, i) => (
+                    <li key={`${t.id}-${i}`}>
+                      <button
+                        type="button"
+                        onClick={() => playQueue(queue, i)}
+                        className={`flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-white/10 ${i === index ? "bg-white/10" : ""}`}
+                      >
+                        <Cover src={t.coverUrl} alt="" className="h-10 w-10 rounded" />
+                        <span className={`truncate ${i === index ? "font-semibold text-[var(--brand)]" : ""}`}>
+                          {t.title}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

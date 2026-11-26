@@ -1,12 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play } from "lucide-react";
-import { listFeatured, listPlaylists, listRecent, listSongs, toTracks } from "@/lib/api";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  getPlaylistSongs,
+  listBanners,
+  listFeatured,
+  listPlaylists,
+  listRecent,
+  listSongs,
+  toTrack,
+  toTracks,
+  type Playlist,
+  type Song,
+} from "@/lib/api";
 import { fileUrl } from "@/lib/db";
+import { DEFAULT_TINT, useDominantColor } from "@/lib/color";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "@/components/site/Cover";
-import { BrushCross, CoffeeCup, MusicNote } from "@/components/site/Decor";
+import { HeroBanner } from "@/components/site/HeroBanner";
+import { MediaCard, PlayCircle, Shelf } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
+import { PillarGrid } from "@/components/site/AboutBlocks";
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
@@ -22,131 +37,188 @@ export const Route = createFileRoute("/_site/")({
   component: Home,
 });
 
+function greeting(hour: number) {
+  if (hour < 5) return "Boa noite";
+  if (hour < 12) return "Bom dia";
+  if (hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
 function Home() {
-  const { playQueue } = usePlayer();
+  const { playQueue, current, isPlaying, toggle } = usePlayer();
+  const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners });
   const featured = useQuery({ queryKey: ["featured"], queryFn: listFeatured });
-  const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(8) });
+  const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6) });
   const playlists = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
   const all = useQuery({ queryKey: ["songs"], queryFn: listSongs });
+  const [hello, setHello] = useState("Olá");
+  const [hoverTint, setHoverTint] = useState<string | null>(null);
+  const tint = useDominantColor(hoverTint);
+
+  useEffect(() => setHello(greeting(new Date().getHours())), []);
 
   const listenNow = () => {
-    const source = featured.data?.length ? featured.data : all.data ?? [];
+    const source = featured.data?.length ? featured.data : (all.data ?? []);
     playQueue(toTracks(source), 0);
   };
 
-  return (
-    <div>
-      {/* Topo */}
-      <section className="relative overflow-hidden py-14 text-center sm:py-20">
-        <BrushCross className="pointer-events-none absolute left-1/2 top-2 h-[110%] -translate-x-1/2 text-[var(--sand)]" />
-        <MusicNote className="pointer-events-none absolute left-[8%] top-[60%] h-14 text-[var(--muted-ink)] opacity-40" />
-        <MusicNote className="pointer-events-none absolute right-[10%] top-[25%] h-12 text-[var(--muted-ink)] opacity-40" />
-        <div className="relative">
-          <CoffeeCup className="mx-auto h-20 w-20 text-[var(--coffee)]" />
-          <h1 className="mt-4 font-hand text-5xl leading-tight text-[var(--coffee)] sm:text-6xl">
-            Café, Música e Cristo
-          </h1>
-          <p className="mx-auto mt-3 max-w-md text-lg text-[var(--ink)]">
-            Para ler, ouvir e se apaixonar... por Jesus.
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm text-[var(--muted-ink)]">
-            Pegue seu café, faça uma pausa e tenha um momento a sós com Deus.
-          </p>
-          <button
-            type="button"
-            onClick={listenNow}
-            disabled={!all.data?.length}
-            className="mt-7 inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-7 py-3 font-semibold text-[var(--cream)] shadow-lg transition hover:scale-[1.03] active:scale-95 disabled:opacity-50"
-          >
-            <Play size={18} fill="currentColor" /> Ouvir agora
-          </button>
-        </div>
-      </section>
+  const playSongFrom = (list: Song[], song: Song) => {
+    if (current?.id === song.id) return toggle();
+    const tracks = toTracks(list);
+    playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === song.id)));
+  };
 
-      {/* Destaques */}
-      {(featured.data?.length ?? 0) > 0 && (
-        <Section title="Destaques">
-          <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
-            {featured.data!.map((song, i) => (
-              <button
-                key={song.id}
-                type="button"
-                onClick={() => playQueue(toTracks(featured.data!), i)}
-                className="group w-40 shrink-0 snap-start text-left sm:w-48"
-              >
-                <div className="relative">
-                  <Cover
-                    src={fileUrl("covers", song.cover_path)}
-                    alt={song.title}
-                    className="aspect-square w-full rounded-xl shadow-md"
-                  />
-                  <span className="absolute bottom-2 right-2 flex h-11 w-11 translate-y-1 items-center justify-center rounded-full bg-[var(--coffee)] text-[var(--cream)] opacity-0 shadow-lg transition group-hover:translate-y-0 group-hover:opacity-100">
-                    <Play size={18} fill="currentColor" />
+  const playPlaylist = async (p: Playlist) => {
+    const songs = await getPlaylistSongs(p.id);
+    playQueue(toTracks(songs), 0);
+  };
+
+  // Atalhos rápidos (como o "Bom dia" do Spotify): destaques + playlists
+  const quick: ({ kind: "song"; item: Song } | { kind: "playlist"; item: Playlist })[] = [
+    ...(featured.data ?? []).slice(0, 4).map((item) => ({ kind: "song" as const, item })),
+    ...(playlists.data ?? []).slice(0, 4).map((item) => ({ kind: "playlist" as const, item })),
+  ].slice(0, 8);
+
+  return (
+    <div className="relative">
+      {/* Degradê do topo, muda de cor ao passar o mouse nos atalhos */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] transition-colors duration-700"
+        style={{
+          background: `linear-gradient(180deg, ${hoverTint ? tint : DEFAULT_TINT} 0%, transparent 100%)`,
+          opacity: 0.55,
+        }}
+      />
+      <div className="relative px-4 pb-4 pt-4 sm:px-8 sm:pt-6">
+        <h1 className="mb-5 text-2xl font-bold tracking-tight sm:text-3xl">{hello}!</h1>
+
+        <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
+
+        {quick.length > 0 && (
+          <div className="mt-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
+            {quick.map((q) => {
+              const cover = fileUrl("covers", q.item.cover_path);
+              const isSong = q.kind === "song";
+              const playing = isSong && current?.id === q.item.id && isPlaying;
+              const title = q.item.title;
+              const onPlay = () =>
+                isSong
+                  ? playSongFrom(featured.data ?? [], q.item as Song)
+                  : void playPlaylist(q.item as Playlist);
+              const inner = (
+                <>
+                  <Cover src={cover} alt="" className="h-14 w-14 rounded-l-md sm:h-16 sm:w-16" />
+                  <span className="line-clamp-2 flex-1 pr-2 text-sm font-bold text-[var(--text)]">
+                    {title}
                   </span>
-                </div>
-                <p className="mt-2 truncate font-semibold">{song.title}</p>
-                <p className="truncate text-sm text-[var(--muted-ink)]">
-                  {song.chapter_number != null ? `Capítulo ${song.chapter_number}` : "Música"}
-                </p>
-              </button>
-            ))}
+                  <PlayCircle
+                    size="sm"
+                    playing={playing}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onPlay();
+                    }}
+                    className={`mr-3 hidden sm:flex ${playing ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                  />
+                </>
+              );
+              const cls =
+                "group flex items-center gap-3 overflow-hidden rounded-md bg-white/[0.07] transition hover:bg-white/[0.16]";
+              const hover = {
+                onMouseEnter: () => setHoverTint(cover),
+              };
+              return isSong ? (
+                <Link key={q.item.id} to="/m/$slug" params={{ slug: q.item.slug }} className={cls} {...hover}>
+                  {inner}
+                </Link>
+              ) : (
+                <Link key={q.item.id} to="/p/$slug" params={{ slug: q.item.slug }} className={cls} {...hover}>
+                  {inner}
+                </Link>
+              );
+            })}
           </div>
-        </Section>
-      )}
+        )}
 
-      {/* Playlists */}
-      {(playlists.data?.length ?? 0) > 0 && (
-        <Section title="Playlists" link={{ to: "/playlists", label: "Ver todas" }}>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {playlists.data!.slice(0, 10).map((p) => (
-              <Link key={p.id} to="/p/$slug" params={{ slug: p.slug }} className="group">
-                <Cover
-                  src={fileUrl("covers", p.cover_path)}
-                  alt={p.title}
-                  className="aspect-square w-full rounded-xl shadow-md transition group-hover:shadow-xl"
-                />
-                <p className="mt-2 truncate font-semibold">{p.title}</p>
-                {p.description && (
-                  <p className="line-clamp-2 text-sm text-[var(--muted-ink)]">{p.description}</p>
-                )}
+        {(featured.data?.length ?? 0) > 0 && (
+          <Shelf title="Destaques">
+            {featured.data!.map((song) => (
+              <MediaCard
+                key={song.id}
+                title={song.title}
+                subtitle={song.chapter_number != null ? `Capítulo ${song.chapter_number}` : "Música"}
+                cover={fileUrl("covers", song.cover_path)}
+                target={{ kind: "song", slug: song.slug }}
+                playing={current?.id === song.id && isPlaying}
+                onPlay={toTrack(song) ? () => playSongFrom(featured.data!, song) : undefined}
+              />
+            ))}
+          </Shelf>
+        )}
+
+        {(playlists.data?.length ?? 0) > 0 && (
+          <Shelf
+            title="Playlists"
+            action={
+              <Link to="/playlists" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
+                Mostrar tudo
               </Link>
+            }
+          >
+            {playlists.data!.map((p) => (
+              <MediaCard
+                key={p.id}
+                title={p.title}
+                subtitle={p.description ?? "Playlist"}
+                cover={fileUrl("covers", p.cover_path)}
+                target={{ kind: "playlist", slug: p.slug }}
+                onPlay={() => void playPlaylist(p)}
+              />
             ))}
+          </Shelf>
+        )}
+
+        <section className="mt-10">
+          <div className="mb-3 flex items-end justify-between px-1">
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Lançamentos</h2>
+            <Link to="/musicas" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
+              Todas as músicas
+            </Link>
           </div>
-        </Section>
-      )}
+          {recent.isLoading ? (
+            <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
+          ) : (
+            <SongList songs={recent.data ?? []} showHeader={false} />
+          )}
+        </section>
 
-      {/* Lançamentos */}
-      <Section title="Lançamentos recentes" link={{ to: "/musicas", label: "Todas as músicas" }}>
-        {recent.isLoading ? (
-          <p className="py-6 text-[var(--muted-ink)]">Carregando…</p>
-        ) : (
-          <SongList songs={recent.data ?? []} numbered={false} />
-        )}
-      </Section>
-    </div>
-  );
-}
-
-function Section({
-  title,
-  link,
-  children,
-}: {
-  title: string;
-  link?: { to: "/playlists" | "/musicas"; label: string };
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="mt-10">
-      <div className="mb-4 flex items-end justify-between">
-        <h2 className="font-hand text-3xl text-[var(--coffee)]">{title}</h2>
-        {link && (
-          <Link to={link.to} className="text-sm font-semibold text-[var(--accent-brown)] hover:underline">
-            {link.label}
-          </Link>
-        )}
+        {/* Sobre o projeto */}
+        <section className="mt-14">
+          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface)] p-6 sm:p-10">
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--brand)]">
+              Sobre o projeto
+            </p>
+            <h2 className="mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+              Um livro para ler, ouvir e se apaixonar por Jesus
+            </h2>
+            <p className="mt-4 max-w-2xl text-[var(--text-muted)] sm:text-lg">
+              Cada capítulo une uma música, uma história e um convite para tomar um café com Deus.
+              Você lê a letra, conhece a mensagem por trás da canção e entende o que o evangelho diz
+              para a sua vida.
+            </p>
+            <div className="mt-8">
+              <PillarGrid />
+            </div>
+            <Link
+              to="/sobre"
+              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[var(--text)] px-6 py-3 font-bold text-[var(--bg)] transition hover:scale-[1.03]"
+            >
+              Conheça a história <ArrowRight size={18} />
+            </Link>
+          </div>
+        </section>
       </div>
-      {children}
-    </section>
+    </div>
   );
 }

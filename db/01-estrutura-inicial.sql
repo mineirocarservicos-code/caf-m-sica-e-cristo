@@ -199,3 +199,106 @@ create policy "admin troca arquivos" on storage.objects
   for update using (bucket_id in ('audio', 'covers') and public.is_admin());
 create policy "admin exclui arquivos" on storage.objects
   for delete using (bucket_id in ('audio', 'covers') and public.is_admin());
+
+-- ============ Banners da página inicial ============
+create table public.banners (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  subtitle text,
+  image_path text,
+  button_label text,
+  link_url text,
+  sort_order integer not null default 0,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create trigger banners_updated_at before update on public.banners
+  for each row execute function public.set_updated_at();
+alter table public.banners enable row level security;
+create policy "publico le banners ativos" on public.banners
+  for select using (is_active or public.is_admin());
+create policy "admin gerencia banners" on public.banners
+  for all using (public.is_admin()) with check (public.is_admin());
+
+-- ============ Já preparado para o futuro ============
+-- (Devocional, Blog, Podcast e Loja) — assim não é preciso mexer no banco depois.
+
+create table public.devotionals (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  verse_text text,
+  verse_reference text,
+  body text,
+  song_id uuid references public.songs (id) on delete set null,
+  cover_path text,
+  publish_date date not null default current_date,
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.posts (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  excerpt text,
+  body text,
+  cover_path text,
+  tags text[] not null default '{}',
+  published_at timestamptz,
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.podcast_episodes (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  title text not null,
+  description text,
+  audio_path text,
+  cover_path text,
+  duration_seconds integer,
+  episode_number integer,
+  song_id uuid references public.songs (id) on delete set null,
+  published_at timestamptz,
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.products (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  description text,
+  price_cents integer,
+  image_paths text[] not null default '{}',
+  buy_url text,
+  stock integer,
+  sort_order integer not null default 0,
+  is_published boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['devotionals', 'posts', 'podcast_episodes', 'products'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format(
+      'create trigger %I before update on public.%I for each row execute function public.set_updated_at()',
+      t || '_updated_at', t);
+    execute format(
+      'create policy %I on public.%I for select using (is_published or public.is_admin())',
+      'publico le ' || t, t);
+    execute format(
+      'create policy %I on public.%I for all using (public.is_admin()) with check (public.is_admin())',
+      'admin gerencia ' || t, t);
+  end loop;
+end $$;
+
+-- Arquivos de mídia extra (fotos do blog, loja, banners já usam o bucket "covers")

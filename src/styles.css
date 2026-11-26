@@ -116,8 +116,20 @@
   --ink: oklch(0.245 0.03 60);
   --muted-ink: oklch(0.53 0.03 65);
   --accent-brown: oklch(0.50 0.085 60);
-  --gold: oklch(0.81 0.1 80);
+  --gold: oklch(0.78 0.12 70);
   --line: oklch(0.355 0.058 55 / 15%);
+
+  /* Site público — tema escuro estilo Spotify/Deezer */
+  --bg: oklch(0.16 0.008 50);
+  --surface: oklch(0.195 0.012 50);
+  --surface-2: oklch(0.235 0.016 55);
+  --surface-3: oklch(0.285 0.02 55);
+  --text: oklch(0.957 0.011 84);
+  --text-muted: oklch(0.74 0.022 70);
+  --brand: oklch(0.78 0.12 70);
+  --brand-strong: oklch(0.7 0.13 65);
+  --brand-ink: oklch(0.2 0.02 55);
+  --stroke: oklch(1 0 0 / 8%);
 }
 
 .dark {
@@ -220,4 +232,54 @@ body {
   border: none;
   border-radius: 999px;
   background: var(--cream);
+}
+
+/* ---------- Tema escuro (site público) ---------- */
+html,
+body {
+  background: var(--bg);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+.dark-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(1 0 0 / 20%) transparent;
+}
+
+/* Equalizador animado da música tocando */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+.eq span {
+  width: 3px;
+  background: var(--brand);
+  border-radius: 1px;
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+.eq span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+.eq span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+.eq.paused span {
+  animation-play-state: paused;
+}
+@keyframes eq-bounce {
+  0%,
+  100% {
+    height: 25%;
+  }
+  50% {
+    height: 100%;
+  }
 }

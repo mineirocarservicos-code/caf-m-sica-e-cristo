@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Play, Shuffle } from "lucide-react";
-import { useEffect } from "react";
+import { Check, Share2, Shuffle } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatTime, getPlaylistBySlug, toTracks } from "@/lib/api";
-import { fileUrl } from "@/lib/db";
+import { fileUrl, playlistLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { Cover } from "@/components/site/Cover";
+import { PlayCircle } from "@/components/site/MediaCard";
+import { PageHeader } from "@/components/site/PageHeader";
 import { SongList } from "@/components/site/SongList";
 
 export const Route = createFileRoute("/_site/p/$slug")({
@@ -19,18 +20,19 @@ function PlaylistPage() {
     queryKey: ["playlist", slug],
     queryFn: () => getPlaylistBySlug(slug),
   });
-  const { playQueue, shuffle, toggleShuffle } = usePlayer();
+  const { playQueue, shuffle, toggleShuffle, current, isPlaying, toggle } = usePlayer();
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (data) document.title = `${data.title} — Café, Música e Cristo`;
   }, [data]);
 
-  if (isLoading) return <p className="py-16 text-center text-[var(--muted-ink)]">Carregando…</p>;
+  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
   if (!data) {
     return (
-      <div className="py-20 text-center">
-        <h1 className="font-hand text-4xl text-[var(--coffee)]">Playlist não encontrada</h1>
-        <Link to="/playlists" className="mt-4 inline-block font-semibold text-[var(--accent-brown)]">
+      <div className="px-4 py-24 text-center">
+        <h1 className="text-3xl font-extrabold">Playlist não encontrada</h1>
+        <Link to="/playlists" className="mt-4 inline-block font-bold text-[var(--brand)]">
           Ver playlists
         </Link>
       </div>
@@ -39,49 +41,70 @@ function PlaylistPage() {
 
   const tracks = toTracks(data.songs);
   const total = data.songs.reduce((sum, s) => sum + (s.duration_seconds ?? 0), 0);
+  const playingHere = !!current && tracks.some((t) => t.id === current.id);
+
+  const share = async () => {
+    const url = playlistLink(data.slug);
+    try {
+      if (navigator.share) return await navigator.share({ title: data.title, url });
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* cancelado */
+    }
+  };
 
   return (
-    <div className="py-8">
-      <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-end">
-        <Cover
-          src={fileUrl("covers", data.cover_path)}
-          alt={data.title}
-          className="aspect-square w-60 rounded-2xl shadow-xl"
-        />
-        <div className="text-center sm:text-left">
-          <p className="text-sm font-semibold uppercase tracking-widest text-[var(--accent-brown)]">
-            Playlist
-          </p>
-          <h1 className="mt-1 font-hand text-5xl leading-tight text-[var(--coffee)]">{data.title}</h1>
-          {data.description && <p className="mt-2 text-[var(--ink)]">{data.description}</p>}
-          <p className="mt-1 text-sm text-[var(--muted-ink)]">
-            {data.songs.length} {data.songs.length === 1 ? "música" : "músicas"} · {formatTime(total)}
-          </p>
-          <div className="mt-5 flex items-center justify-center gap-3 sm:justify-start">
-            <button
-              type="button"
-              disabled={tracks.length === 0}
-              onClick={() => playQueue(tracks, 0)}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-6 py-3 font-semibold text-[var(--cream)] shadow-lg disabled:opacity-50"
-            >
-              <Play size={18} fill="currentColor" /> Tocar tudo
-            </button>
-            <button
-              type="button"
-              disabled={tracks.length === 0}
-              onClick={() => {
-                if (!shuffle) toggleShuffle();
-                playQueue(tracks, Math.floor(Math.random() * tracks.length));
-              }}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--coffee)] px-5 py-3 font-semibold text-[var(--coffee)] disabled:opacity-50"
-            >
-              <Shuffle size={18} /> Aleatório
-            </button>
-          </div>
+    <div>
+      <PageHeader
+        kind="Playlist"
+        title={data.title}
+        cover={fileUrl("covers", data.cover_path)}
+        description={data.description}
+        meta={
+          <>
+            Café, Música e Cristo · {data.songs.length}{" "}
+            {data.songs.length === 1 ? "música" : "músicas"}
+            {total > 0 ? `, ${Math.round(total / 60)} min` : ""}
+          </>
+        }
+      >
+        <div className="flex items-center gap-4">
+          <PlayCircle
+            size="lg"
+            playing={playingHere && isPlaying}
+            onClick={() => (playingHere ? toggle() : playQueue(tracks, 0))}
+            className={tracks.length ? "" : "pointer-events-none opacity-40"}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (!shuffle) toggleShuffle();
+              if (tracks.length) playQueue(tracks, Math.floor(Math.random() * tracks.length));
+            }}
+            aria-label="Aleatório"
+            title="Aleatório"
+            className={`rounded-full p-2 transition hover:scale-105 ${shuffle ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+          >
+            <Shuffle size={28} />
+          </button>
+          <button
+            type="button"
+            onClick={share}
+            aria-label="Compartilhar"
+            title="Compartilhar"
+            className="rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text)]"
+          >
+            {copied ? <Check size={24} /> : <Share2 size={24} />}
+          </button>
         </div>
-      </div>
-      <div className="mt-8">
-        <SongList songs={data.songs} numbered={false} />
+      </PageHeader>
+      <div className="px-2 sm:px-6">
+        <SongList songs={data.songs} />
+        {total > 0 && (
+          <p className="mt-4 px-4 text-sm text-[var(--text-muted)]">Duração total: {formatTime(total)}</p>
+        )}
       </div>
     </div>
   );

@@ -341,3 +341,60 @@ export async function playCounts(): Promise<Record<string, number>> {
   for (const r of rows) counts[r.song_id] = (counts[r.song_id] ?? 0) + 1;
   return counts;
 }
+
+// ---------------- Banners da página inicial ----------------
+
+export type Banner = {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  image_path: string | null;
+  button_label: string | null;
+  link_url: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listBanners(): Promise<Banner[]> {
+  const { data, error } = await db()
+    .from("banners")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  // Sem a tabela (ou sem banners), a página inicial usa o banner padrão.
+  if (error) return [];
+  return (data ?? []) as Banner[];
+}
+
+export async function adminListBanners(): Promise<Banner[]> {
+  return check(
+    await db().from("banners").select("*").order("sort_order", { ascending: true }),
+  );
+}
+
+export async function saveBanner(
+  id: string | null,
+  values: Partial<Omit<Banner, "id" | "created_at" | "updated_at">>,
+): Promise<Banner> {
+  if (id) {
+    return check(
+      await db().from("banners").update(values).eq("id", id).select("*").single(),
+    ) as Banner;
+  }
+  return check(await db().from("banners").insert(values).select("*").single()) as Banner;
+}
+
+export async function deleteBanner(banner: Banner): Promise<void> {
+  check(await db().from("banners").delete().eq("id", banner.id));
+  if (banner.image_path) await db().storage.from("covers").remove([banner.image_path]);
+}
+
+export async function saveBannerOrder(ids: string[]): Promise<void> {
+  await Promise.all(
+    ids.map(async (id, index) => {
+      check(await db().from("banners").update({ sort_order: index }).eq("id", id));
+    }),
+  );
+}

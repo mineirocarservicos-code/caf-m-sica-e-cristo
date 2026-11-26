@@ -16,7 +16,7 @@ export function Cover({
         src={src}
         alt={alt}
         loading="lazy"
-        className={`shrink-0 bg-[var(--sand)] object-cover ${className}`}
+        className={`shrink-0 bg-[var(--surface-3)] object-cover ${className}`}
       />
     );
   }
@@ -24,9 +24,9 @@ export function Cover({
     <div
       aria-label={alt}
       role="img"
-      className={`flex shrink-0 items-center justify-center bg-[var(--sand)] text-[var(--coffee)] ${className}`}
+      className={`flex shrink-0 items-center justify-center bg-gradient-to-br from-[oklch(0.42_0.07_55)] to-[oklch(0.22_0.03_50)] text-[var(--brand)] ${className}`}
     >
-      <CoffeeCup className="h-1/2 w-1/2 opacity-70" />
+      <CoffeeCup className="h-1/2 w-1/2 opacity-90" />
     </div>
   );
 }
