@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
+import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -135,6 +136,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AutoDbUpdate />
       <PlayerProvider>
         <Outlet />
         <PlayerBar />

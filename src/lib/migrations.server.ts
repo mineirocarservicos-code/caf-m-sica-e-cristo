@@ -56,7 +56,7 @@ export async function applyPending(): Promise<{ applied: string[]; error?: strin
     if (error) return { applied, failed: m.name, error: error.message };
     const ins = await supabaseAdmin
       .from("schema_migrations" as never)
-      .insert({ name: m.name } as never);
+      .upsert({ name: m.name } as never, { onConflict: "name", ignoreDuplicates: true });
     if (ins.error) return { applied, failed: m.name, error: ins.error.message };
     applied.push(m.name);
   }
@@ -78,4 +78,21 @@ export async function requireAdmin(request: Request): Promise<string | null> {
     .maybeSingle();
   if (!role) return "Apenas o administrador pode atualizar o banco.";
   return null;
+}
+
+// ---------------- Atualização automática ----------------
+// Chamada sozinha pelo site quando alguém abre a página. Aplica só os arquivos
+// do próprio código (db/migrations) que ainda faltam; depois de tudo em dia,
+// não faz mais nada até chegar um arquivo novo.
+let upToDate = false;
+let running: Promise<{ applied: string[]; error?: string; failed?: string }> | null = null;
+
+export async function autoApply(): Promise<{ applied: string[]; error?: string; failed?: string; skipped?: boolean }> {
+  if (upToDate) return { applied: [], skipped: true };
+  running ??= applyPending().finally(() => {
+    running = null;
+  });
+  const result = await running;
+  if (!result.error) upToDate = true;
+  return result;
 }
