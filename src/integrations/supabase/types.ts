@@ -405,6 +405,21 @@ export type Database = {
           },
         ]
       }
+      schema_migrations: {
+        Row: {
+          applied_at: string
+          name: string
+        }
+        Insert: {
+          applied_at?: string
+          name: string
+        }
+        Update: {
+          applied_at?: string
+          name?: string
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           key: string
@@ -550,6 +565,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      exec_migration_sql: { Args: { p_sql: string }; Returns: undefined }
       has_admin: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
     }

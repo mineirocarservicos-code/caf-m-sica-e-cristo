@@ -16,8 +16,12 @@ import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminBancoRouteImport } from './routes/admin/banco'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
+import { Route as AdminComentariosRouteImport } from './routes/admin/comentarios'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
+import { Route as ApiBancoRouteImport } from './routes/api/banco'
+import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
 import { Route as FSplatRouteImport } from './routes/f/$'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
 import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog/$slug'
@@ -70,15 +74,35 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminBancoRoute = AdminBancoRouteImport.update({
+  id: '/banco',
+  path: '/banco',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminBannersRoute = AdminBannersRouteImport.update({
   id: '/banners',
   path: '/banners',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminComentariosRoute = AdminComentariosRouteImport.update({
+  id: '/comentarios',
+  path: '/comentarios',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
   getParentRoute: () => AdminRoute,
+} as any)
+const ApiBancoRoute = ApiBancoRouteImport.update({
+  id: '/api/banco',
+  path: '/api/banco',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBancoAutoRoute = ApiBancoAutoRouteImport.update({
+  id: '/api/banco-auto',
+  path: '/api/banco-auto',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const FSplatRoute = FSplatRouteImport.update({
   id: '/f/$',
@@ -172,8 +196,12 @@ export interface FileRoutesByFullPath {
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
+  '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/api/banco': typeof ApiBancoRoute
+  '/api/banco-auto': typeof ApiBancoAutoRoute
   '/f/$': typeof FSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
@@ -197,8 +225,12 @@ export interface FileRoutesByTo {
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
+  '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/api/banco': typeof ApiBancoRoute
+  '/api/banco-auto': typeof ApiBancoAutoRoute
   '/f/$': typeof FSplatRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -226,8 +258,12 @@ export interface FileRoutesById {
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
+  '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/api/banco': typeof ApiBancoRoute
+  '/api/banco-auto': typeof ApiBancoAutoRoute
   '/f/$': typeof FSplatRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -256,8 +292,12 @@ export interface FileRouteTypes {
     | '/musicas'
     | '/podcast'
     | '/sobre'
+    | '/admin/banco'
     | '/admin/banners'
+    | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/api/banco'
+    | '/api/banco-auto'
     | '/f/$'
     | '/admin/'
     | '/blog/$slug'
@@ -281,8 +321,12 @@ export interface FileRouteTypes {
     | '/musicas'
     | '/podcast'
     | '/sobre'
+    | '/admin/banco'
     | '/admin/banners'
+    | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/api/banco'
+    | '/api/banco-auto'
     | '/f/$'
     | '/'
     | '/admin'
@@ -309,8 +353,12 @@ export interface FileRouteTypes {
     | '/_site/musicas'
     | '/_site/podcast'
     | '/_site/sobre'
+    | '/admin/banco'
     | '/admin/banners'
+    | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/api/banco'
+    | '/api/banco-auto'
     | '/f/$'
     | '/_site/'
     | '/admin/'
@@ -335,6 +383,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  ApiBancoRoute: typeof ApiBancoRoute
+  ApiBancoAutoRoute: typeof ApiBancoAutoRoute
   FSplatRoute: typeof FSplatRoute
 }
 
@@ -389,11 +439,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/banco': {
+      id: '/admin/banco'
+      path: '/banco'
+      fullPath: '/admin/banco'
+      preLoaderRoute: typeof AdminBancoRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/banners': {
       id: '/admin/banners'
       path: '/banners'
       fullPath: '/admin/banners'
       preLoaderRoute: typeof AdminBannersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/comentarios': {
+      id: '/admin/comentarios'
+      path: '/comentarios'
+      fullPath: '/admin/comentarios'
+      preLoaderRoute: typeof AdminComentariosRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/configuracoes': {
@@ -402,6 +466,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/configuracoes'
       preLoaderRoute: typeof AdminConfiguracoesRouteImport
       parentRoute: typeof AdminRoute
+    }
+    '/api/banco': {
+      id: '/api/banco'
+      path: '/api/banco'
+      fullPath: '/api/banco'
+      preLoaderRoute: typeof ApiBancoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/banco-auto': {
+      id: '/api/banco-auto'
+      path: '/api/banco-auto'
+      fullPath: '/api/banco-auto'
+      preLoaderRoute: typeof ApiBancoAutoRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/f/$': {
       id: '/f/$'
@@ -562,7 +640,9 @@ const SiteRouteChildren: SiteRouteChildren = {
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 
 interface AdminRouteChildren {
+  AdminBancoRoute: typeof AdminBancoRoute
   AdminBannersRoute: typeof AdminBannersRoute
+  AdminComentariosRoute: typeof AdminComentariosRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminMusicasIdRoute: typeof AdminMusicasIdRoute
@@ -574,7 +654,9 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminBancoRoute: AdminBancoRoute,
   AdminBannersRoute: AdminBannersRoute,
+  AdminComentariosRoute: AdminComentariosRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminMusicasIdRoute: AdminMusicasIdRoute,
@@ -590,6 +672,8 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  ApiBancoRoute: ApiBancoRoute,
+  ApiBancoAutoRoute: ApiBancoAutoRoute,
   FSplatRoute: FSplatRoute,
 }
 export const routeTree = rootRouteImport
