@@ -14,16 +14,547 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      banners: {
+        Row: {
+          button_label: string | null
+          created_at: string
+          id: string
+          image_path: string | null
+          is_active: boolean
+          link_url: string | null
+          sort_order: number
+          subtitle: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          button_label?: string | null
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          link_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          button_label?: string | null
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          link_url?: string | null
+          sort_order?: number
+          subtitle?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          color: string | null
+          cover_path: string | null
+          created_at: string
+          description: string | null
+          id: string
+          kind: string
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind: string
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      devotionals: {
+        Row: {
+          body: string | null
+          cover_path: string | null
+          created_at: string
+          id: string
+          is_published: boolean
+          publish_date: string
+          slug: string
+          song_id: string | null
+          title: string
+          updated_at: string
+          verse_reference: string | null
+          verse_text: string | null
+        }
+        Insert: {
+          body?: string | null
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          publish_date?: string
+          slug: string
+          song_id?: string | null
+          title: string
+          updated_at?: string
+          verse_reference?: string | null
+          verse_text?: string | null
+        }
+        Update: {
+          body?: string | null
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          is_published?: boolean
+          publish_date?: string
+          slug?: string
+          song_id?: string | null
+          title?: string
+          updated_at?: string
+          verse_reference?: string | null
+          verse_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "devotionals_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playlist_songs: {
+        Row: {
+          playlist_id: string
+          position: number
+          song_id: string
+        }
+        Insert: {
+          playlist_id: string
+          position?: number
+          song_id: string
+        }
+        Update: {
+          playlist_id?: string
+          position?: number
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playlist_songs_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playlist_songs_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playlists: {
+        Row: {
+          cover_path: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_published: boolean
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_published?: boolean
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      plays: {
+        Row: {
+          id: number
+          played_at: string
+          song_id: string
+        }
+        Insert: {
+          id?: never
+          played_at?: string
+          song_id: string
+        }
+        Update: {
+          id?: never
+          played_at?: string
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plays_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      podcast_episodes: {
+        Row: {
+          audio_path: string | null
+          cover_path: string | null
+          created_at: string
+          description: string | null
+          duration_seconds: number | null
+          episode_number: number | null
+          id: string
+          is_published: boolean
+          published_at: string | null
+          slug: string
+          song_id: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          episode_number?: number | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug: string
+          song_id?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          episode_number?: number | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug?: string
+          song_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "podcast_episodes_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          body: string | null
+          category_id: string | null
+          cover_path: string | null
+          created_at: string
+          excerpt: string | null
+          id: string
+          is_published: boolean
+          published_at: string | null
+          slug: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          category_id?: string | null
+          cover_path?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          category_id?: string | null
+          cover_path?: string | null
+          created_at?: string
+          excerpt?: string | null
+          id?: string
+          is_published?: boolean
+          published_at?: string | null
+          slug?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          buy_url: string | null
+          category_id: string | null
+          created_at: string
+          description: string | null
+          id: string
+          image_paths: string[]
+          is_published: boolean
+          name: string
+          price_cents: number | null
+          slug: string
+          sort_order: number
+          stock: number | null
+          updated_at: string
+        }
+        Insert: {
+          buy_url?: string | null
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_paths?: string[]
+          is_published?: boolean
+          name: string
+          price_cents?: number | null
+          slug: string
+          sort_order?: number
+          stock?: number | null
+          updated_at?: string
+        }
+        Update: {
+          buy_url?: string | null
+          category_id?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          image_paths?: string[]
+          is_published?: boolean
+          name?: string
+          price_cents?: number | null
+          slug?: string
+          sort_order?: number
+          stock?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
+      slug_redirects: {
+        Row: {
+          created_at: string
+          old_slug: string
+          song_id: string
+        }
+        Insert: {
+          created_at?: string
+          old_slug: string
+          song_id: string
+        }
+        Update: {
+          created_at?: string
+          old_slug?: string
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "slug_redirects_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      song_categories: {
+        Row: {
+          category_id: string
+          song_id: string
+        }
+        Insert: {
+          category_id: string
+          song_id: string
+        }
+        Update: {
+          category_id?: string
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_categories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "song_categories_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      songs: {
+        Row: {
+          audio_path: string | null
+          chapter_number: number | null
+          cover_path: string | null
+          created_at: string
+          description: string | null
+          duration_seconds: number | null
+          featured_order: number
+          id: string
+          is_featured: boolean
+          is_published: boolean
+          lyrics: string | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          audio_path?: string | null
+          chapter_number?: number | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          featured_order?: number
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          lyrics?: string | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          audio_path?: string | null
+          chapter_number?: number | null
+          cover_path?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          featured_order?: number
+          id?: string
+          is_featured?: boolean
+          is_published?: boolean
+          lyrics?: string | null
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +681,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const
