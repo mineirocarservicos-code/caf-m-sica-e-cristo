@@ -95,11 +95,11 @@ function Musicas() {
                 cover={fileUrl("covers", top.cover_path)}
                 target={{ kind: "song", slug: top.slug }}
                 playing={current?.id === top.id && isPlaying}
-                onPlay={
+                {...(
                   toTrack(top)
-                    ? () => playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === top.id)))
-                    : undefined
-                }
+                    ? { onPlay: () => playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === top.id))) }
+                    : {}
+                )}
               />
             </div>
           </div>

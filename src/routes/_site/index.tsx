@@ -148,7 +148,7 @@ function Home() {
 
         {(featured.data?.length ?? 0) > 0 && (
           <Shelf title="Em destaque" icon={Flame}>
-            {featured.data!.map((song) => (
+            {(featured.data ?? []).map((song) => (
               <MediaCard
                 key={song.id}
                 title={song.title}
@@ -156,7 +156,7 @@ function Home() {
                 cover={fileUrl("covers", song.cover_path)}
                 target={{ kind: "song", slug: song.slug }}
                 playing={current?.id === song.id && isPlaying}
-                onPlay={toTrack(song) ? () => playSongFrom(featured.data!, song) : undefined}
+                {...(toTrack(song) ? { onPlay: () => playSongFrom(featured.data ?? [], song) } : {})}
               />
             ))}
           </Shelf>
