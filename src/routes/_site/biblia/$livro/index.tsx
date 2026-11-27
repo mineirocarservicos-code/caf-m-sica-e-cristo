@@ -3,9 +3,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { loadBooks } from "@/lib/bible";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/biblia/$livro/")({
-  head: () => ({ meta: [{ title: "Bíblia Online — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Bíblia Online" }) }),
   component: Livro,
 });
 

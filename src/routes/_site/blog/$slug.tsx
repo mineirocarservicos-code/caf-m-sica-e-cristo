@@ -6,9 +6,10 @@ import { formatDate, getRowBySlug } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Prose } from "@/components/site/ContentBits";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/blog/$slug")({
-  head: () => ({ meta: [{ title: "Blog — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Blog" }) }),
   component: Post,
 });
 

@@ -7,9 +7,10 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
 import { PageSkeleton, SongListSkeleton } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/c/$slug")({
-  head: () => ({ meta: [{ title: "Categoria — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Categoria" }) }),
   component: CategoryPage,
 });
 

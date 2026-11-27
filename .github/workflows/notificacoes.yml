@@ -10,7 +10,7 @@ on:
 
 env:
   # Endereço publicado do site (troque quando ligar o domínio próprio)
-  SITE_URL: ""
+  SITE_URL: "https://cafemusicaecristo.com.br"
 
 jobs:
   disparar:

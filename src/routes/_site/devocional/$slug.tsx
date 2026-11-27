@@ -9,9 +9,10 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { Prose } from "@/components/site/ContentBits";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/devocional/$slug")({
-  head: () => ({ meta: [{ title: "Devocional — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Devocional" }) }),
   component: Devocional,
 });
 

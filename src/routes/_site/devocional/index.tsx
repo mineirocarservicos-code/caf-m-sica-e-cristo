@@ -6,9 +6,10 @@ import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { ComingSoon, SectionHero } from "@/components/site/ContentBits";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/devocional/")({
-  head: () => ({ meta: [{ title: "Devocional — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Devocional" }) }),
   component: Devocionais,
 });
 

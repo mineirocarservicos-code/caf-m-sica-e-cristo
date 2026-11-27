@@ -5,15 +5,17 @@ import { BIBLE_CREDIT, loadBooks, normalize, searchText, type BookInfo } from "@
 import { BibleSearch } from "@/components/site/BibleSearch";
 import { SectionHero } from "@/components/site/ContentBits";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/biblia/")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
     typeof s["q"] === "string" && s["q"] ? { q: s["q"] } : {},
   head: () => ({
-    meta: [
-      { title: "Bíblia Online — Café, Música e Cristo" },
-      { name: "description", content: "Leia, pesquise e estude a Bíblia online." },
-    ],
+    meta: pageMeta({
+      title: "Bíblia Online",
+      description: "Leia, pesquise e estude a Bíblia online: busca por referência ou por palavra, capítulo por capítulo.",
+      path: "/biblia",
+    }),
   }),
   component: Biblia,
 });

@@ -9,9 +9,10 @@ import { Cover } from "@/components/site/Cover";
 import { ComingSoon, SectionHero } from "@/components/site/ContentBits";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/podcast")({
-  head: () => ({ meta: [{ title: "Podcast — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Podcast" }) }),
   component: Podcast,
 });
 

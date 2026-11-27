@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { BIBLE_CREDIT, getVerses, loadBooks } from "@/lib/bible";
 import { BibleSearch } from "@/components/site/BibleSearch";
 import { PageLoading, SongListSkeleton } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 type Search = { v?: number; ate?: number };
 
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_site/biblia/$livro/$capitulo")({
       ...(Number.isFinite(ate) && ate > 0 ? { ate } : {}),
     };
   },
-  head: () => ({ meta: [{ title: "Bíblia Online — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Bíblia Online" }) }),
   component: Capitulo,
 });
 

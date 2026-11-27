@@ -7,9 +7,10 @@ import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { Chip, ComingSoon, SectionHero } from "@/components/site/ContentBits";
 import { PageLoading } from "@/components/site/States";
+import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/blog/")({
-  head: () => ({ meta: [{ title: "Blog — Café, Música e Cristo" }] }),
+  head: () => ({ meta: pageMeta({ title: "Blog" }) }),
   component: Blog,
 });
 
