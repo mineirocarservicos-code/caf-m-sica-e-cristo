@@ -24,8 +24,8 @@ for (const [label, viewport, mobile] of [["celular", { width: 390, height: 844 }
       await page.waitForTimeout(2500);
     } catch (e) { errors.push("GOTO " + String(e).slice(0, 200)); }
     const loadingLeft = await page.locator("text=Carregando").count().catch(() => -1);
-    const name = `${label}${path.replace(/[/?=&.]/g, "_") || "_home"}.png`;
-    await page.screenshot({ path: `prints/${name}`, fullPage: true }).catch(() => {});
+    const name = `${label}${path === "/" ? "_inicio" : path.replace(/[/?=&.]/g, "_")}.jpg`;
+    await page.screenshot({ path: `prints/${name}`, fullPage: true, type: "jpeg", quality: 70 }).catch(() => {});
     report.push({ label, path, status, loadingLeft, errors });
     await page.close();
   }
