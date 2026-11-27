@@ -1,0 +1,35 @@
+name: Teste visual
+
+# Roda o site de verdade (com o banco real) e abre todas as páginas no celular e no
+# computador, salvando prints e erros do console. Disparado manualmente.
+on:
+  workflow_dispatch:
+
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Instalar dependências
+        run: bun install
+      - name: Instalar navegador de teste
+        run: |
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Subir o site
+        run: |
+          nohup bun run dev --host 0.0.0.0 --port 8080 > dev.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://localhost:8080/ && break; sleep 2; done
+          curl -s -o /dev/null -w "home: %{http_code}\n" http://localhost:8080/
+      - name: Abrir as páginas
+        run: node scripts/teste-visual.mjs
+      - name: Log do servidor
+        if: always()
+        run: tail -n 80 dev.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prints
+          path: prints/
