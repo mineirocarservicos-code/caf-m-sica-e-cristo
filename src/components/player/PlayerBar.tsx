@@ -6,7 +6,6 @@ import {
   Play,
   Repeat,
   Repeat1,
-  Share2,
   Shuffle,
   SkipBack,
   SkipForward,
@@ -20,7 +19,9 @@ import { formatTime } from "@/lib/api";
 import { useDominantColor } from "@/lib/color";
 import { Cover } from "@/components/site/Cover";
 import { SoundBars } from "@/components/site/Decor";
-import { CafesCount, CommentsSheet, LikeButton, SocialActions, shareSong } from "@/components/site/Social";
+import { CafesCount, CommentsSheet, LikeButton, SocialActions } from "@/components/site/Social";
+import { ShareButton } from "@/components/site/ShareSheet";
+import { songLink } from "@/lib/db";
 import { usePlayer } from "./PlayerProvider";
 
 function ProgressBar({ large = false }: { large?: boolean }) {
@@ -301,20 +302,6 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
 
   if (!current || !expanded) return null;
 
-  const share = async () => {
-    if (current.kind !== "episode") {
-      await shareSong(current.title, current.slug);
-      return;
-    }
-    const url = `${window.location.origin}/podcast`;
-    try {
-      if (navigator.share) return await navigator.share({ title: current.title, url });
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* cancelado */
-    }
-  };
-
   return (
     <div
       className="dark-scroll fixed inset-0 z-50 overflow-y-auto text-[var(--text)] animate-in slide-in-from-bottom duration-300"
@@ -334,9 +321,21 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
             <p className="text-[11px] uppercase tracking-widest opacity-80">Tocando agora</p>
             <p className="text-sm font-semibold">Café, Música e Cristo</p>
           </div>
-          <button type="button" onClick={share} aria-label="Compartilhar" className="rounded-full p-2 hover:bg-white/10">
-            <Share2 size={22} />
-          </button>
+          <ShareButton
+            payload={{
+              title: current.title,
+              text:
+                current.kind === "episode"
+                  ? `🎙️ Ouça "${current.title}" — Podcast Café, Música e Cristo`
+                  : `🎧 Ouça "${current.title}" — Café, Música e Cristo`,
+              url:
+                current.kind === "episode"
+                  ? `${typeof window !== "undefined" ? window.location.origin : ""}/podcast`
+                  : songLink(current.slug),
+            }}
+            size={22}
+            className="rounded-full p-2 hover:bg-white/10"
+          />
         </div>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">

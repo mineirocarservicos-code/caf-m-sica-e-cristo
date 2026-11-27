@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, MessageCircle, Send, Share2, X } from "lucide-react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { ShareButton } from "./ShareSheet";
 import { CoffeeHeart } from "./Decor";
 import { useEffect, useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
@@ -78,7 +79,6 @@ export function SocialActions({
   className?: string;
 }) {
   const count = useCommentCount(songId);
-  const [copied, setCopied] = useState(false);
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       <LikeButton songId={songId} size={size} />
@@ -94,22 +94,15 @@ export function SocialActions({
           <span className="text-sm font-semibold tabular-nums">{compact(count.data ?? 0)}</span>
         )}
       </button>
-      <button
-        type="button"
-        onClick={async () => {
-          const r = await shareSong(title, slug);
-          if (r === "copied") {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-          }
+      <ShareButton
+        payload={{
+          title,
+          text: `🎧 Ouça "${title}" — Café, Música e Cristo`,
+          url: songLink(slug),
         }}
-        aria-label="Compartilhar"
-        title="Compartilhar"
+        size={size}
         className="inline-flex items-center gap-1.5 rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text)]"
-      >
-        {copied ? <Check size={size} /> : <Share2 size={size} />}
-        {copied && <span className="text-sm font-semibold">Link copiado</span>}
-      </button>
+      />
     </div>
   );
 }

@@ -53,7 +53,7 @@ function VersiculoDoDia() {
       <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Versículo do dia</h1>
 
       <div className="mt-6">
-        <DailyVerseCard />
+        <DailyVerseCard linkToPage={false} />
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">

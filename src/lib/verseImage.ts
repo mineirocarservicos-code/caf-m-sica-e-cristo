@@ -1,20 +1,24 @@
 // Gera a imagem do versículo do dia (1080 × 1350, formato de post) para baixar
-// ou compartilhar no celular. Desenhada no próprio navegador, sem serviço externo.
+// ou compartilhar no celular, com a identidade visual do Café, Música e Cristo:
+// fundo café escuro, caramelo, creme, fonte Inter, logo do fone e a xícara.
 
-export type VerseTheme = { from: string; via: string; to: string; accent: string; name: string };
+const COLORS = {
+  bg: "#120d0a",
+  bg2: "#2a1a10",
+  brand: "#e3a85c", // caramelo
+  brandInk: "#24160c",
+  cream: "#f4f0e8",
+  muted: "rgba(244,240,232,0.62)",
+  coffee: "#4e2f18",
+};
 
-export const VERSE_THEMES: VerseTheme[] = [
-  { name: "café", from: "#7a4a24", via: "#3d2414", to: "#140c07", accent: "#e8b06a" },
-  { name: "amanhecer", from: "#e0924a", via: "#8a3f2c", to: "#2a1210", accent: "#ffd9a0" },
-  { name: "noite", from: "#2f4a6b", via: "#1a2638", to: "#0b1018", accent: "#f0c98a" },
-  { name: "oliveira", from: "#5c6b3a", via: "#2f361f", to: "#12150c", accent: "#f2d38c" },
-  { name: "vinho", from: "#7a2e3a", via: "#3f1620", to: "#16070b", accent: "#f4c48a" },
-];
-
-export function themeFor(dateKey: string): VerseTheme {
-  const n = dateKey.split("-").reduce((a, p) => a + Number(p), 0);
-  return VERSE_THEMES[n % VERSE_THEMES.length]!;
-}
+// Ícones (mesmos desenhos do site)
+const HEADPHONES =
+  "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3";
+const NOTE_STEM = "M12 18V2l7 4";
+const CUP_STEAM = "M58 8c-6 8 6 12 0 22M70 4c-7 10 7 14 0 26M46 14c-4 6 4 9 0 16";
+const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
+const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
@@ -24,6 +28,20 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
     img.onerror = () => resolve(null);
     img.src = src;
   });
+}
+
+async function fontsReady() {
+  try {
+    await Promise.all([
+      document.fonts.load("800 48px Inter"),
+      document.fonts.load("700 48px Inter"),
+      document.fonts.load("500 24px Inter"),
+      document.fonts.load("400 40px 'Gochi Hand'"),
+    ]);
+    await document.fonts.ready;
+  } catch {
+    /* segue com a fonte padrão */
+  }
 }
 
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -41,59 +59,115 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-function drawCup(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+/** Logo do site: círculo caramelo com fone de ouvido e a notinha musical. */
+function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
+  const r = d / 2;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(s / 24, s / 24);
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = 1.9;
+  ctx.fillStyle = COLORS.brand;
+  ctx.beginPath();
+  ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
+  ctx.fill();
+  // fone
+  const s = (d * 0.52) / 24;
+  ctx.translate(x + r - 12 * s, y + r - 12 * s);
+  ctx.scale(s, s);
+  ctx.strokeStyle = COLORS.brandInk;
+  ctx.lineWidth = 2.4;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const heart = new Path2D(
-    "M10.5 2.6c-.9-.9-2.4-.8-3 .3-.5.9-.2 1.9.5 2.6L10.5 8l2.5-2.5c.7-.7 1-1.7.5-2.6-.6-1.1-2.1-1.2-3-.3Z",
-  );
-  ctx.fill(heart);
-  ctx.stroke(new Path2D("M3.5 10.5h14v4.5a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-4.5Z"));
-  ctx.stroke(new Path2D("M17.5 12h1.25a2.25 2.25 0 0 1 0 4.5H17"));
+  ctx.stroke(new Path2D(HEADPHONES));
+  ctx.restore();
+  // notinha
+  const br = d * 0.2;
+  const bx = x + d - br * 0.75;
+  const by = y + br * 0.75;
+  ctx.save();
+  ctx.fillStyle = COLORS.cream;
+  ctx.beginPath();
+  ctx.arc(bx, by, br, 0, Math.PI * 2);
+  ctx.fill();
+  const ns = (br * 1.25) / 24;
+  ctx.translate(bx - 12 * ns, by - 12 * ns);
+  ctx.scale(ns, ns);
+  ctx.strokeStyle = COLORS.bg;
+  ctx.fillStyle = COLORS.bg;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.stroke(new Path2D(NOTE_STEM));
+  ctx.beginPath();
+  ctx.arc(8, 18, 4, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 }
 
-function drawBackground(ctx: CanvasRenderingContext2D, W: number, H: number, theme: VerseTheme) {
-  const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
-  g.addColorStop(0, theme.from);
-  g.addColorStop(0.55, theme.via);
-  g.addColorStop(1, theme.to);
+/** Nome "Café, Música e Cristo" com o "e" em caramelo. */
+function drawWordmark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  ctx.save();
+  ctx.font = `800 ${size}px Inter, sans-serif`;
+  ctx.textBaseline = "middle";
+  const a = "Café, Música ";
+  const b = "e";
+  const c = " Cristo";
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillText(a, x, y);
+  let cx = x + ctx.measureText(a).width;
+  ctx.fillStyle = COLORS.brand;
+  ctx.fillText(b, cx, y);
+  cx += ctx.measureText(b).width;
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillText(c, cx, y);
+  ctx.restore();
+}
+
+/** A xícara de café do livro (com fumacinha). */
+function drawCup(ctx: CanvasRenderingContext2D, x: number, y: number, width: number) {
+  const s = width / 120;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = COLORS.cream;
+  ctx.globalAlpha = 0.75;
+  ctx.lineWidth = 3;
+  ctx.stroke(new Path2D(CUP_STEAM));
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = COLORS.cream;
+  ctx.fill(new Path2D(CUP_BODY));
+  ctx.strokeStyle = COLORS.brand;
+  ctx.lineWidth = 4;
+  ctx.stroke(new Path2D(CUP_BODY));
+  ctx.fillStyle = COLORS.coffee;
+  ctx.beginPath();
+  ctx.ellipse(56, 46, 38, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = COLORS.cream;
+  ctx.lineWidth = 6;
+  ctx.stroke(new Path2D(CUP_HANDLE));
+  ctx.restore();
+}
+
+function drawBackground(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, COLORS.bg2);
+  g.addColorStop(0.55, COLORS.bg);
+  g.addColorStop(1, COLORS.bg);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // luz suave no alto
-  const r = ctx.createRadialGradient(W * 0.25, H * 0.12, 10, W * 0.25, H * 0.12, W * 0.9);
-  r.addColorStop(0, "rgba(255,240,210,0.28)");
-  r.addColorStop(1, "rgba(255,240,210,0)");
+  // brilho caramelo no alto
+  const r = ctx.createRadialGradient(W * 0.15, H * 0.05, 10, W * 0.15, H * 0.05, W * 0.95);
+  r.addColorStop(0, "rgba(227,168,92,0.30)");
+  r.addColorStop(1, "rgba(227,168,92,0)");
   ctx.fillStyle = r;
   ctx.fillRect(0, 0, W, H);
 
-  // cruz em pincelada
+  // cruz suave
   ctx.save();
-  ctx.globalAlpha = 0.08;
-  ctx.fillStyle = "#ffffff";
-  ctx.translate(W * 0.78, H * 0.08);
-  ctx.rotate(0.03);
-  ctx.fillRect(-18, 0, 36, H * 0.62);
-  ctx.fillRect(-W * 0.2, H * 0.14, W * 0.4, 32);
-  ctx.restore();
-
-  // onda sonora no rodapé
-  ctx.save();
-  ctx.globalAlpha = 0.18;
-  ctx.fillStyle = theme.accent;
-  const bars = 54;
-  const bw = W / bars;
-  for (let i = 0; i < bars; i++) {
-    const h = 20 + 90 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.6));
-    ctx.fillRect(i * bw + bw * 0.2, H - h, bw * 0.6, h);
-  }
+  ctx.globalAlpha = 0.05;
+  ctx.fillStyle = COLORS.cream;
+  ctx.fillRect(W * 0.82 - 14, H * 0.1, 28, H * 0.5);
+  ctx.fillRect(W * 0.82 - 120, H * 0.22, 240, 26);
   ctx.restore();
 }
 
@@ -101,9 +175,9 @@ export async function renderVerseImage(opts: {
   verse: string;
   reference: string;
   dateLabel: string;
-  theme: VerseTheme;
   background?: string | null;
-  siteHost: string;
+  /** Endereço oficial (só aparece se houver domínio próprio configurado). */
+  siteUrl?: string | null;
 }): Promise<Blob> {
   const W = 1080;
   const H = 1350;
@@ -111,79 +185,91 @@ export async function renderVerseImage(opts: {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
-  try {
-    await document.fonts.ready;
-  } catch {
-    /* segue com a fonte padrão */
-  }
+  await fontsReady();
 
-  drawBackground(ctx, W, H, opts.theme);
+  drawBackground(ctx, W, H);
   if (opts.background) {
     const img = await loadImage(opts.background);
     if (img) {
       const scale = Math.max(W / img.width, H / img.height);
-      const w = img.width * scale;
-      const h = img.height * scale;
-      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+      ctx.globalAlpha = 0.35;
+      ctx.drawImage(img, (W - img.width * scale) / 2, (H - img.height * scale) / 2, img.width * scale, img.height * scale);
+      ctx.globalAlpha = 1;
       const shade = ctx.createLinearGradient(0, 0, 0, H);
-      shade.addColorStop(0, "rgba(0,0,0,0.45)");
-      shade.addColorStop(1, "rgba(0,0,0,0.75)");
+      shade.addColorStop(0, "rgba(18,13,10,0.55)");
+      shade.addColorStop(1, "rgba(18,13,10,0.92)");
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, W, H);
     }
   }
 
   const PAD = 96;
-  // cabeçalho: logo
-  ctx.fillStyle = opts.theme.accent;
-  ctx.beginPath();
-  ctx.arc(PAD + 34, PAD + 34, 34, 0, Math.PI * 2);
-  ctx.fill();
-  drawCup(ctx, PAD + 12, PAD + 10, 46, "#1c120b");
-  ctx.fillStyle = "#fbf6ee";
-  ctx.font = "800 34px Inter, sans-serif";
-  ctx.textBaseline = "middle";
-  ctx.fillText("Café, Música e Cristo", PAD + 86, PAD + 26);
-  ctx.fillStyle = "rgba(251,246,238,0.7)";
-  ctx.font = "500 24px Inter, sans-serif";
-  ctx.fillText(`Versículo do dia · ${opts.dateLabel}`, PAD + 86, PAD + 62);
 
-  // versículo
-  const maxW = W - PAD * 2;
-  let size = 64;
-  let lines: string[] = [];
-  const quote = `“${opts.verse}”`;
-  for (; size >= 36; size -= 2) {
-    ctx.font = `700 ${size}px Inter, sans-serif`;
-    lines = wrap(ctx, quote, maxW);
-    if (lines.length * size * 1.3 <= H * 0.52) break;
+  // Cabeçalho: logo + nome + selo
+  drawLogo(ctx, PAD, PAD, 84);
+  drawWordmark(ctx, PAD + 108, PAD + 30, 40);
+  ctx.fillStyle = COLORS.brand;
+  ctx.font = "700 22px Inter, sans-serif";
+  ctx.textBaseline = "middle";
+  const label = `VERSÍCULO DO DIA  ·  ${opts.dateLabel.toUpperCase()}`;
+  let lx = PAD + 108;
+  for (const ch of label) {
+    ctx.fillText(ch, lx, PAD + 68);
+    lx += ctx.measureText(ch).width + 2.2; // espaçamento entre letras
   }
-  const lineH = size * 1.3;
-  const blockH = lines.length * lineH;
-  let y = H * 0.5 - blockH / 2 + 20;
-  ctx.fillStyle = "#fffaf2";
+
+  // Aspas grandes
+  ctx.fillStyle = COLORS.brand;
+  ctx.font = "800 220px Inter, sans-serif";
+  ctx.textBaseline = "alphabetic";
+  ctx.globalAlpha = 0.9;
+  ctx.fillText("“", PAD - 12, 430);
+  ctx.globalAlpha = 1;
+
+  // Versículo (tamanho automático)
+  const maxW = W - PAD * 2;
+  const top = 400;
+  const maxH = 520;
+  let size = 66;
+  let lines: string[] = [];
+  for (; size >= 34; size -= 2) {
+    ctx.font = `700 ${size}px Inter, sans-serif`;
+    lines = wrap(ctx, opts.verse, maxW);
+    if (lines.length * size * 1.28 <= maxH) break;
+  }
+  const lineH = size * 1.28;
+  ctx.fillStyle = COLORS.cream;
   ctx.textBaseline = "top";
-  ctx.shadowColor = "rgba(0,0,0,0.35)";
-  ctx.shadowBlur = 18;
+  let y = top;
   for (const l of lines) {
     ctx.fillText(l, PAD, y);
     y += lineH;
   }
-  ctx.shadowBlur = 0;
 
-  // referência
-  ctx.fillStyle = opts.theme.accent;
-  ctx.fillRect(PAD, y + 28, 64, 6);
-  ctx.font = "700 40px Inter, sans-serif";
-  ctx.fillText(opts.reference, PAD, y + 54);
+  // Referência
+  y += 30;
+  ctx.fillStyle = COLORS.brand;
+  ctx.fillRect(PAD, y, 72, 6);
+  ctx.font = "800 42px Inter, sans-serif";
+  ctx.fillText(opts.reference, PAD, y + 26);
 
-  // rodapé
-  ctx.fillStyle = "rgba(251,246,238,0.75)";
-  ctx.font = "500 26px Inter, sans-serif";
+  // Rodapé: xícara + lema
+  const cupW = 150;
+  drawCup(ctx, W - PAD - cupW + 10, H - PAD - 140, cupW);
+  ctx.fillStyle = COLORS.cream;
+  ctx.font = "400 40px 'Gochi Hand', cursive";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(opts.siteHost, PAD, H - PAD - 60);
-  ctx.font = "400 30px 'Gochi Hand', cursive";
-  ctx.fillText("Para ler, ouvir e se apaixonar... por Jesus.", PAD, H - PAD - 18);
+  ctx.fillText("Para ler, ouvir e se", PAD, H - PAD - 62);
+  ctx.fillText("apaixonar... por Jesus.", PAD, H - PAD - 16);
+  if (opts.siteUrl) {
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = "600 24px Inter, sans-serif";
+    ctx.fillText(opts.siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""), PAD, H - PAD - 130);
+  }
+
+  // linha fina caramelo no topo do rodapé
+  ctx.fillStyle = "rgba(227,168,92,0.25)";
+  ctx.fillRect(PAD, H - PAD - 180, W - PAD * 2 - cupW - 20, 2);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Falha ao gerar imagem"))), "image/png"),
