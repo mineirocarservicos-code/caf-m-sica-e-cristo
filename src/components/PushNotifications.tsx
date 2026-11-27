@@ -1,8 +1,8 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Bell, BellOff, BellRing, X } from "lucide-react";
+import { Bell, BellOff, BellRing, Download, Wifi, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { MiniLogo } from "@/components/site/DailyVerseCard";
-import { isStandalone } from "@/components/InstallApp";
+import { isStandalone, useInstall, useRegisterServiceWorker } from "@/components/InstallApp";
 
 // ---------------------------------------------------------------------------
 // Notificações push no navegador / app instalado
@@ -141,68 +141,146 @@ export function PushToggle({ className = "" }: { className?: string }) {
 
 const SNOOZE = "cmc-push-snooze";
 
+function snoozedUntil(key: string): boolean {
+  try {
+    return Date.now() < Number(localStorage.getItem(key) ?? 0);
+  } catch {
+    return false;
+  }
+}
+
+function snoozeFor(key: string, days: number) {
+  try {
+    localStorage.setItem(key, String(Date.now() + days * 86400000));
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
 /**
- * Convite para receber o versículo do dia por notificação.
- * Aparece depois de um tempo navegando; "Agora não" esconde por 7 dias.
+ * Boas-vindas em 2 passos:
+ * 1) "Quer receber o versículo do dia?" (foco na mensagem, não no app)
+ * 2) só depois do "sim": convite para instalar o app, com o aviso de que ele é leve.
  */
 export function PushInvite() {
+  useRegisterServiceWorker();
   const { state, busy, enable } = usePush();
-  const [show, setShow] = useState(false);
+  const installer = useInstall();
+  const [step, setStep] = useState<"ask" | "install" | null>(null);
+  const [iosHelp, setIosHelp] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const hidden = pathname.startsWith("/admin");
 
   useEffect(() => {
-    if (state !== "off" || pathname.startsWith("/admin")) return;
-    try {
-      if (Date.now() < Number(localStorage.getItem(SNOOZE) ?? 0)) return;
-    } catch {
-      /* segue */
-    }
-    // espera mais que o aviso de instalar, para não aparecerem juntos
-    const t = setTimeout(() => setShow(true), 25000);
+    if (hidden || step) return;
+    const wantsAsk = (state === "off" || state === "ios-install") && !snoozedUntil(SNOOZE);
+    if (!wantsAsk) return;
+    const t = setTimeout(() => setStep("ask"), 8000);
     return () => clearTimeout(t);
-  }, [state, pathname]);
+  }, [state, hidden, step]);
 
-  if (!show || state !== "off") return null;
+  if (!step || hidden) return null;
 
-  const close = () => {
-    try {
-      localStorage.setItem(SNOOZE, String(Date.now() + 7 * 86400000));
-    } catch {
-      /* sem armazenamento */
+  const closeAll = () => {
+    snoozeFor(SNOOZE, 7);
+    setStep(null);
+  };
+
+  const yes = async () => {
+    if (state === "off") await enable();
+    // depois do "sim", oferece o app (se ainda não estiver instalado)
+    if (installer.available) {
+      setStep("install");
+      if (installer.ios && !installer.canPrompt) setIosHelp(true);
+    } else {
+      setStep(null);
     }
-    setShow(false);
   };
 
   return (
-    <div className="fixed inset-x-2 top-2 z-[64] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
+    <div className="fixed inset-x-2 top-2 z-[65] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
       <div className="w-full max-w-md rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-top duration-300">
         <div className="flex items-start gap-3">
           <MiniLogo size={44} />
           <div className="min-w-0 flex-1">
-            <p className="font-extrabold leading-tight">Receber o versículo do dia?</p>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              Uma notificação por dia com a palavra de hoje, e avisos de músicas novas.
-            </p>
+            {step === "ask" ? (
+              <>
+                <p className="font-extrabold leading-tight">Quer receber o versículo do dia?</p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  Todo dia uma palavra de Deus e uma mensagem curta, direto no seu celular.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="font-extrabold leading-tight">
+                  {state === "on" ? "Pronto! Você vai receber 🙌" : "Falta só um passo"}
+                </p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">
+                  {state === "on"
+                    ? "Quer deixar o Café, Música e Cristo na sua tela inicial, para abrir com um toque?"
+                    : "No iPhone, o versículo chega pelo app na tela inicial. É rapidinho:"}
+                </p>
+              </>
+            )}
           </div>
-          <button type="button" onClick={close} aria-label="Fechar" className="-mr-1 -mt-1 rounded-full p-1.5 hover:bg-white/10">
+          <button
+            type="button"
+            onClick={() => (step === "ask" ? closeAll() : setStep(null))}
+            aria-label="Fechar"
+            className="-mr-1 -mt-1 rounded-full p-1.5 hover:bg-white/10"
+          >
             <X size={18} />
           </button>
         </div>
+
+        {step === "install" && iosHelp && (
+          <ol className="mt-3 space-y-1.5 rounded-xl bg-[var(--surface-3)] p-3 text-sm">
+            <li>
+              1. Toque em <b>Compartilhar</b> (quadrado com seta) no Safari
+            </li>
+            <li>
+              2. Escolha <b>Adicionar à Tela de Início</b>
+            </li>
+            <li>3. Abra pelo ícone e toque em “Ativar notificações”</li>
+          </ol>
+        )}
+
+        {step === "install" && (
+          <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-snug text-[var(--text-muted)]">
+            <Wifi size={12} className="mt-0.5 shrink-0" />
+            Este aplicativo roda online: não ocupa espaço nem deixa o seu celular lento.
+          </p>
+        )}
+
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={close} className="btn btn-sm text-[var(--text-muted)] hover:text-[var(--text)]">
-            Agora não
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
-              await enable();
-              setShow(false);
-            }}
-            className="btn btn-primary btn-sm"
-          >
-            <Bell size={16} /> Quero receber
-          </button>
+          {step === "ask" ? (
+            <>
+              <button type="button" onClick={closeAll} className="btn btn-sm text-[var(--text-muted)] hover:text-[var(--text)]">
+                Agora não
+              </button>
+              <button type="button" disabled={busy} onClick={yes} className="btn btn-primary btn-sm">
+                <Bell size={16} /> Sim, quero receber
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={() => setStep(null)} className="btn btn-sm text-[var(--text-muted)] hover:text-[var(--text)]">
+                {iosHelp ? "Entendi" : "Agora não"}
+              </button>
+              {installer.canPrompt && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await installer.install();
+                    setStep(null);
+                  }}
+                  className="btn btn-primary btn-sm"
+                >
+                  <Download size={16} /> Adicionar à tela
+                </button>
+              )}
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -178,7 +178,11 @@ function InstallItem({ onDone, className }: { onDone?: () => void; className: st
       }}
       className={className}
     >
-      <Download size={20} className="text-[var(--brand)]" /> Instalar o app
+      <Download size={20} className="shrink-0 text-[var(--brand)]" />
+      <span className="text-left leading-tight">
+        Instalar o app
+        <span className="block text-[11px] font-normal text-[var(--text-muted)]">Leve, roda online</span>
+      </span>
     </button>
   );
 }
