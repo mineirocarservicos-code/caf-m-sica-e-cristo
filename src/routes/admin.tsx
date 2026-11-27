@@ -361,6 +361,7 @@ function Login() {
         >
           {busy ? "Aguarde…" : mode === "login" ? "Entrar" : "Criar conta"}
         </button>
+        {firstAccess.data !== true && (
         <button
           type="button"
           onClick={() => setMode(mode === "login" ? "signup" : "login")}
@@ -368,6 +369,7 @@ function Login() {
         >
           {mode === "login" ? "Primeiro acesso? Criar conta" : "Já tenho conta, quero entrar"}
         </button>
+        )}
         <Link
           to="/"
           className="mt-4 flex items-center justify-center gap-1.5 text-sm text-[var(--muted-ink)] hover:text-[var(--coffee)]"

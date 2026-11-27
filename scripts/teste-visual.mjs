@@ -17,6 +17,9 @@ for (const [label, viewport, mobile] of [["celular", { width: 390, height: 844 }
     const errors = [];
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 300)); });
     page.on("pageerror", (e) => errors.push("PAGEERROR " + String(e).slice(0, 300)));
+    page.on("response", (r) => {
+      if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${new URL(r.url()).pathname.slice(0, 80)}`);
+    });
     let status = 0;
     try {
       const res = await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 45000 });

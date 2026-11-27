@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Vinyl } from "./Decor";
 
 /** Capa da música/playlist. Sem imagem, mostra a xícara do livro. */
@@ -12,9 +12,16 @@ export function Cover({
   className?: string;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
+  const ref = useRef<HTMLImageElement>(null);
+  // a imagem pode falhar antes da página "ganhar vida" (hidratação): confere ao montar
+  useEffect(() => {
+    const img = ref.current;
+    if (img && src && img.complete && img.naturalWidth === 0) setFailed(src);
+  }, [src]);
   if (src && failed !== src) {
     return (
       <img
+        ref={ref}
         src={src}
         alt={alt}
         loading="lazy"
