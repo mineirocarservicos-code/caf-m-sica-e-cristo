@@ -1,4 +1,6 @@
-import { BookOpen, Coffee, Cross, Headphones, Music2, type LucideIcon } from "lucide-react";
+import { BookOpen, Coffee, Headphones, Music2, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { LatinCross } from "./Decor";
 
 export const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -43,7 +45,7 @@ export function PillarGrid() {
 }
 
 /** Os três pilares do nome: Café, Música e Cristo. */
-export const TRIAD: { icon: LucideIcon; title: string; text: string }[] = [
+export const TRIAD: { icon: LucideIcon | ComponentType<{ size?: number; className?: string }>; title: string; text: string }[] = [
   {
     icon: Coffee,
     title: "Café",
@@ -55,7 +57,7 @@ export const TRIAD: { icon: LucideIcon; title: string; text: string }[] = [
     text: "Adoração e louvor em canções autorais que falam do amor de Jesus, que sara, cura e restaura.",
   },
   {
-    icon: Cross,
+    icon: LatinCross,
     title: "Cristo",
     text: "O centro de tudo. Cada música, cada história e cada página existem para levar até Ele.",
   },

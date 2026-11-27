@@ -57,8 +57,10 @@ function Musicas() {
   const top = q.trim() ? songs[0] : undefined;
 
   return (
-    <div className="px-4 py-6 sm:px-8">
-      <div className="sticky top-16 z-10 -mx-4 bg-[var(--bg)]/90 px-4 py-2 backdrop-blur md:static md:mx-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+    <div className="px-4 py-8 sm:px-8">
+      <p className="kicker">Música</p>
+      <h1 className="page-title mt-1">Buscar músicas</h1>
+      <div className="mt-5">
         <label className="relative block max-w-md">
           <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
@@ -81,7 +83,7 @@ function Musicas() {
       </div>
 
       {(categories.data?.length ?? 0) > 0 && (
-        <div className="scrollbar-none mt-4 flex gap-2 overflow-x-auto">
+        <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
           <Chip active={!cat} onClick={() => setCat(null)}>
             Tudo
           </Chip>
@@ -140,7 +142,7 @@ function Musicas() {
               <Shuffle size={28} />
             </button>
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Todas as músicas</h1>
+              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">Todas as músicas</h2>
               <p className="text-sm text-[var(--text-muted)]">
                 {data ? `${data.length} ${data.length === 1 ? "música" : "músicas"}` : ""}
               </p>

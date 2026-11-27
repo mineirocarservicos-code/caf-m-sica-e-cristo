@@ -144,7 +144,7 @@ function Sidebar() {
   return (
     <aside
       aria-label="Menu principal"
-      className="dark-scroll sticky top-2 hidden h-[calc(100vh-1rem-var(--player-h))] w-64 shrink-0 flex-col overflow-y-auto rounded-xl bg-[var(--surface)] px-3 py-5 md:flex"
+      className="dark-scroll sticky top-2 hidden h-[calc(100vh-1rem-var(--player-h))] w-[272px] shrink-0 flex-col overflow-y-auto rounded-xl bg-[var(--surface)] px-3 py-5 md:flex"
     >
       <div className="px-3 pb-5">
         <Logo />

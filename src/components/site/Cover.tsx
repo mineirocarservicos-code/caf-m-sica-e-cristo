@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Vinyl } from "./Decor";
 
 /** Capa da música/playlist. Sem imagem, mostra a xícara do livro. */
@@ -10,12 +11,15 @@ export function Cover({
   alt: string;
   className?: string;
 }) {
-  if (src) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (src && failed !== src) {
     return (
       <img
         src={src}
         alt={alt}
         loading="lazy"
+        decoding="async"
+        onError={() => setFailed(src)}
         className={`shrink-0 bg-[var(--surface-3)] object-cover ${className}`}
       />
     );
