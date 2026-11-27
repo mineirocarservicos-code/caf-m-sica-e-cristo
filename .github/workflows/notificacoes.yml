@@ -1,0 +1,25 @@
+name: Notificações agendadas
+
+# A cada 15 minutos pede ao site para enviar o que estiver na hora
+# (versículo do dia e notificações agendadas no painel).
+# Cada envio acontece uma única vez, mesmo com chamadas repetidas.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+env:
+  # Endereço publicado do site (troque quando ligar o domínio próprio)
+  SITE_URL: ""
+
+jobs:
+  disparar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar notificações da hora
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::notice::SITE_URL ainda não configurado neste arquivo."
+            exit 0
+          fi
+          curl -sS -X POST --max-time 60 "$SITE_URL/api/push-cron" || true

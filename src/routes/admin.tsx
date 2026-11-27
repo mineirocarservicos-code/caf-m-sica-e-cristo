@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowLeft,
+  Bell,
   BookOpen,
   Database,
   ExternalLink,
@@ -90,7 +91,8 @@ type AdminPath =
   | "/admin/banners"
   | "/admin/configuracoes"
   | "/admin/comentarios"
-  | "/admin/banco";
+  | "/admin/banco"
+  | "/admin/notificacoes";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -109,7 +111,10 @@ const MENU: { group: string; items: MenuLink[] }[] = [
   },
   {
     group: "Página inicial",
-    items: [{ label: "Banners", icon: Image, to: "/admin/banners" }],
+    items: [
+      { label: "Banners", icon: Image, to: "/admin/banners" },
+      { label: "Notificações", icon: Bell, to: "/admin/notificacoes" },
+    ],
   },
   {
     group: "Conteúdo",

@@ -165,6 +165,10 @@ export type SiteSettings = {
   spotify: string;
   whatsapp: string;
   email: string;
+  /** Notificação automática do versículo do dia. */
+  push_daily_enabled: boolean;
+  /** Hora (Brasília) do envio automático. */
+  push_daily_hour: number;
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -180,6 +184,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   spotify: "",
   whatsapp: "",
   email: "",
+  push_daily_enabled: true,
+  push_daily_hour: 7,
 };
 
 export async function getSettings(): Promise<SiteSettings> {

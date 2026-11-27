@@ -28,6 +28,7 @@ import { listPlaylists } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { useSiteSettings } from "@/lib/content";
 import { useInstall } from "@/components/InstallApp";
+import { PushToggle } from "@/components/PushNotifications";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
 import { SoundBars } from "./Decor";
@@ -137,7 +138,8 @@ function Sidebar() {
             </li>
           ))}
         </ul>
-        <div className="mt-auto pt-4">
+        <div className="mt-auto space-y-1 pt-4">
+          <PushToggle className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-semibold text-[var(--text)] transition hover:bg-[var(--surface-2)]" />
           <InstallItem className="flex w-full items-center gap-3 rounded-lg px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--surface-2)]" />
         </div>
       </div>
@@ -218,6 +220,9 @@ function MobileNav() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <PushToggle className="flex w-full items-center gap-3 rounded-xl bg-[var(--surface-3)] p-4 text-left font-semibold text-[var(--text)]" />
+              </li>
               <li>
                 <InstallItem
                   onDone={() => setOpen(false)}

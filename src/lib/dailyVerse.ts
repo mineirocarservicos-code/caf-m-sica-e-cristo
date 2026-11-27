@@ -374,7 +374,7 @@ export function todayKey(date = new Date()): string {
   }).format(date);
 }
 
-function dayIndex(key: string): number {
+export function dayIndex(key: string): number {
   const [y, m, d] = key.split("-").map(Number) as [number, number, number];
   const days = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
   return ((days % DAILY.length) + DAILY.length) % DAILY.length;

@@ -15,6 +15,7 @@ import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
 import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { InstallBanner } from "../components/InstallApp";
+import { PushInvite, PushTick } from "../components/PushNotifications";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -150,6 +151,8 @@ function RootComponent() {
         <Outlet />
         <PlayerBar />
         <InstallBanner />
+        <PushInvite />
+        <PushTick />
       </PlayerProvider>
     </QueryClientProvider>
   );
