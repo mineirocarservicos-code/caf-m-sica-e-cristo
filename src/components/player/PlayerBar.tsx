@@ -14,8 +14,9 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatTime } from "@/lib/api";
 import { useDominantColor } from "@/lib/color";
 import { Cover } from "@/components/site/Cover";
@@ -177,7 +178,11 @@ function VolumeControl() {
 }
 
 export function PlayerBar() {
-  const { current, isPlaying, toggle, setExpanded, currentTime, duration, buffering, error } = usePlayer();
+  const { current, isPlaying, toggle, setExpanded, currentTime, duration, buffering, error, close } = usePlayer();
+  // arrastar o mini player para o lado fecha
+  const [dragX, setDragX] = useState(0);
+  const startX = useRef<number | null>(null);
+  const startY = useRef(0);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const tint = useDominantColor(current?.coverUrl);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -201,10 +206,37 @@ export function PlayerBar() {
       {/* Celular: mini player flutuante acima do menu */}
       <div
         className={`fixed inset-x-2 z-40 md:hidden ${inAdmin ? "bottom-2" : "bottom-[calc(64px+env(safe-area-inset-bottom))]"}`}
+        onTouchStart={(e) => {
+          startX.current = e.touches[0]!.clientX;
+          startY.current = e.touches[0]!.clientY;
+        }}
+        onTouchMove={(e) => {
+          if (startX.current == null) return;
+          const dx = e.touches[0]!.clientX - startX.current;
+          const dy = e.touches[0]!.clientY - startY.current;
+          if (Math.abs(dx) > Math.abs(dy)) setDragX(dx);
+        }}
+        onTouchEnd={() => {
+          if (Math.abs(dragX) > 110) {
+            setDragX(dragX > 0 ? 600 : -600);
+            setTimeout(() => {
+              close();
+              setDragX(0);
+            }, 180);
+          } else {
+            setDragX(0);
+          }
+          startX.current = null;
+        }}
       >
         <div
           className="overflow-hidden rounded-lg text-[var(--text)] shadow-xl"
-          style={{ backgroundColor: tint }}
+          style={{
+            backgroundColor: tint,
+            transform: `translateX(${dragX}px)`,
+            opacity: 1 - Math.min(Math.abs(dragX) / 300, 0.7),
+            transition: startX.current == null ? "transform 0.2s ease, opacity 0.2s ease" : "none",
+          }}
         >
           <div className="flex items-center gap-3 p-2">
             <button
@@ -237,6 +269,15 @@ export function PlayerBar() {
               ) : (
                 <Play size={24} fill="currentColor" />
               )}
+            </button>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Fechar player"
+              title="Fechar"
+              className="-ml-1 flex h-9 w-8 shrink-0 items-center justify-center rounded-full opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <X size={20} />
             </button>
           </div>
           <div className="h-[2px] bg-white/20">
@@ -286,6 +327,9 @@ export function PlayerBar() {
           <VolumeControl />
           <IconButton label="Tela cheia" onClick={() => setExpanded(true)}>
             <Maximize2 size={16} />
+          </IconButton>
+          <IconButton label="Fechar player" onClick={close}>
+            <X size={18} />
           </IconButton>
         </div>
       </div>

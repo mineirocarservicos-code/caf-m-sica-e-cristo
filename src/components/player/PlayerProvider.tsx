@@ -45,6 +45,8 @@ type PlayerActions = {
   cycleRepeat: () => void;
   toggleShuffle: () => void;
   setExpanded: (v: boolean) => void;
+  /** Para a música e fecha o player. */
+  close: () => void;
 };
 
 const PlayerContext = createContext<(PlayerState & PlayerActions) | null>(null);
@@ -313,6 +315,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentTime(seconds);
   }, []);
 
+  const close = useCallback(() => {
+    const audio = audioRef.current;
+    autoplayRef.current = false;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+    }
+    setIsPlaying(false);
+    setExpanded(false);
+    setError(null);
+    setQueue([]);
+    setOriginalQueue([]);
+    setIndex(0);
+    setCurrentTime(0);
+  }, []);
+
   const setVolume = useCallback((v: number) => {
     const vol = Math.max(0, Math.min(1, v));
     if (audioRef.current) audioRef.current.volume = vol;
@@ -389,6 +408,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       cycleRepeat,
       toggleShuffle,
       setExpanded,
+      close,
     }),
     [
       queue,
@@ -415,6 +435,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setVolume,
       cycleRepeat,
       toggleShuffle,
+      close,
     ],
   );
 

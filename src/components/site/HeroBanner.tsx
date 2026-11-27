@@ -12,6 +12,8 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
   const isDefaultTitle = settings.hero_title === "Café, Música e Cristo";
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.46_0.08_60)_0%,oklch(0.28_0.045_50)_48%,oklch(0.17_0.01_50)_100%)] px-6 py-8 sm:px-10 sm:py-12">
+      {/* celular: disco girando no canto de cima */}
+      <Vinyl spinning className="pointer-events-none absolute -right-12 -top-16 w-36 opacity-60 md:hidden" />
       <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
         <div className="min-w-0 max-w-xl">
           <p className="kicker">Ouça. Leia. Adore.</p>
