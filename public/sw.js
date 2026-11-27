@@ -2,7 +2,7 @@
 // - Páginas: busca na internet primeiro; sem internet, usa a última versão salva.
 // - Bíblia e ícones: guarda no aparelho para abrir rápido (e sem internet).
 // - Nunca guarda áudio/imagens enviadas (/f/), API (/api/) nem o painel (/admin).
-const VERSION = "cmc-v3";
+const VERSION = "cmc-v4";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 
