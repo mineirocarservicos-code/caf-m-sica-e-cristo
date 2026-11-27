@@ -11,18 +11,25 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
+import { Route as SiteLivroRouteImport } from './routes/_site/livro'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
-import { Route as SiteVersiculoDoDiaRouteImport } from './routes/_site/versiculo-do-dia'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBancoRouteImport } from './routes/admin/banco'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
 import { Route as AdminComentariosRouteImport } from './routes/admin/comentarios'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
+import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
+import { Route as ApiPushRouteImport } from './routes/api/push'
+import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
+import { Route as ApiPushCronRouteImport } from './routes/api/push-cron'
 import { Route as FSplatRouteImport } from './routes/f/$'
 import { Route as SiteBibliaIndexRouteImport } from './routes/_site/biblia/index'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
@@ -53,9 +60,29 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VersiculoDoDiaRoute = VersiculoDoDiaRouteImport.update({
+  id: '/versiculo-do-dia',
+  path: '/versiculo-do-dia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLancamentosRoute = SiteLancamentosRouteImport.update({
+  id: '/lancamentos',
+  path: '/lancamentos',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteLivroRoute = SiteLivroRouteImport.update({
+  id: '/livro',
+  path: '/livro',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteMusicasRoute = SiteMusicasRouteImport.update({
@@ -71,11 +98,6 @@ const SitePodcastRoute = SitePodcastRouteImport.update({
 const SiteSobreRoute = SiteSobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteVersiculoDoDiaRoute = SiteVersiculoDoDiaRouteImport.update({
-  id: '/versiculo-do-dia',
-  path: '/versiculo-do-dia',
   getParentRoute: () => SiteRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -103,6 +125,11 @@ const AdminConfiguracoesRoute = AdminConfiguracoesRouteImport.update({
   path: '/configuracoes',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
+  getParentRoute: () => AdminRoute,
+} as any)
 const ApiBancoRoute = ApiBancoRouteImport.update({
   id: '/api/banco',
   path: '/api/banco',
@@ -111,6 +138,21 @@ const ApiBancoRoute = ApiBancoRouteImport.update({
 const ApiBancoAutoRoute = ApiBancoAutoRouteImport.update({
   id: '/api/banco-auto',
   path: '/api/banco-auto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushRoute = ApiPushRouteImport.update({
+  id: '/api/push',
+  path: '/api/push',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushAdminRoute = ApiPushAdminRouteImport.update({
+  id: '/api/push-admin',
+  path: '/api/push-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPushCronRoute = ApiPushCronRouteImport.update({
+  id: '/api/push-cron',
+  path: '/api/push-cron',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FSplatRoute = FSplatRouteImport.update({
@@ -217,16 +259,23 @@ const AdminRResourceIdRoute = AdminRResourceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/lancamentos': typeof SiteLancamentosRoute
+  '/livro': typeof SiteLivroRoute
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
-  '/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/push': typeof ApiPushRoute
+  '/api/push-admin': typeof ApiPushAdminRoute
+  '/api/push-cron': typeof ApiPushCronRoute
   '/f/$': typeof FSplatRoute
   '/admin/': typeof AdminIndexRoute
   '/blog/$slug': typeof SiteBlogSlugRoute
@@ -250,16 +299,23 @@ export interface FileRoutesByFullPath {
   '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesByTo {
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/lancamentos': typeof SiteLancamentosRoute
+  '/livro': typeof SiteLivroRoute
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
-  '/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/push': typeof ApiPushRoute
+  '/api/push-admin': typeof ApiPushAdminRoute
+  '/api/push-cron': typeof ApiPushCronRoute
   '/f/$': typeof FSplatRoute
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminIndexRoute
@@ -287,16 +343,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/_site/lancamentos': typeof SiteLancamentosRoute
+  '/_site/livro': typeof SiteLivroRoute
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
-  '/_site/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
+  '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/push': typeof ApiPushRoute
+  '/api/push-admin': typeof ApiPushAdminRoute
+  '/api/push-cron': typeof ApiPushCronRoute
   '/f/$': typeof FSplatRoute
   '/_site/': typeof SiteIndexRoute
   '/admin/': typeof AdminIndexRoute
@@ -325,16 +388,23 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/sitemap.xml'
+    | '/versiculo-do-dia'
+    | '/lancamentos'
+    | '/livro'
     | '/musicas'
     | '/podcast'
     | '/sobre'
-    | '/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/admin/notificacoes'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/push'
+    | '/api/push-admin'
+    | '/api/push-cron'
     | '/f/$'
     | '/admin/'
     | '/blog/$slug'
@@ -358,16 +428,23 @@ export interface FileRouteTypes {
     | '/admin/r/$resource/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/sitemap.xml'
+    | '/versiculo-do-dia'
+    | '/lancamentos'
+    | '/livro'
     | '/musicas'
     | '/podcast'
     | '/sobre'
-    | '/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/admin/notificacoes'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/push'
+    | '/api/push-admin'
+    | '/api/push-cron'
     | '/f/$'
     | '/'
     | '/admin'
@@ -394,16 +471,23 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_site'
     | '/admin'
+    | '/sitemap.xml'
+    | '/versiculo-do-dia'
+    | '/_site/lancamentos'
+    | '/_site/livro'
     | '/_site/musicas'
     | '/_site/podcast'
     | '/_site/sobre'
-    | '/_site/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
     | '/admin/configuracoes'
+    | '/admin/notificacoes'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/push'
+    | '/api/push-admin'
+    | '/api/push-cron'
     | '/f/$'
     | '/_site/'
     | '/admin/'
@@ -431,8 +515,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
+  ApiPushRoute: typeof ApiPushRoute
+  ApiPushAdminRoute: typeof ApiPushAdminRoute
+  ApiPushCronRoute: typeof ApiPushCronRoute
   FSplatRoute: typeof FSplatRoute
 }
 
@@ -452,11 +541,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/versiculo-do-dia': {
+      id: '/versiculo-do-dia'
+      path: '/versiculo-do-dia'
+      fullPath: '/versiculo-do-dia'
+      preLoaderRoute: typeof VersiculoDoDiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_site/': {
       id: '/_site/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/lancamentos': {
+      id: '/_site/lancamentos'
+      path: '/lancamentos'
+      fullPath: '/lancamentos'
+      preLoaderRoute: typeof SiteLancamentosRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/livro': {
+      id: '/_site/livro'
+      path: '/livro'
+      fullPath: '/livro'
+      preLoaderRoute: typeof SiteLivroRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/musicas': {
@@ -478,13 +595,6 @@ declare module '@tanstack/react-router' {
       path: '/sobre'
       fullPath: '/sobre'
       preLoaderRoute: typeof SiteSobreRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/versiculo-do-dia': {
-      id: '/_site/versiculo-do-dia'
-      path: '/versiculo-do-dia'
-      fullPath: '/versiculo-do-dia'
-      preLoaderRoute: typeof SiteVersiculoDoDiaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/admin/': {
@@ -522,6 +632,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminConfiguracoesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/notificacoes': {
+      id: '/admin/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/admin/notificacoes'
+      preLoaderRoute: typeof AdminNotificacoesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/api/banco': {
       id: '/api/banco'
       path: '/api/banco'
@@ -534,6 +651,27 @@ declare module '@tanstack/react-router' {
       path: '/api/banco-auto'
       fullPath: '/api/banco-auto'
       preLoaderRoute: typeof ApiBancoAutoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push': {
+      id: '/api/push'
+      path: '/api/push'
+      fullPath: '/api/push'
+      preLoaderRoute: typeof ApiPushRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push-admin': {
+      id: '/api/push-admin'
+      path: '/api/push-admin'
+      fullPath: '/api/push-admin'
+      preLoaderRoute: typeof ApiPushAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/push-cron': {
+      id: '/api/push-cron'
+      path: '/api/push-cron'
+      fullPath: '/api/push-cron'
+      preLoaderRoute: typeof ApiPushCronRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/f/$': {
@@ -680,10 +818,11 @@ declare module '@tanstack/react-router' {
 }
 
 interface SiteRouteChildren {
+  SiteLancamentosRoute: typeof SiteLancamentosRoute
+  SiteLivroRoute: typeof SiteLivroRoute
   SiteMusicasRoute: typeof SiteMusicasRoute
   SitePodcastRoute: typeof SitePodcastRoute
   SiteSobreRoute: typeof SiteSobreRoute
-  SiteVersiculoDoDiaRoute: typeof SiteVersiculoDoDiaRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteBlogSlugRoute: typeof SiteBlogSlugRoute
   SiteCSlugRoute: typeof SiteCSlugRoute
@@ -701,10 +840,11 @@ interface SiteRouteChildren {
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
+  SiteLancamentosRoute: SiteLancamentosRoute,
+  SiteLivroRoute: SiteLivroRoute,
   SiteMusicasRoute: SiteMusicasRoute,
   SitePodcastRoute: SitePodcastRoute,
   SiteSobreRoute: SiteSobreRoute,
-  SiteVersiculoDoDiaRoute: SiteVersiculoDoDiaRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteBlogSlugRoute: SiteBlogSlugRoute,
   SiteCSlugRoute: SiteCSlugRoute,
@@ -728,6 +868,7 @@ interface AdminRouteChildren {
   AdminBannersRoute: typeof AdminBannersRoute
   AdminComentariosRoute: typeof AdminComentariosRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
+  AdminNotificacoesRoute: typeof AdminNotificacoesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminMusicasIdRoute: typeof AdminMusicasIdRoute
   AdminPlaylistsIdRoute: typeof AdminPlaylistsIdRoute
@@ -742,6 +883,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminBannersRoute: AdminBannersRoute,
   AdminComentariosRoute: AdminComentariosRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
+  AdminNotificacoesRoute: AdminNotificacoesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminMusicasIdRoute: AdminMusicasIdRoute,
   AdminPlaylistsIdRoute: AdminPlaylistsIdRoute,
@@ -756,8 +898,13 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  VersiculoDoDiaRoute: VersiculoDoDiaRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
+  ApiPushRoute: ApiPushRoute,
+  ApiPushAdminRoute: ApiPushAdminRoute,
+  ApiPushCronRoute: ApiPushCronRoute,
   FSplatRoute: FSplatRoute,
 }
 export const routeTree = rootRouteImport

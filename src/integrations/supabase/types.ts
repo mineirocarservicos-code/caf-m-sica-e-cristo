@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_secrets: {
+        Row: {
+          created_at: string
+          key: string
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+          value: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
       banners: {
         Row: {
           button_label: string | null
@@ -404,6 +422,81 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      push_messages: {
+        Row: {
+          body: string
+          created_at: string
+          daily_key: string | null
+          failed_count: number
+          id: string
+          kind: string
+          send_at: string
+          sent_at: string | null
+          sent_count: number
+          status: string
+          title: string
+          url: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          daily_key?: string | null
+          failed_count?: number
+          id?: string
+          kind?: string
+          send_at?: string
+          sent_at?: string | null
+          sent_count?: number
+          status?: string
+          title: string
+          url?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          daily_key?: string | null
+          failed_count?: number
+          id?: string
+          kind?: string
+          send_at?: string
+          sent_at?: string | null
+          sent_count?: number
+          status?: string
+          title?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_success_at: string | null
+          p256dh: string
+          user_agent: string | null
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_success_at?: string | null
+          p256dh: string
+          user_agent?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_success_at?: string | null
+          p256dh?: string
+          user_agent?: string | null
+        }
+        Relationships: []
       }
       schema_migrations: {
         Row: {

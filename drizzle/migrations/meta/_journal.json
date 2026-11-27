@@ -29,6 +29,13 @@
       "when": 1795745220525,
       "tag": "0003_fechar_cadastro_admin_e_restringir_arquivos",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795777787340,
+      "tag": "0004_restringir_leitura_configuracoes",
+      "breakpoints": true
     }
   ]
 }
