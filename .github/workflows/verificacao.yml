@@ -1,0 +1,31 @@
+name: Verificação do código
+
+# A cada envio: instala, confere os tipos (TypeScript) e faz o build de produção.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "db/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+concurrency:
+  group: verificacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Instalar dependências
+        run: bun install
+      - name: Conferir tipos
+        run: bunx tsc --noEmit -p tsconfig.json
+        continue-on-error: true
+      - name: Build de produção
+        run: bun run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci
