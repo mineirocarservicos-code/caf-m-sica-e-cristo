@@ -85,12 +85,14 @@ export function MediaCard({
           />
         )}
       </div>
-      <p className="mt-3 font-semibold leading-snug text-[var(--text)] break-words [overflow-wrap:anywhere]">{title}</p>
-      {subtitle && <p className="mt-0.5 line-clamp-2 text-sm text-[var(--text-muted)]">{subtitle}</p>}
+      <p className="mt-3 text-[15px] font-bold leading-snug text-[var(--text)] break-words [overflow-wrap:anywhere]">
+        {title}
+      </p>
+      {subtitle && <p className="mt-1 line-clamp-1 text-[13px] text-[var(--text-muted)]">{subtitle}</p>}
     </>
   );
   const cls =
-    "group block w-full rounded-lg p-3 text-left transition-colors duration-200 hover:bg-[var(--surface-2)]";
+    "group block w-full rounded-xl p-2.5 text-left transition-colors duration-200 hover:bg-[var(--surface-2)]";
   return target.kind === "song" ? (
     <Link to="/m/$slug" params={{ slug: target.slug }} className={cls}>
       {body}
@@ -115,15 +117,15 @@ export function Shelf({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-8">
-      <div className="mb-2 flex items-end justify-between px-1">
-        <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-[var(--text)] sm:text-2xl">
-          {Icon && <Icon size={22} className="text-[var(--brand)]" />}
+    <section className="mt-10">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="section-title">
+          {Icon && <Icon size={20} className="text-[var(--brand)]" />}
           {title}
         </h2>
         {action}
       </div>
-      <div className="scrollbar-none -mx-4 flex snap-x gap-1 overflow-x-auto px-1 sm:mx-0 [&>*]:w-[44%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-[200px]">
+      <div className="scrollbar-none -mx-4 flex snap-x gap-2 overflow-x-auto px-2 sm:-mx-3 sm:px-0 [&>*]:w-[42%] [&>*]:shrink-0 [&>*]:snap-start sm:[&>*]:w-[190px]">
         {children}
       </div>
     </section>

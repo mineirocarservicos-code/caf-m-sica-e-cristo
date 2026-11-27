@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Disc3, Flame, Headphones, ListMusic, Tags } from "lucide-react";
+import { ArrowRight, BookOpen, Disc3, Flame, ListMusic, Tags, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   getPlaylistSongs,
@@ -16,11 +16,10 @@ import {
   type Song,
 } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
-import { DEFAULT_TINT, useDominantColor } from "@/lib/color";
+import { DEFAULT_TINT } from "@/lib/color";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { Cover } from "@/components/site/Cover";
 import { HeroBanner } from "@/components/site/HeroBanner";
-import { MediaCard, PlayCircle, Shelf } from "@/components/site/MediaCard";
+import { MediaCard, Shelf } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
 import { PillarGrid } from "@/components/site/AboutBlocks";
 import { DailyVerseCard } from "@/components/site/DailyVerseCard";
@@ -57,8 +56,6 @@ function Home() {
   const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
   const settings = useSiteSettings();
   const [hello, setHello] = useState("Olá");
-  const [hoverTint, setHoverTint] = useState<string | null>(null);
-  const tint = useDominantColor(hoverTint);
 
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
@@ -78,86 +75,30 @@ function Home() {
     playQueue(toTracks(songs), 0);
   };
 
-  // Atalhos rápidos (como o "Bom dia" do Spotify): destaques + playlists
-  const quick: ({ kind: "song"; item: Song } | { kind: "playlist"; item: Playlist })[] = [
-    ...(featured.data ?? []).slice(0, 4).map((item) => ({ kind: "song" as const, item })),
-    ...(playlists.data ?? []).slice(0, 4).map((item) => ({ kind: "playlist" as const, item })),
-  ].slice(0, 8);
+  // Destaques: se nenhuma música foi marcada, mostra as mais recentes
+  const highlight = (featured.data?.length ? featured.data : all.data) ?? [];
 
   return (
     <div className="relative">
-      {/* Degradê do topo, muda de cor ao passar o mouse nos atalhos */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] transition-colors duration-700"
-        style={{
-          background: `linear-gradient(180deg, ${hoverTint ? tint : DEFAULT_TINT} 0%, transparent 100%)`,
-          opacity: 0.55,
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-80"
+        style={{ background: `linear-gradient(180deg, ${DEFAULT_TINT} 0%, transparent 100%)`, opacity: 0.45 }}
       />
-      <div className="relative px-4 pb-4 pt-4 sm:px-8 sm:pt-6">
-        <h1 className="mb-5 flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-          <Headphones size={26} className="text-[var(--brand)]" /> {hello}!
-        </h1>
+      <div className="relative px-4 pb-6 pt-5 sm:px-8 sm:pt-8">
+        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{hello}!</h1>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">Pegue seu café e fique um pouco com Deus.</p>
 
-        <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
+        <div className="mt-5">
+          <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
+        </div>
 
-        <section className="mt-6">
+        <Section title="Versículo do dia" icon={BookOpen}>
           <DailyVerseCard />
-        </section>
+        </Section>
 
-        {quick.length > 0 && (
-          <div className="mt-6 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            {quick.map((q) => {
-              const cover = fileUrl("covers", q.item.cover_path);
-              const isSong = q.kind === "song";
-              const playing = isSong && current?.id === q.item.id && isPlaying;
-              const title = q.item.title;
-              const onPlay = () =>
-                isSong
-                  ? playSongFrom(featured.data ?? [], q.item as Song)
-                  : void playPlaylist(q.item as Playlist);
-              const inner = (
-                <>
-                  <Cover src={cover} alt="" className="h-14 w-14 rounded-l-md sm:h-16 sm:w-16" />
-                  <span className="flex-1 py-2 pr-2 leading-snug break-words [overflow-wrap:anywhere]">
-                    <span className="block text-sm font-bold text-[var(--text)]">{title}</span>
-                    <span className="block text-xs text-[var(--text-muted)]">
-                      {isSong ? artistOf(q.item as Song) : "Playlist"}
-                    </span>
-                  </span>
-                  <PlayCircle
-                    size="sm"
-                    playing={playing}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onPlay();
-                    }}
-                    className={`mr-3 hidden sm:flex ${playing ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
-                  />
-                </>
-              );
-              const cls =
-                "group flex items-center gap-3 overflow-hidden rounded-md bg-white/[0.07] transition hover:bg-white/[0.16]";
-              const hover = {
-                onMouseEnter: () => setHoverTint(cover),
-              };
-              return isSong ? (
-                <Link key={q.item.id} to="/m/$slug" params={{ slug: q.item.slug }} className={cls} {...hover}>
-                  {inner}
-                </Link>
-              ) : (
-                <Link key={q.item.id} to="/p/$slug" params={{ slug: q.item.slug }} className={cls} {...hover}>
-                  {inner}
-                </Link>
-              );
-            })}
-          </div>
-        )}
-
-        {(featured.data?.length ?? 0) > 0 && (
+        {highlight.length > 0 && (
           <Shelf title="Em destaque" icon={Flame}>
-            {(featured.data ?? []).map((song) => (
+            {highlight.map((song) => (
               <MediaCard
                 key={song.id}
                 title={song.title}
@@ -165,7 +106,7 @@ function Home() {
                 cover={fileUrl("covers", song.cover_path)}
                 target={{ kind: "song", slug: song.slug }}
                 playing={current?.id === song.id && isPlaying}
-                {...(toTrack(song) ? { onPlay: () => playSongFrom(featured.data ?? [], song) } : {})}
+                onPlay={toTrack(song) ? () => playSongFrom(highlight, song) : undefined}
               />
             ))}
           </Shelf>
@@ -176,8 +117,8 @@ function Home() {
             title="Playlists"
             icon={ListMusic}
             action={
-              <Link to="/playlists" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
-                Mostrar tudo
+              <Link to="/playlists" className="section-link">
+                Ver tudo
               </Link>
             }
           >
@@ -194,81 +135,98 @@ function Home() {
           </Shelf>
         )}
 
-        <section className="mt-10">
-          <div className="mb-3 flex items-end justify-between px-1">
-            <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
-              <Disc3 size={22} className="text-[var(--brand)]" /> Lançamentos
-            </h2>
-            <Link to="/musicas" className="text-sm font-bold text-[var(--text-muted)] hover:underline">
-              Todas as músicas
+        <Section
+          title="Lançamentos"
+          icon={Disc3}
+          action={
+            <Link to="/musicas" className="section-link">
+              Ver tudo
             </Link>
-          </div>
+          }
+        >
           {recent.isLoading ? (
-            <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
+            <p className="py-6 text-sm text-[var(--text-muted)]">Carregando…</p>
           ) : (
-            <SongList songs={recent.data ?? []} showHeader={false} />
+            <div className="-mx-2">
+              <SongList songs={recent.data ?? []} showHeader={false} />
+            </div>
           )}
-        </section>
+        </Section>
 
         {(categories.data?.length ?? 0) > 0 && (
-          <section className="mt-10">
-            <h2 className="mb-3 flex items-center gap-2 px-1 text-xl font-bold tracking-tight sm:text-2xl">
-              <Tags size={22} className="text-[var(--brand)]" /> Navegar por categoria
-            </h2>
+          <Section title="Navegar por categoria" icon={Tags}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {categories.data!.map((c) => (
                 <Link
                   key={c.id}
                   to="/c/$slug"
                   params={{ slug: c.slug }}
-                  className="group relative aspect-[16/9] overflow-hidden rounded-xl p-4 transition hover:brightness-110"
+                  className="group relative h-24 overflow-hidden rounded-xl p-3.5 transition hover:brightness-110 sm:h-28"
                   style={{ backgroundColor: c.color || "#8A5A2B" }}
                 >
-                  <span className="relative z-10 text-lg font-extrabold leading-tight text-white sm:text-xl">
+                  <span className="relative z-10 block max-w-[75%] text-base font-extrabold leading-tight text-white">
                     {c.name}
                   </span>
                   {c.cover_path ? (
                     <img
                       src={fileUrl("covers", c.cover_path) ?? ""}
                       alt=""
-                      className="absolute -bottom-2 -right-4 h-[70%] rotate-[25deg] rounded shadow-xl transition group-hover:rotate-[20deg]"
+                      className="absolute -bottom-2 -right-3 h-16 w-16 rotate-[25deg] rounded object-cover shadow-xl"
                     />
                   ) : (
                     <Disc3
-                      className="absolute -bottom-4 -right-4 h-[75%] w-auto rotate-[25deg] text-black/25 transition group-hover:rotate-[40deg]"
+                      className="absolute -bottom-3 -right-3 h-16 w-16 rotate-[25deg] text-black/25 transition group-hover:rotate-[45deg]"
                       strokeWidth={1.5}
                     />
                   )}
                 </Link>
               ))}
             </div>
-          </section>
+          </Section>
         )}
 
         {/* Sobre o projeto */}
-        <section className="mt-14">
-          <div className="overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--surface-2)] to-[var(--surface)] p-6 sm:p-10">
-            <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--brand)]">
-              Sobre o projeto
-            </p>
-            <h2 className="mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-              Um livro para ler, ouvir e se apaixonar por Jesus
-            </h2>
-            <p className="mt-4 max-w-2xl text-[var(--text-muted)] sm:text-lg">
-              {settings.about_short}
-            </p>
-            <div className="mt-8">
-              <PillarGrid />
-            </div>
-            <Link
-              to="/sobre"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-[var(--text)] px-6 py-3 font-bold text-[var(--bg)] transition hover:scale-[1.03]"
-            >
-              Conheça a história <ArrowRight size={18} />
-            </Link>
+        <section className="mt-12 rounded-2xl bg-[var(--surface-2)] p-5 sm:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--brand)]">Sobre o projeto</p>
+          <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-tight sm:text-3xl">
+            Um livro para ler, ouvir e se apaixonar por Jesus
+          </h2>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
+            {settings.about_short}
+          </p>
+          <div className="mt-6">
+            <PillarGrid />
           </div>
+          <Link to="/sobre" className="btn btn-outline mt-6">
+            Conheça a história <ArrowRight size={16} />
+          </Link>
         </section>
       </div>
     </div>
+  );
+}
+
+function Section({
+  title,
+  icon: Icon,
+  action,
+  children,
+}: {
+  title: string;
+  icon?: LucideIcon;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-10">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="section-title">
+          {Icon && <Icon size={20} className="text-[var(--brand)]" />}
+          {title}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }

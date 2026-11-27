@@ -11,8 +11,8 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
   const settings = useSiteSettings();
   const isDefaultTitle = settings.hero_title === "Café, Música e Cristo";
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-5 pb-0 pt-8 sm:px-10 sm:pt-12">
-      <Vinyl spinning className="pointer-events-none absolute -right-14 -top-10 w-40 opacity-70 md:hidden" />
+    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-5 pb-0 pt-6 sm:px-10 sm:pt-12">
+      <Vinyl spinning className="pointer-events-none absolute -right-16 -top-12 w-36 opacity-40 md:hidden" />
       <MusicNote className="pointer-events-none absolute right-[42%] top-6 h-10 text-white/15" />
       <MusicNote className="pointer-events-none absolute left-[55%] top-[45%] hidden h-14 text-white/10 md:block" />
       <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
@@ -25,7 +25,7 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
             ].map((c) => (
               <span
                 key={c.label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[var(--brand)]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]"
               >
                 <c.icon size={14} /> {c.label}
               </span>
@@ -40,21 +40,14 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
               settings.hero_title
             )}
           </h1>
-          <p className="mt-3 text-lg text-[var(--text)]/90 sm:text-xl">{settings.hero_tagline}</p>
-          <p className="mt-2 max-w-md text-[var(--text-muted)]">{settings.hero_subtitle}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={onListen}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-7 py-3.5 font-bold text-[var(--brand-ink)] shadow-lg transition hover:scale-[1.03] hover:bg-[var(--brand-strong)] active:scale-95"
-            >
-              <Play size={18} fill="currentColor" /> Ouvir agora
+          <p className="mt-3 text-base font-semibold text-[var(--text)]/90 sm:text-xl">{settings.hero_tagline}</p>
+          <p className="mt-1.5 max-w-md text-sm text-[var(--text-muted)] sm:text-base">{settings.hero_subtitle}</p>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <button type="button" onClick={onListen} className="btn btn-primary">
+              <Play size={16} fill="currentColor" /> Ouvir agora
             </button>
-            <Link
-              to="/sobre"
-              className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 font-bold text-[var(--text)] transition hover:border-white hover:bg-white/5"
-            >
-              <Disc3 size={18} /> Conheça o projeto
+            <Link to="/sobre" className="btn btn-outline">
+              <Disc3 size={16} /> O projeto
             </Link>
           </div>
         </div>
@@ -70,7 +63,7 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
       </div>
 
       {/* Onda sonora na base do banner */}
-      <SoundBars bars={64} className="relative mt-8 h-14 text-[var(--brand)]/35 sm:h-20" />
+      <SoundBars bars={64} className="relative mt-6 h-10 text-[var(--brand)]/35 sm:h-16" />
     </div>
   );
 }
