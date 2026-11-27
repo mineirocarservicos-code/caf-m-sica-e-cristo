@@ -1,4 +1,4 @@
-import { BookOpen, Coffee, Headphones, Music2, type LucideIcon } from "lucide-react";
+import { BookOpen, Coffee, Cross, Headphones, Music2, type LucideIcon } from "lucide-react";
 
 export const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -36,6 +36,39 @@ export function PillarGrid() {
           </span>
           <h3 className="mt-4 text-lg font-bold text-[var(--text)]">{p.title}</h3>
           <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-muted)]">{p.text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Os três pilares do nome: Café, Música e Cristo. */
+export const TRIAD: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: Coffee,
+    title: "Café",
+    text: "Uma pausa no dia: um momento de tranquilidade e intimidade com Deus, sem correria.",
+  },
+  {
+    icon: Music2,
+    title: "Música",
+    text: "Adoração e louvor em canções autorais que falam do amor de Jesus, que sara, cura e restaura.",
+  },
+  {
+    icon: Cross,
+    title: "Cristo",
+    text: "O centro de tudo. Cada música, cada história e cada página existem para levar até Ele.",
+  },
+];
+
+export function TriadGrid() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {TRIAD.map((p) => (
+        <div key={p.title} className="rounded-xl bg-[var(--surface-3)]/60 p-5">
+          <p.icon size={22} className="text-[var(--brand)]" />
+          <h3 className="mt-3 text-base font-bold text-[var(--text)]">{p.title}</h3>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">{p.text}</p>
         </div>
       ))}
     </div>

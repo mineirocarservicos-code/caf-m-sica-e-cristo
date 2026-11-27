@@ -6,6 +6,7 @@ import { getCategory, songsInCategory } from "@/lib/content";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
+import { PageSkeleton, SongListSkeleton } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/c/$slug")({
   head: () => ({ meta: [{ title: "Categoria — Café, Música e Cristo" }] }),
@@ -26,7 +27,7 @@ function CategoryPage() {
     if (cat.data) document.title = `${cat.data.name} — Café, Música e Cristo`;
   }, [cat.data]);
 
-  if (cat.isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (cat.isLoading) return <PageSkeleton />;
   if (!cat.data) {
     return (
       <div className="py-24 text-center">
@@ -44,7 +45,7 @@ function CategoryPage() {
     <div>
       <div className="px-4 pb-6 pt-14 sm:px-8 sm:pt-20" style={{ background: `linear-gradient(180deg, ${color} 0%, transparent 100%)` }}>
         <p className="text-sm font-bold">Categoria</p>
-        <h1 className="mt-1 text-5xl font-extrabold tracking-tight sm:text-7xl">{cat.data.name}</h1>
+        <h1 className="page-title mt-1">{cat.data.name}</h1>
         {cat.data.description && <p className="mt-3 text-[var(--text)]/85">{cat.data.description}</p>}
         <div className="mt-6">
           <PlayCircle
@@ -56,7 +57,7 @@ function CategoryPage() {
       </div>
       <div className="px-2 sm:px-6">
         {songs.isLoading ? (
-          <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
+          <SongListSkeleton />
         ) : (
           <SongList songs={songs.data ?? []} />
         )}

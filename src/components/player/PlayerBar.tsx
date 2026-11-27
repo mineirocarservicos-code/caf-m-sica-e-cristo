@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ChevronDown,
+  Loader2,
   Maximize2,
   Pause,
   Play,
@@ -99,6 +100,7 @@ function IconButton({
 
 function Controls({ large = false }: { large?: boolean }) {
   const {
+    buffering,
     isPlaying,
     toggle,
     next,
@@ -124,7 +126,9 @@ function Controls({ large = false }: { large?: boolean }) {
         aria-label={isPlaying ? "Pausar" : "Tocar"}
         className={`flex items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)] transition hover:scale-105 active:scale-95 ${large ? "h-[72px] w-[72px]" : "h-9 w-9"}`}
       >
-        {isPlaying ? (
+        {buffering && isPlaying ? (
+          <Loader2 size={large ? 30 : 18} className="animate-spin" />
+        ) : isPlaying ? (
           <Pause size={large ? 32 : 18} fill="currentColor" />
         ) : (
           <Play size={large ? 32 : 18} fill="currentColor" className="translate-x-[1px]" />
@@ -173,7 +177,7 @@ function VolumeControl() {
 }
 
 export function PlayerBar() {
-  const { current, isPlaying, toggle, setExpanded, currentTime, duration } = usePlayer();
+  const { current, isPlaying, toggle, setExpanded, currentTime, duration, buffering, error } = usePlayer();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const tint = useDominantColor(current?.coverUrl);
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -186,6 +190,14 @@ export function PlayerBar() {
 
   return (
     <>
+      {error && (
+        <div
+          role="alert"
+          className={`fixed inset-x-2 z-40 rounded-lg bg-[#5a1d1d] px-4 py-2.5 text-sm text-white shadow-lg md:inset-x-auto md:bottom-[96px] md:left-1/2 md:w-[480px] md:-translate-x-1/2 ${inAdmin ? "bottom-[76px]" : "bottom-[calc(132px+env(safe-area-inset-bottom))]"}`}
+        >
+          {error}
+        </div>
+      )}
       {/* Celular: mini player flutuante acima do menu */}
       <div
         className={`fixed inset-x-2 z-40 md:hidden ${inAdmin ? "bottom-2" : "bottom-[calc(64px+env(safe-area-inset-bottom))]"}`}
@@ -218,7 +230,13 @@ export function PlayerBar() {
               aria-label={isPlaying ? "Pausar" : "Tocar"}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              {isPlaying ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+              {buffering && isPlaying ? (
+                <Loader2 size={22} className="animate-spin" />
+              ) : isPlaying ? (
+                <Pause size={24} fill="currentColor" />
+              ) : (
+                <Play size={24} fill="currentColor" />
+              )}
             </button>
           </div>
           <div className="h-[2px] bg-white/20">

@@ -7,15 +7,19 @@ import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { MediaCard, PlayCircle } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
+import { EmptyState, ErrorState, SongListSkeleton } from "@/components/site/States";
+import { pageMeta, safe } from "@/lib/ssr";
 import { Chip } from "@/components/site/ContentBits";
 import { listCategories, songCategoryMap } from "@/lib/content";
 
 export const Route = createFileRoute("/_site/musicas")({
+  loader: async () => ({ songs: await safe(listSongs()) }),
   head: () => ({
-    meta: [
-      { title: "Músicas — Café, Música e Cristo" },
-      { name: "description", content: "Todas as músicas autorais do Café, Música e Cristo." },
-    ],
+    meta: pageMeta({
+      title: "Músicas",
+      description: "Ouça todas as músicas autorais do Café, Música e Cristo: adoração que fala do amor de Jesus.",
+      path: "/musicas",
+    }),
   }),
   component: Musicas,
 });
@@ -25,7 +29,12 @@ function normalize(t: string) {
 }
 
 function Musicas() {
-  const { data, isLoading, error } = useQuery({ queryKey: ["songs"], queryFn: listSongs });
+  const initial = Route.useLoaderData();
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["songs"],
+    queryFn: listSongs,
+    initialData: initial.songs ?? undefined,
+  });
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
@@ -131,19 +140,23 @@ function Musicas() {
               <Shuffle size={28} />
             </button>
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight">Todas as músicas</h1>
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Todas as músicas</h1>
               <p className="text-sm text-[var(--text-muted)]">
                 {data ? `${data.length} ${data.length === 1 ? "música" : "músicas"}` : ""}
               </p>
             </div>
           </div>
           <div className="mt-6">
-            {isLoading ? (
-              <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
-            ) : error ? (
-              <p className="py-6 text-red-400">Não foi possível carregar as músicas.</p>
+            {isError && !data ? (
+              <ErrorState title="Não foi possível carregar as músicas" onRetry={() => void refetch()} />
+            ) : !data ? (
+              <SongListSkeleton rows={8} />
+            ) : songs.length === 0 ? (
+              <EmptyState title="Nenhuma música nesta categoria" text="Escolha outra categoria ou toque em Tudo." />
             ) : (
-              <SongList songs={songs} />
+              <div className="-mx-2">
+                <SongList songs={songs} />
+              </div>
             )}
           </div>
         </>

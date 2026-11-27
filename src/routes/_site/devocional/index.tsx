@@ -5,6 +5,7 @@ import { formatDate, listRows } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { ComingSoon, SectionHero } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/devocional/")({
   head: () => ({ meta: [{ title: "Devocional — Café, Música e Cristo" }] }),
@@ -16,7 +17,7 @@ function Devocionais() {
     queryKey: ["public-rows", "devotionals"],
     queryFn: () => listRows("devotionals", { orderBy: "publish_date", ascending: false, publishedOnly: true }),
   });
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isLoading) return <PageLoading />;
   const items = data ?? [];
   if (items.length === 0) {
     return (

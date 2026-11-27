@@ -6,6 +6,7 @@ import { formatPrice, listCategories, listRows } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { Chip, ComingSoon, SectionHero } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/loja/")({
   head: () => ({ meta: [{ title: "Loja — Café, Música e Cristo" }] }),
@@ -20,7 +21,7 @@ function Loja() {
   const cats = useQuery({ queryKey: ["categories", "product"], queryFn: () => listCategories("product") });
   const [cat, setCat] = useState<string | null>(null);
 
-  if (products.isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (products.isLoading) return <PageLoading />;
   const all = products.data ?? [];
   if (all.length === 0) {
     return (

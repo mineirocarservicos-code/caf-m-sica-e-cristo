@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { formatDate, getRowBySlug } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Prose } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/blog/$slug")({
   head: () => ({ meta: [{ title: "Blog — Café, Música e Cristo" }] }),
@@ -22,7 +23,7 @@ function Post() {
     if (p) document.title = `${String(p["title"])} — Café, Música e Cristo`;
   }, [p]);
 
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isLoading) return <PageLoading />;
   if (!p) {
     return (
       <div className="py-24 text-center">

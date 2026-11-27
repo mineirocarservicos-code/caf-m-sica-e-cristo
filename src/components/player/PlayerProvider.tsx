@@ -23,6 +23,10 @@ type PlayerState = {
   repeat: RepeatMode;
   shuffle: boolean;
   expanded: boolean;
+  /** Áudio carregando/bufferizando. */
+  buffering: boolean;
+  /** Mensagem quando a música não consegue tocar. */
+  error: string | null;
 };
 
 type PlayerActions = {
@@ -74,6 +78,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [shuffle, setShuffle] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const countedRef = useRef<string | null>(null);
   const listenedRef = useRef(0);
   const lastTimeRef = useRef(0);
@@ -108,7 +114,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     const onDuration = () => setDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
-    const onPlay = () => setIsPlaying(true);
+    const onPlay = () => {
+      setIsPlaying(true);
+      setError(null);
+    };
+    const onWaiting = () => setBuffering(true);
+    const onReady = () => setBuffering(false);
+    const onError = () => {
+      setBuffering(false);
+      setIsPlaying(false);
+      setError(
+        typeof navigator !== "undefined" && !navigator.onLine
+          ? "Sem internet: a música volta a tocar quando a conexão voltar."
+          : "Não foi possível tocar esta música agora. Tente de novo em instantes.",
+      );
+    };
     const onPause = () => setIsPlaying(false);
     const onEnded = () => {
       const { queue: q, index: i, repeat: r } = stateRef.current;
@@ -136,6 +156,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     audio.addEventListener("play", onPlay);
     audio.addEventListener("pause", onPause);
     audio.addEventListener("ended", onEnded);
+    audio.addEventListener("waiting", onWaiting);
+    audio.addEventListener("loadstart", onWaiting);
+    audio.addEventListener("canplay", onReady);
+    audio.addEventListener("playing", onReady);
+    audio.addEventListener("error", onError);
     return () => {
       audio.pause();
       audio.removeEventListener("timeupdate", onTime);
@@ -144,6 +169,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener("play", onPlay);
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("waiting", onWaiting);
+      audio.removeEventListener("loadstart", onWaiting);
+      audio.removeEventListener("canplay", onReady);
+      audio.removeEventListener("playing", onReady);
+      audio.removeEventListener("error", onError);
       audioRef.current = null;
     };
   }, []);
@@ -158,7 +188,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       audio.load();
       return;
     }
-    if (audio.src !== current.audioUrl) {
+    if (!audio.src.endsWith(current.audioUrl)) {
+      setError(null);
       audio.src = current.audioUrl;
       setCurrentTime(0);
       setDuration(current.duration ?? 0);
@@ -186,7 +217,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const play = useCallback(() => {
     autoplayRef.current = true;
-    audioRef.current?.play().catch(() => setIsPlaying(false));
+    const audio = audioRef.current;
+    if (audio?.error) {
+      // tenta carregar de novo depois de uma falha
+      const src = audio.src;
+      audio.src = src;
+      setError(null);
+    }
+    audio?.play().catch(() => setIsPlaying(false));
   }, []);
 
   const pause = useCallback(() => {
@@ -336,6 +374,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       repeat,
       shuffle,
       expanded,
+      buffering,
+      error,
       playQueue,
       load,
       toggle,
@@ -361,6 +401,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       repeat,
       shuffle,
       expanded,
+      buffering,
+      error,
       playQueue,
       load,
       toggle,

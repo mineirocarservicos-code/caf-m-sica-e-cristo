@@ -1,69 +1,49 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ChevronLeft, ChevronRight, Disc3, Headphones, Heart, Play } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/api";
 import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
-import { MusicNote, SoundBars, Vinyl } from "./Decor";
+import { Vinyl } from "./Decor";
 
-/** Banner padrão, usado enquanto nenhum banner for cadastrado no painel. */
+/** Banner padrão (marca), usado enquanto nenhum banner for cadastrado no painel. */
 function DefaultHero({ onListen }: { onListen: () => void }) {
   const settings = useSiteSettings();
   const isDefaultTitle = settings.hero_title === "Café, Música e Cristo";
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.5_0.09_60)_0%,oklch(0.3_0.05_50)_45%,oklch(0.17_0.01_50)_100%)] px-5 pb-0 pt-6 sm:px-10 sm:pt-12">
-      <Vinyl spinning className="pointer-events-none absolute -right-16 -top-12 w-36 opacity-40 md:hidden" />
-      <MusicNote className="pointer-events-none absolute right-[42%] top-6 h-10 text-white/15" />
-      <MusicNote className="pointer-events-none absolute left-[55%] top-[45%] hidden h-14 text-white/10 md:block" />
-      <div className="relative grid items-center gap-6 md:grid-cols-[1fr_auto]">
+    <div className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_120%_at_0%_0%,oklch(0.46_0.08_60)_0%,oklch(0.28_0.045_50)_48%,oklch(0.17_0.01_50)_100%)] px-6 py-8 sm:px-10 sm:py-12">
+      <div className="relative grid items-center gap-8 md:grid-cols-[1fr_auto]">
         <div className="min-w-0 max-w-xl">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { icon: Headphones, label: "Ouça" },
-              { icon: BookOpen, label: "Leia" },
-              { icon: Heart, label: "Adore" },
-            ].map((c) => (
-              <span
-                key={c.label}
-                className="inline-flex items-center gap-1.5 rounded-full bg-black/25 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[var(--brand)]"
-              >
-                <c.icon size={14} /> {c.label}
-              </span>
-            ))}
-          </div>
-          <h1 className="mt-4 whitespace-nowrap text-[clamp(1.7rem,7.5vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight text-[var(--text)]">
+          <p className="kicker">Ouça. Leia. Adore.</p>
+          <h1 className="mt-3 text-[clamp(1.85rem,7.2vw,3.25rem)] font-extrabold leading-[1.08] tracking-tight text-[var(--text)]">
             {isDefaultTitle ? (
-              <>
+              <span className="whitespace-nowrap">
                 Café, Música <span className="text-[var(--brand)]">e</span> Cristo
-              </>
+              </span>
             ) : (
               settings.hero_title
             )}
           </h1>
-          <p className="mt-3 text-base font-semibold text-[var(--text)]/90 sm:text-xl">{settings.hero_tagline}</p>
-          <p className="mt-1.5 max-w-md text-sm text-[var(--text-muted)] sm:text-base">{settings.hero_subtitle}</p>
-          <div className="mt-5 flex flex-wrap gap-2.5">
+          <p className="mt-3 text-lg font-semibold text-[var(--text)]/90 sm:text-xl">{settings.hero_tagline}</p>
+          <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
+            {settings.hero_subtitle}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2.5">
             <button type="button" onClick={onListen} className="btn btn-primary">
-              <Play size={16} fill="currentColor" /> Ouvir agora
+              <Play size={16} fill="currentColor" /> Ouvir as músicas
             </button>
-            <Link to="/sobre" className="btn btn-outline">
-              <Disc3 size={16} /> O projeto
+            <Link to="/livro" className="btn btn-outline">
+              <BookOpen size={16} /> Conhecer o livro
             </Link>
           </div>
         </div>
 
-        {/* Toca-discos: vinil girando + fone */}
-        <div className="relative mx-auto hidden h-64 w-64 md:block lg:h-72 lg:w-72">
-          <div className="absolute inset-0 rounded-full bg-[var(--brand)]/25 blur-3xl" />
+        {/* disco de vinil (só em telas maiores) */}
+        <div className="relative mx-auto hidden h-60 w-60 md:block lg:h-64 lg:w-64">
+          <div className="absolute inset-0 rounded-full bg-[var(--brand)]/20 blur-3xl" />
           <Vinyl spinning className="absolute inset-0" />
-          <span className="absolute -bottom-2 -left-4 flex h-20 w-20 items-center justify-center rounded-full bg-[var(--text)] text-[var(--coffee)] shadow-2xl">
-            <Headphones size={40} strokeWidth={2.2} />
-          </span>
         </div>
       </div>
-
-      {/* Onda sonora na base do banner */}
-      <SoundBars bars={64} className="relative mt-6 h-10 text-[var(--brand)]/35 sm:h-16" />
     </div>
   );
 }

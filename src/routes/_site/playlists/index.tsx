@@ -4,28 +4,46 @@ import { getPlaylistSongs, listPlaylists, toTracks } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { MediaCard } from "@/components/site/MediaCard";
+import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/site/States";
+import { pageMeta, safe } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/playlists/")({
+  loader: async () => ({ playlists: await safe(listPlaylists()) }),
   head: () => ({
-    meta: [
-      { title: "Playlists — Café, Música e Cristo" },
-      { name: "description", content: "Playlists de músicas autorais do Café, Música e Cristo." },
-    ],
+    meta: pageMeta({
+      title: "Playlists",
+      description: "Playlists de músicas autorais do Café, Música e Cristo para cada momento com Deus.",
+      path: "/playlists",
+    }),
   }),
   component: Playlists,
 });
 
 function Playlists() {
-  const { data, isLoading } = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
+  const initial = Route.useLoaderData();
+  const { data, isError, refetch } = useQuery({
+    queryKey: ["playlists"],
+    queryFn: listPlaylists,
+    initialData: initial.playlists ?? undefined,
+  });
   const { playQueue } = usePlayer();
   return (
-    <div className="px-4 py-6 sm:px-8">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Sua biblioteca</h1>
-      <p className="mt-1 text-[var(--text-muted)]">Playlists para cada momento com Deus.</p>
-      {isLoading ? (
-        <p className="py-6 text-[var(--text-muted)]">Carregando…</p>
-      ) : (data?.length ?? 0) === 0 ? (
-        <p className="py-16 text-center text-[var(--text-muted)]">Nenhuma playlist ainda.</p>
+    <div className="px-4 py-8 sm:px-8">
+      <p className="kicker">Música</p>
+      <h1 className="page-title mt-1">Playlists</h1>
+      <p className="mt-2 text-[var(--text-muted)]">Músicas reunidas para cada momento com Deus.</p>
+      {isError && !data ? (
+        <div className="mt-8">
+          <ErrorState onRetry={() => void refetch()} />
+        </div>
+      ) : !data ? (
+        <div className="mt-8">
+          <CardGridSkeleton />
+        </div>
+      ) : data.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState title="Nenhuma playlist ainda" text="As playlists aparecem aqui assim que forem publicadas." />
+        </div>
       ) : (
         <div className="-mx-3 mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {data!.map((p) => (

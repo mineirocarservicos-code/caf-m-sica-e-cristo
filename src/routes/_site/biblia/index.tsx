@@ -4,6 +4,7 @@ import { BookOpen, Loader2 } from "lucide-react";
 import { BIBLE_CREDIT, loadBooks, normalize, searchText, type BookInfo } from "@/lib/bible";
 import { BibleSearch } from "@/components/site/BibleSearch";
 import { SectionHero } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/biblia/")({
   validateSearch: (s: Record<string, unknown>): { q?: string } =>
@@ -141,7 +142,7 @@ function Biblia() {
             <BookGrid title="Novo Testamento" books={books.data.filter((b) => b.testamento === "NT")} />
           </>
         ) : (
-          <p className="py-8 text-[var(--text-muted)]">Carregando…</p>
+          <PageLoading />
         )}
         <p className="mt-10 text-xs text-[var(--text-muted)]">Texto bíblico: {BIBLE_CREDIT}</p>
       </div>

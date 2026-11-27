@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { loadBooks } from "@/lib/bible";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/biblia/$livro/")({
   head: () => ({ meta: [{ title: "Bíblia Online — Café, Música e Cristo" }] }),
@@ -13,7 +14,7 @@ function Livro() {
   const books = useQuery({ queryKey: ["bible-books"], queryFn: loadBooks });
   const book = books.data?.find((b) => b.slug === livro);
 
-  if (books.isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (books.isLoading) return <PageLoading />;
   if (!book) {
     return (
       <div className="py-24 text-center">

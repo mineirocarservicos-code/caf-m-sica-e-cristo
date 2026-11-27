@@ -6,6 +6,7 @@ import { formatDate, listCategories, listRows } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { Chip, ComingSoon, SectionHero } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/blog/")({
   head: () => ({ meta: [{ title: "Blog — Café, Música e Cristo" }] }),
@@ -20,7 +21,7 @@ function Blog() {
   const cats = useQuery({ queryKey: ["categories", "post"], queryFn: () => listCategories("post") });
   const [cat, setCat] = useState<string | null>(null);
 
-  if (posts.isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (posts.isLoading) return <PageLoading />;
   const all = posts.data ?? [];
   if (all.length === 0) {
     return (

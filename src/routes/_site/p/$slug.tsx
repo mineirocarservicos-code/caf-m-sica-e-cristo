@@ -8,17 +8,32 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SongList } from "@/components/site/SongList";
+import { ErrorState, PageSkeleton } from "@/components/site/States";
+import { pageMeta, safe } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/p/$slug")({
-  head: () => ({ meta: [{ title: "Playlist — Café, Música e Cristo" }] }),
+  loader: async ({ params }) => ({ playlist: await safe(getPlaylistBySlug(params.slug)) }),
+  head: ({ loaderData, params }) => {
+    const p = loaderData?.playlist;
+    return {
+      meta: pageMeta({
+        title: p?.title ?? "Playlist",
+        description: p?.description ?? `Playlist do Café, Música e Cristo${p ? ` com ${p.songs.length} músicas` : ""}.`,
+        image: p ? fileUrl("covers", p.cover_path) : null,
+        path: `/p/${params.slug}`,
+      }),
+    };
+  },
   component: PlaylistPage,
 });
 
 function PlaylistPage() {
   const { slug } = Route.useParams();
-  const { data, isLoading } = useQuery({
+  const initial = Route.useLoaderData();
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["playlist", slug],
     queryFn: () => getPlaylistBySlug(slug),
+    initialData: initial.playlist ?? undefined,
   });
   const { playQueue, shuffle, toggleShuffle, current, isPlaying, toggle } = usePlayer();
   const [copied, setCopied] = useState(false);
@@ -27,7 +42,14 @@ function PlaylistPage() {
     if (data) document.title = `${data.title} — Café, Música e Cristo`;
   }, [data]);
 
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isError && !data) {
+    return (
+      <div className="px-4 py-16 sm:px-8">
+        <ErrorState title="Não foi possível abrir esta playlist" onRetry={() => void refetch()} />
+      </div>
+    );
+  }
+  if (isLoading) return <PageSkeleton />;
   if (!data) {
     return (
       <div className="px-4 py-24 text-center">

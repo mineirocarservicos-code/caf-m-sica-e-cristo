@@ -8,6 +8,7 @@ import { fileUrl } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Prose } from "@/components/site/ContentBits";
 import { PlayCircle } from "@/components/site/MediaCard";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/devocional/$slug")({
   head: () => ({ meta: [{ title: "Devocional — Café, Música e Cristo" }] }),
@@ -32,7 +33,7 @@ function Devocional() {
     if (d) document.title = `${String(d["title"])} — Devocional`;
   }, [d]);
 
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isLoading) return <PageLoading />;
   if (!d) {
     return (
       <div className="py-24 text-center">

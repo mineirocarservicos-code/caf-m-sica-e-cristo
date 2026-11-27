@@ -6,6 +6,7 @@ import { formatPrice, getRowBySlug } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { Prose } from "@/components/site/ContentBits";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/loja/$slug")({
   head: () => ({ meta: [{ title: "Loja — Café, Música e Cristo" }] }),
@@ -24,7 +25,7 @@ function Produto() {
     if (p) document.title = `${String(p["name"])} — Café, Música e Cristo`;
   }, [p]);
 
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isLoading) return <PageLoading />;
   if (!p) {
     return (
       <div className="py-24 text-center">

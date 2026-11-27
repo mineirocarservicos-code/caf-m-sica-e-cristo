@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Minus, Plus, Share2 } from 
 import { useEffect, useState } from "react";
 import { BIBLE_CREDIT, getVerses, loadBooks } from "@/lib/bible";
 import { BibleSearch } from "@/components/site/BibleSearch";
+import { PageLoading, SongListSkeleton } from "@/components/site/States";
 
 type Search = { v?: number; ate?: number };
 
@@ -68,7 +69,7 @@ function Capitulo() {
     }
   };
 
-  if (books.isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (books.isLoading) return <PageLoading />;
   if (!book || chapter < 1 || chapter > book.caps.length) {
     return (
       <div className="py-24 text-center">
@@ -147,7 +148,7 @@ function Capitulo() {
       <p className="mt-1 text-sm text-[var(--text-muted)]">Toque nos versículos para selecionar, copiar ou compartilhar.</p>
 
       <div className="mt-6 space-y-2" style={{ fontSize: `${size}px` }}>
-        {verses.isLoading && <p className="text-[var(--text-muted)]">Carregando…</p>}
+        {verses.isLoading && <SongListSkeleton rows={6} />}
         {verses.data?.map((x) => (
           <p
             id={`v${x.number}`}

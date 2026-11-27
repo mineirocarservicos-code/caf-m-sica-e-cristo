@@ -8,6 +8,7 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "@/components/site/Cover";
 import { ComingSoon, SectionHero } from "@/components/site/ContentBits";
 import { PlayCircle } from "@/components/site/MediaCard";
+import { PageLoading } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/podcast")({
   head: () => ({ meta: [{ title: "Podcast — Café, Música e Cristo" }] }),
@@ -39,7 +40,7 @@ function Podcast() {
   });
   const { playQueue, current, isPlaying, toggle } = usePlayer();
 
-  if (isLoading) return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isLoading) return <PageLoading />;
   const episodes = data ?? [];
   if (episodes.length === 0) {
     return (

@@ -1,41 +1,50 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, Disc3, Flame, ListMusic, Tags, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Headphones,
+  Mic,
+  Newspaper,
+  Share2,
+  ShoppingBag,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import {
-  getPlaylistSongs,
+  artistOf,
   listBanners,
   listFeatured,
-  listPlaylists,
   listRecent,
   listSongs,
-  artistOf,
   toTrack,
   toTracks,
-  type Playlist,
   type Song,
 } from "@/lib/api";
+import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { DEFAULT_TINT } from "@/lib/color";
+import { pageMeta, safe } from "@/lib/ssr";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { HeroBanner } from "@/components/site/HeroBanner";
 import { MediaCard, Shelf } from "@/components/site/MediaCard";
 import { SongList } from "@/components/site/SongList";
-import { PillarGrid } from "@/components/site/AboutBlocks";
+import { TriadGrid } from "@/components/site/AboutBlocks";
 import { DailyVerseCard } from "@/components/site/DailyVerseCard";
-import { listCategories, useSiteSettings } from "@/lib/content";
+import { CardRowSkeleton, ErrorState, SongListSkeleton } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/")({
-  head: () => ({
-    meta: [
-      { title: "Café, Música e Cristo — Para ler, ouvir e se apaixonar por Jesus" },
-      {
-        name: "description",
-        content:
-          "Músicas autorais que falam do amor de Jesus. Um convite para uma pausa, um café a sós com Deus.",
-      },
-    ],
-  }),
+  // dados já vêm prontos do servidor (primeira tela rápida e boa para o Google)
+  loader: async () => {
+    const [banners, featured, recent, songs] = await Promise.all([
+      safe(listBanners()),
+      safe(listFeatured()),
+      safe(listRecent(6)),
+      safe(listSongs()),
+    ]);
+    return { banners, featured, recent, songs };
+  },
+  head: () => ({ meta: pageMeta({ path: "/" }) }),
   component: Home,
 });
 
@@ -47,57 +56,59 @@ function greeting(hour: number) {
 }
 
 function Home() {
+  const initial = Route.useLoaderData();
   const { playQueue, current, isPlaying, toggle } = usePlayer();
-  const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners });
-  const featured = useQuery({ queryKey: ["featured"], queryFn: listFeatured });
-  const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6) });
-  const playlists = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
-  const all = useQuery({ queryKey: ["songs"], queryFn: listSongs });
-  const categories = useQuery({ queryKey: ["categories", "music"], queryFn: () => listCategories("music") });
+  const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners, initialData: initial.banners ?? undefined });
+  const featured = useQuery({ queryKey: ["featured"], queryFn: listFeatured, initialData: initial.featured ?? undefined });
+  const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6), initialData: initial.recent ?? undefined });
+  const all = useQuery({ queryKey: ["songs"], queryFn: listSongs, initialData: initial.songs ?? undefined });
   const settings = useSiteSettings();
-  const [hello, setHello] = useState("Olá");
+  const [hello, setHello] = useState<string | null>(null);
 
   useEffect(() => setHello(greeting(new Date().getHours())), []);
 
-  const listenNow = () => {
-    const source = featured.data?.length ? featured.data : (all.data ?? []);
-    playQueue(toTracks(source), 0);
-  };
+  // "Comece a ouvir": destaques do painel ou, se não houver, todas as músicas
+  const highlight: Song[] = (featured.data?.length ? featured.data : all.data) ?? [];
 
-  const playSongFrom = (list: Song[], song: Song) => {
+  const listenNow = () => playQueue(toTracks(highlight), 0);
+  const playFrom = (list: Song[], song: Song) => {
     if (current?.id === song.id) return toggle();
     const tracks = toTracks(list);
     playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === song.id)));
   };
 
-  const playPlaylist = async (p: Playlist) => {
-    const songs = await getPlaylistSongs(p.id);
-    playQueue(toTracks(songs), 0);
-  };
-
-  // Destaques: se nenhuma música foi marcada, mostra as mais recentes
-  const highlight = (featured.data?.length ? featured.data : all.data) ?? [];
-
   return (
     <div className="relative">
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-80"
-        style={{ background: `linear-gradient(180deg, ${DEFAULT_TINT} 0%, transparent 100%)`, opacity: 0.45 }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-72"
+        style={{ background: `linear-gradient(180deg, ${DEFAULT_TINT} 0%, transparent 100%)`, opacity: 0.35 }}
       />
-      <div className="relative px-4 pb-6 pt-5 sm:px-8 sm:pt-8">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{hello}!</h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">Pegue seu café e fique um pouco com Deus.</p>
+      <div className="relative px-4 pb-6 pt-4 sm:px-8 sm:pt-8">
+        <p className="mb-4 text-sm text-[var(--text-muted)]">
+          {hello ? <span className="font-semibold text-[var(--text)]">{hello}! </span> : null}
+          Pegue seu café e fique um pouco com Deus.
+        </p>
 
-        <div className="mt-5">
-          <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
-        </div>
+        {/* 1. Marca e mensagem principal */}
+        <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
 
-        <Section title="Versículo do dia" icon={BookOpen}>
-          <DailyVerseCard />
-        </Section>
-
-        {highlight.length > 0 && (
-          <Shelf title="Em destaque" icon={Flame}>
+        {/* 2. Comece a ouvir */}
+        {all.isError && featured.isError ? (
+          <section className="mt-10">
+            <ErrorState
+              title="Não foi possível carregar as músicas"
+              onRetry={() => {
+                void all.refetch();
+                void featured.refetch();
+              }}
+            />
+          </section>
+        ) : !all.data && !featured.data ? (
+          <section className="mt-10">
+            <CardRowSkeleton />
+          </section>
+        ) : highlight.length > 0 ? (
+          <Shelf title="Comece a ouvir" icon={Headphones}>
             {highlight.map((song) => (
               <MediaCard
                 key={song.id}
@@ -106,127 +117,146 @@ function Home() {
                 cover={fileUrl("covers", song.cover_path)}
                 target={{ kind: "song", slug: song.slug }}
                 playing={current?.id === song.id && isPlaying}
-                onPlay={toTrack(song) ? () => playSongFrom(highlight, song) : undefined}
+                onPlay={toTrack(song) ? () => playFrom(highlight, song) : undefined}
               />
             ))}
           </Shelf>
-        )}
+        ) : null}
 
-        {(playlists.data?.length ?? 0) > 0 && (
-          <Shelf
-            title="Playlists"
-            icon={ListMusic}
-            action={
-              <Link to="/playlists" className="section-link">
-                Ver tudo
-              </Link>
-            }
-          >
-            {playlists.data!.map((p) => (
-              <MediaCard
-                key={p.id}
-                title={p.title}
-                subtitle={p.description ?? "Playlist"}
-                cover={fileUrl("covers", p.cover_path)}
-                target={{ kind: "playlist", slug: p.slug }}
-                onPlay={() => void playPlaylist(p)}
-              />
-            ))}
-          </Shelf>
-        )}
+        {/* 3. Versículo do dia */}
+        <Section title="Palavra de hoje">
+          <DailyVerseCard />
+        </Section>
 
+        {/* 4. Lançamentos */}
         <Section
           title="Lançamentos"
-          icon={Disc3}
           action={
-            <Link to="/musicas" className="section-link">
-              Ver tudo
+            <Link to="/lancamentos" className="section-link">
+              Ver todos
             </Link>
           }
         >
-          {recent.isLoading ? (
-            <p className="py-6 text-sm text-[var(--text-muted)]">Carregando…</p>
+          {recent.isError ? (
+            <ErrorState onRetry={() => void recent.refetch()} />
+          ) : !recent.data ? (
+            <SongListSkeleton rows={4} />
           ) : (
             <div className="-mx-2">
-              <SongList songs={recent.data ?? []} showHeader={false} />
+              <SongList songs={recent.data.slice(0, 5)} showHeader={false} />
             </div>
           )}
         </Section>
 
-        {(categories.data?.length ?? 0) > 0 && (
-          <Section title="Navegar por categoria" icon={Tags}>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              {categories.data!.map((c) => (
-                <Link
-                  key={c.id}
-                  to="/c/$slug"
-                  params={{ slug: c.slug }}
-                  className="group relative h-24 overflow-hidden rounded-xl p-3.5 transition hover:brightness-110 sm:h-28"
-                  style={{ backgroundColor: c.color || "#8A5A2B" }}
-                >
-                  <span className="relative z-10 block max-w-[75%] text-base font-extrabold leading-tight text-white">
-                    {c.name}
-                  </span>
-                  {c.cover_path ? (
-                    <img
-                      src={fileUrl("covers", c.cover_path) ?? ""}
-                      alt=""
-                      className="absolute -bottom-2 -right-3 h-16 w-16 rotate-[25deg] rounded object-cover shadow-xl"
-                    />
-                  ) : (
-                    <Disc3
-                      className="absolute -bottom-3 -right-3 h-16 w-16 rotate-[25deg] text-black/25 transition group-hover:rotate-[45deg]"
-                      strokeWidth={1.5}
-                    />
-                  )}
-                </Link>
-              ))}
+        {/* 5. O livro */}
+        <section className="mt-12 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3a2414,#1a110b)] p-6 ring-1 ring-white/5 sm:p-8">
+          <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
+            <div>
+              <p className="kicker">O livro</p>
+              <h2 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+                Um livro para ler e também ouvir
+              </h2>
+              <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
+                Cada capítulo nasce de uma música autoral: a letra, a mensagem e a história por trás da canção. Aponte
+                a câmera para o QR Code do capítulo e a música toca na hora.
+              </p>
+              <Link to="/livro" className="btn btn-primary mt-6">
+                Conhecer o livro <ArrowRight size={16} />
+              </Link>
             </div>
-          </Section>
-        )}
+            <ol className="grid gap-2 text-sm md:w-64">
+              {["Leia o capítulo", "Aponte a câmera para o QR Code", "Ouça a música e adore"].map((t, i) => (
+                <li key={t} className="flex items-center gap-3 rounded-xl bg-black/20 px-4 py-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-xs font-extrabold text-[var(--brand-ink)]">
+                    {i + 1}
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
-        {/* Sobre o projeto */}
-        <section className="mt-12 rounded-2xl bg-[var(--surface-2)] p-5 sm:p-8">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--brand)]">Sobre o projeto</p>
-          <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-tight sm:text-3xl">
-            Um livro para ler, ouvir e se apaixonar por Jesus
-          </h2>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
+        {/* 6. O projeto */}
+        <Section title="Por que Café, Música e Cristo?">
+          <p className="mb-5 max-w-2xl text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
             {settings.about_short}
           </p>
-          <div className="mt-6">
-            <PillarGrid />
+          <TriadGrid />
+          <Link to="/sobre" className="btn btn-outline btn-sm mt-5">
+            Sobre o projeto <ArrowRight size={15} />
+          </Link>
+        </Section>
+
+        {/* 7. Conteúdos */}
+        <Section title="Para continuar com Deus">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <ContentTile to="/devocional" icon={BookOpen} title="Devocional" text="Uma palavra e uma oração para o seu dia." />
+            <ContentTile to="/podcast" icon={Mic} title="Podcast" text="As histórias por trás de cada canção." />
+            <ContentTile to="/blog" icon={Newspaper} title="Blog" text="Fé, família e o amor de Jesus no dia a dia." />
           </div>
-          <Link to="/sobre" className="btn btn-outline mt-6">
-            Conheça a história <ArrowRight size={16} />
+        </Section>
+
+        {/* 8. Loja */}
+        <section className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-white/10 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div className="flex items-start gap-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/15 text-[var(--brand)]">
+              <ShoppingBag size={20} />
+            </span>
+            <div>
+              <h2 className="text-lg font-extrabold">Leve a mensagem com você</h2>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">O livro e os produtos do Café, Música e Cristo.</p>
+            </div>
+          </div>
+          <Link to="/loja" className="btn btn-outline btn-sm">
+            Ver a loja <ArrowRight size={15} />
           </Link>
         </section>
+
+        <p className="mt-10 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+          <Share2 size={14} /> Se uma música ou um versículo tocar o seu coração, compartilhe com alguém.
+        </p>
       </div>
     </div>
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  action,
-  children,
-}: {
-  title: string;
-  icon?: LucideIcon;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function Section({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="mt-10">
+    <section className="mt-12">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="section-title">
-          {Icon && <Icon size={20} className="text-[var(--brand)]" />}
-          {title}
-        </h2>
+        <h2 className="section-title">{title}</h2>
         {action}
       </div>
       {children}
     </section>
+  );
+}
+
+function ContentTile({
+  to,
+  icon: Icon,
+  title,
+  text,
+}: {
+  to: "/devocional" | "/podcast" | "/blog";
+  icon: LucideIcon;
+  title: string;
+  text: string;
+}) {
+  return (
+    <Link
+      to={to}
+      className="group flex items-center gap-4 rounded-xl bg-[var(--surface-2)] p-4 transition hover:bg-[var(--surface-3)]"
+    >
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/15 text-[var(--brand)]">
+        <Icon size={20} />
+      </span>
+      <span className="min-w-0">
+        <span className="block font-bold">{title}</span>
+        <span className="block text-sm text-[var(--text-muted)]">{text}</span>
+      </span>
+      <ArrowRight size={16} className="ml-auto shrink-0 text-[var(--text-muted)] transition group-hover:translate-x-0.5" />
+    </Link>
   );
 }

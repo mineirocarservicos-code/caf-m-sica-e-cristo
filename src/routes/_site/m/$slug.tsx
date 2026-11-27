@@ -7,24 +7,41 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { PageHeader } from "@/components/site/PageHeader";
 import { SongList } from "@/components/site/SongList";
+import { ErrorState, PageSkeleton } from "@/components/site/States";
+import { pageMeta, safe } from "@/lib/ssr";
+import { fileUrl } from "@/lib/db";
 import { CafesCount, CommentsSection, SocialActions } from "@/components/site/Social";
 
 // LINK PERMANENTE DA MÚSICA: /m/{slug}
 // É este endereço que vai no QR Code do livro. Trocar o MP3, a capa ou o título
 // não muda o slug; se o slug for alterado, o antigo redireciona para o novo.
 export const Route = createFileRoute("/_site/m/$slug")({
-  head: () => ({
-    meta: [{ title: "Café, Música e Cristo" }],
-  }),
+  loader: async ({ params }) => ({ result: await safe(getSongBySlug(params.slug)) }),
+  head: ({ loaderData, params }) => {
+    const song = loaderData?.result?.song;
+    if (!song) return { meta: pageMeta({ title: "Música", path: `/m/${params.slug}` }) };
+    return {
+      meta: pageMeta({
+        title: song.title,
+        description:
+          song.description ??
+          `Ouça "${song.title}"${song.artist ? ` com ${song.artist}` : ""}${song.chapter_number != null ? `, capítulo ${song.chapter_number} do livro Café, Música e Cristo` : ""}.`,
+        image: fileUrl("covers", song.cover_path),
+        path: `/m/${song.slug}`,
+      }),
+    };
+  },
   component: SongPage,
 });
 
 function SongPage() {
   const { slug } = Route.useParams();
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery({
+  const initial = Route.useLoaderData();
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["song", slug],
     queryFn: () => getSongBySlug(slug),
+    initialData: initial.result ?? undefined,
   });
   const more = useQuery({ queryKey: ["songs"], queryFn: listSongs });
   const { current, isPlaying, playQueue, toggle, load } = usePlayer();
@@ -50,9 +67,14 @@ function SongPage() {
     if (song) document.title = `${song.title} — Café, Música e Cristo`;
   }, [song]);
 
-  if (isLoading || data?.redirectTo) {
-    return <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>;
+  if (isError && !data) {
+    return (
+      <div className="px-4 py-16 sm:px-8">
+        <ErrorState title="Não foi possível abrir esta música" onRetry={() => void refetch()} />
+      </div>
+    );
   }
+  if (isLoading || data?.redirectTo) return <PageSkeleton />;
 
   if (!song) {
     return (
