@@ -10,6 +10,7 @@ import {
   Image,
   LayoutDashboard,
   ListMusic,
+  Lock,
   LogOut,
   Menu as MenuIcon,
   MessageCircle,
@@ -25,7 +26,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { hasAdmin, isAdmin } from "@/lib/api";
 import { db } from "@/lib/db";
-import { BrandBadge, CoffeeCup } from "@/components/site/Decor";
+import { CoffeeCup } from "@/components/site/Decor";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -189,7 +190,9 @@ function AdminShell({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const brand = (
     <Link to="/admin" className="flex items-center gap-2 text-[var(--cream)]">
-      <BrandBadge size={36} />
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cream)] text-[var(--coffee)]">
+        <Lock size={16} />
+      </span>
       <span className="font-bold">Painel</span>
     </Link>
   );
