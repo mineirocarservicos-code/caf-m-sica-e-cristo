@@ -21,11 +21,10 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - name: Instalar dependências
         run: bun install
-      - name: Conferir tipos
-        run: bunx tsc --noEmit -p tsconfig.json
-        continue-on-error: true
-      - name: Build de produção
+      - name: Build de produção (também atualiza o mapa de rotas)
         run: bun run build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci
+      - name: Conferir tipos
+        run: bunx tsc --noEmit -p tsconfig.json

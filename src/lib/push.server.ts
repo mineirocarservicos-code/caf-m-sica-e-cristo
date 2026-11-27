@@ -59,7 +59,7 @@ async function sendOne(sub: Sub, content: PushContent): Promise<"ok" | "gone" | 
         TTL: "86400",
         Urgency: "normal",
       },
-      body,
+      body: body as BodyInit,
     });
     if (res.status === 404 || res.status === 410) return "gone";
     return res.ok ? "ok" : "error";

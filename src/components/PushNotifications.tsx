@@ -69,7 +69,7 @@ export function usePush() {
       const reg = await registration();
       const sub =
         (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) }));
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) as BufferSource }));
       await fetch("/api/push", {
         method: "POST",
         headers: { "content-type": "application/json" },

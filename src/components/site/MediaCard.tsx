@@ -54,7 +54,7 @@ export function MediaCard({
   subtitle?: ReactNode;
   cover: string | null;
   target: LinkTarget;
-  onPlay?: () => void;
+  onPlay?: (() => void) | undefined;
   playing?: boolean;
   rounded?: boolean;
 }) {
