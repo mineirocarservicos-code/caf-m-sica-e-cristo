@@ -190,54 +190,28 @@ export function LatinCross({ size = 24, className = "" }: { size?: number; class
   );
 }
 
-/**
- * Marca do site: a mesma xícara do site (CoffeeCup) usando o mesmo fone de ouvido
- * dos ícones do site, como se estivesse escutando música.
- */
+/** Marca do site: a xícara de café ouvindo música (com fone). */
 export function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="-10 -26 140 140" className={className} aria-hidden="true">
-      <g color="#24160c">
-        <path
-          d="M58 8c-6 8 6 12 0 22M70 4c-7 10 7 14 0 26M46 14c-4 6 4 9 0 16"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          fill="none"
-        />
-        <path
-          d="M18 46h76c0 28-14 52-38 52S18 74 18 46Z"
-          fill="#f4f0e8"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinejoin="round"
-        />
-        <ellipse cx="56" cy="46" rx="38" ry="7" fill="currentColor" />
-        <path
-          d="M92 56c14-4 22 4 18 14-4 10-16 12-24 8"
-          stroke="currentColor"
-          strokeWidth="4"
-          strokeLinecap="round"
-          fill="none"
-        />
-      </g>
-      <g
-        transform="translate(-20.4 -37.4) scale(6.6)"
-        stroke="#24160c"
-        strokeWidth="1.15"
+    <svg viewBox="0 0 120 120" className={className} aria-hidden="true">
+      <path
+        d="M54 36c-4 5 4 8 0 14M64 33c-4 6 4 9 0 16"
+        fill="none"
+        stroke="#f4f0e8"
+        strokeWidth="3.2"
         strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path
-          d="M5 14h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM18 14h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z"
-          fill="#e3a85c"
-          stroke="none"
-        />
-        <path
-          d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
-          fill="none"
-        />
-      </g>
+        opacity="0.9"
+      />
+      <path d="M20 70V58a40 40 0 0 1 80 0v12" fill="none" stroke="#24160c" strokeWidth="7" strokeLinecap="round" />
+      <path d="M26 58h62c0 24-12 42-31 42S26 82 26 58Z" fill="#f4f0e8" />
+      <ellipse cx="57" cy="58" rx="31" ry="6" fill="#4e2f18" />
+      <path d="M86 66c11-3 17 3 14 11-3 8-12 9-18 6" fill="none" stroke="#f4f0e8" strokeWidth="5" strokeLinecap="round" />
+      <rect x="11" y="62" width="17" height="26" rx="7" fill="#24160c" />
+      <rect x="92" y="62" width="17" height="26" rx="7" fill="#24160c" />
+      <path
+        d="M57 88c-1.2-1.6-6.5-4.4-6.5-8a3.4 3.4 0 0 1 6.5-1.6A3.4 3.4 0 0 1 63.5 80c0 3.6-5.3 6.4-6.5 8Z"
+        fill="#e3a85c"
+      />
     </svg>
   );
 }
@@ -249,7 +223,7 @@ export function BrandBadge({ size = 36 }: { size?: number }) {
       className="flex shrink-0 items-center justify-center rounded-full bg-[var(--brand)]"
       style={{ width: size, height: size }}
     >
-      <BrandMark className="h-[82%] w-[82%]" />
+      <BrandMark className="h-[86%] w-[86%]" />
     </span>
   );
 }

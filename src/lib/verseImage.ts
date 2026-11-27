@@ -56,7 +56,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-/** Logo do site: círculo caramelo com a xícara do site usando o fone do site. */
+/** Logo do site: círculo caramelo com a xícara de café ouvindo música (fone). */
 function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
   const r = d / 2;
   ctx.save();
@@ -64,40 +64,38 @@ function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number
   ctx.beginPath();
   ctx.arc(x + r, y + r, r, 0, Math.PI * 2);
   ctx.fill();
-  // área do desenho: viewBox (-10 -26 140 140) ocupando 82% do círculo
-  const s = (d * 0.82) / 140;
-  ctx.translate(x + r - 60 * s, y + r - 44 * s);
+  const s = (d * 0.86) / 120;
+  ctx.translate(x + r - 60 * s, y + r - 60 * s);
   ctx.scale(s, s);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
+  // fumacinha
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = COLORS.cream;
+  ctx.lineWidth = 3.2;
+  ctx.stroke(new Path2D("M54 36c-4 5 4 8 0 14M64 33c-4 6 4 9 0 16"));
+  ctx.globalAlpha = 1;
+  // arco do fone
   ctx.strokeStyle = COLORS.brandInk;
-  // xícara
-  ctx.lineWidth = 3;
-  ctx.stroke(new Path2D(CUP_STEAM));
+  ctx.lineWidth = 7;
+  ctx.stroke(new Path2D("M20 70V58a40 40 0 0 1 80 0v12"));
+  // xícara + café
   ctx.fillStyle = COLORS.cream;
-  ctx.fill(new Path2D(CUP_BODY));
-  ctx.lineWidth = 4;
-  ctx.stroke(new Path2D(CUP_BODY));
-  ctx.fillStyle = COLORS.brandInk;
+  ctx.fill(new Path2D("M26 58h62c0 24-12 42-31 42S26 82 26 58Z"));
+  ctx.fillStyle = COLORS.coffee;
   ctx.beginPath();
-  ctx.ellipse(56, 46, 38, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(57, 58, 31, 6, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.stroke(new Path2D(CUP_HANDLE));
-  // fone
-  ctx.translate(-20.4, -37.4);
-  ctx.scale(6.6, 6.6);
+  ctx.strokeStyle = COLORS.cream;
+  ctx.lineWidth = 5;
+  ctx.stroke(new Path2D("M86 66c11-3 17 3 14 11-3 8-12 9-18 6"));
+  // conchas do fone
+  ctx.fillStyle = COLORS.brandInk;
+  ctx.fill(new Path2D("M18 62h3a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7V69a7 7 0 0 1 7-7Z"));
+  ctx.fill(new Path2D("M99 62h3a7 7 0 0 1 7 7v12a7 7 0 0 1-7 7h-3a7 7 0 0 1-7-7V69a7 7 0 0 1 7-7Z"));
+  // coraçãozinho
   ctx.fillStyle = COLORS.brand;
-  ctx.fill(
-    new Path2D(
-      "M5 14h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM18 14h1a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Z",
-    ),
-  );
-  ctx.lineWidth = 1.15;
-  ctx.stroke(
-    new Path2D(
-      "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3",
-    ),
-  );
+  ctx.fill(new Path2D("M57 88c-1.2-1.6-6.5-4.4-6.5-8a3.4 3.4 0 0 1 6.5-1.6A3.4 3.4 0 0 1 63.5 80c0 3.6-5.3 6.4-6.5 8Z"));
   ctx.restore();
 }
 
