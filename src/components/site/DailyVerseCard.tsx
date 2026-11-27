@@ -1,12 +1,13 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Headphones, Music2 } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDailyVerse, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
 import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { renderVerseImage } from "@/lib/verseImage";
 import { ShareButton, type SharePayload } from "./ShareSheet";
+import { BrandBadge } from "./Decor";
 
 export function dateLabel(key: string): string {
   const [y, m, d] = key.split("-").map(Number) as [number, number, number];
@@ -48,17 +49,7 @@ export function useVerseShare(data: DailyVerse | undefined): SharePayload | null
 
 /** Logo do site (fone + notinha). */
 export function MiniLogo({ size = 40 }: { size?: number }) {
-  return (
-    <span
-      className="relative flex shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]"
-      style={{ width: size, height: size }}
-    >
-      <Headphones size={size * 0.5} strokeWidth={2.4} />
-      <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]">
-        <Music2 size={10} strokeWidth={3} />
-      </span>
-    </span>
-  );
+  return <BrandBadge size={size} />;
 }
 
 /** Card do versículo do dia na página inicial. */
