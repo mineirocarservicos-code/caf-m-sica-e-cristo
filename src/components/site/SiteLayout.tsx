@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   BookMarked,
+  Download,
   BookOpen,
   Disc3,
   Headphones,
@@ -26,6 +27,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { listPlaylists } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { useSiteSettings } from "@/lib/content";
+import { useInstall } from "@/components/InstallApp";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Cover } from "./Cover";
 import { SoundBars } from "./Decor";
@@ -135,6 +137,9 @@ function Sidebar() {
             </li>
           ))}
         </ul>
+        <div className="mt-auto pt-4">
+          <InstallItem className="flex w-full items-center gap-3 rounded-lg px-3 py-2 font-semibold text-[var(--text)] transition hover:bg-[var(--surface-2)]" />
+        </div>
       </div>
     </aside>
   );
@@ -152,6 +157,27 @@ function MobileHeader() {
         <Search size={20} />
       </Link>
     </header>
+  );
+}
+
+function InstallItem({ onDone, className }: { onDone?: () => void; className: string }) {
+  const { available, canPrompt, install } = useInstall();
+  if (!available) return null;
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        if (canPrompt) await install();
+        else
+          window.alert(
+            "No iPhone: toque em Compartilhar (quadrado com seta) no Safari e escolha \"Adicionar à Tela de Início\".",
+          );
+        onDone?.();
+      }}
+      className={className}
+    >
+      <Download size={20} className="text-[var(--brand)]" /> Instalar o app
+    </button>
   );
 }
 
@@ -192,6 +218,12 @@ function MobileNav() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <InstallItem
+                  onDone={() => setOpen(false)}
+                  className="flex w-full items-center gap-3 rounded-xl bg-[var(--surface-3)] p-4 font-semibold text-[var(--text)]"
+                />
+              </li>
             </ul>
           </div>
         </div>

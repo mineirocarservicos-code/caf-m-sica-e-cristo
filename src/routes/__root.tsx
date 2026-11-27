@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
 import { AutoDbUpdate } from "../components/AutoDbUpdate";
+import { InstallBanner } from "../components/InstallApp";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -83,7 +84,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#0f0c0a" },
+      { name: "theme-color", content: "#120d0a" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "Café Música" },
+      { name: "application-name", content: "Café, Música e Cristo" },
       { title: "Café, Música e Cristo" },
       {
         name: "description",
@@ -102,6 +108,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -140,6 +149,7 @@ function RootComponent() {
       <PlayerProvider>
         <Outlet />
         <PlayerBar />
+        <InstallBanner />
       </PlayerProvider>
     </QueryClientProvider>
   );

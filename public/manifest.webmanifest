@@ -1,0 +1,47 @@
+{
+  "name": "Café, Música e Cristo",
+  "short_name": "Café Música",
+  "description": "Para ler, ouvir e se apaixonar... por Jesus. Músicas, versículo do dia e Bíblia online.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/?app=1",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#120d0a",
+  "theme_color": "#120d0a",
+  "categories": ["music", "lifestyle", "books"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Versículo do dia",
+      "short_name": "Versículo",
+      "url": "/versiculo-do-dia",
+      "icons": [{ "src": "/icons/sc-versiculo.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Bíblia Online",
+      "short_name": "Bíblia",
+      "url": "/biblia",
+      "icons": [{ "src": "/icons/sc-biblia.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Músicas",
+      "short_name": "Músicas",
+      "url": "/musicas",
+      "icons": [{ "src": "/icons/sc-musicas.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Playlists",
+      "short_name": "Playlists",
+      "url": "/playlists",
+      "icons": [{ "src": "/icons/sc-playlists.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ]
+}
