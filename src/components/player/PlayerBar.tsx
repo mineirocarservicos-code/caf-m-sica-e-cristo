@@ -178,7 +178,7 @@ export function PlayerBar() {
   const tint = useDominantColor(current?.coverUrl);
   const [commentsOpen, setCommentsOpen] = useState(false);
   if (!current) return null;
-  const inAdmin = pathname.startsWith("/admin");
+  const inAdmin = pathname.startsWith("/admin") || pathname.startsWith("/versiculo-do-dia");
   const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const subtitle =
     current.subtitle ?? (current.chapter ? `Capítulo ${current.chapter}` : "Café, Música e Cristo");

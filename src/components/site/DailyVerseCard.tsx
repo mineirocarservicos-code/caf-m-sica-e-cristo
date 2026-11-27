@@ -1,11 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Download, Headphones, Loader2, Music2 } from "lucide-react";
+import { ArrowRight, Headphones, Music2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getDailyVerse, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
 import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
-import { downloadBlob, renderVerseImage } from "@/lib/verseImage";
+import { renderVerseImage } from "@/lib/verseImage";
 import { CoffeeCup } from "./Decor";
 import { ShareButton, type SharePayload } from "./ShareSheet";
 
@@ -45,37 +45,6 @@ export function useVerseShare(data: DailyVerse | undefined): SharePayload | null
         siteUrl: settings.site_url || null,
       }),
   };
-}
-
-/** Botões grandes de compartilhar e baixar (página do versículo). */
-export function VerseImageActions({ data }: { data: DailyVerse }) {
-  const payload = useVerseShare(data);
-  const [busy, setBusy] = useState(false);
-  if (!payload) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <ShareButton
-        payload={payload}
-        label="Compartilhar"
-        className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)] px-5 py-3 font-bold text-[var(--brand-ink)] transition hover:scale-[1.03]"
-      />
-      <button
-        type="button"
-        disabled={busy}
-        onClick={async () => {
-          setBusy(true);
-          try {
-            downloadBlob(await payload.getImage!(), payload.imageName!);
-          } finally {
-            setBusy(false);
-          }
-        }}
-        className="inline-flex items-center gap-2 rounded-full border border-white/30 px-5 py-3 font-bold text-[var(--text)] transition hover:border-white"
-      >
-        {busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} Baixar imagem
-      </button>
-    </div>
-  );
 }
 
 /** Logo do site (fone + notinha) no tamanho do card. */

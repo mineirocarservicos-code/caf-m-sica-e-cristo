@@ -15,6 +15,8 @@ import { db } from "./db";
  * Se no painel houver um Devocional publicado com a data de hoje, ele tem prioridade.
  */
 export type DailyEntry = {
+  /** Título da mensagem do dia. */
+  title: string;
   /** Versículo em destaque no card. */
   verse: string;
   /** Passagem completa sugerida para leitura. */
@@ -27,6 +29,7 @@ export type DailyEntry = {
 
 export const DAILY: DailyEntry[] = [
   {
+    title: "Amado antes de tudo",
     verse: "Jo 3:16",
     passage: "Jo 3:14-21",
     message:
@@ -34,6 +37,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jesus fala com Nicodemos, um mestre da lei que foi até Ele de noite, cheio de perguntas. A resposta foi a maior declaração de amor da Bíblia.",
   },
   {
+    title: "Você não atravessa o vale sozinho",
     verse: "Sl 23:4",
     passage: "Sl 23:1-6",
     message:
@@ -41,6 +45,7 @@ export const DAILY: DailyEntry[] = [
     note: "Davi foi pastor de ovelhas antes de ser rei. Ele escreve sobre Deus a partir do que conhecia: um pastor que guia, protege e não abandona.",
   },
   {
+    title: "Descanso para os cansados",
     verse: "Mt 11:28",
     passage: "Mt 11:25-30",
     message:
@@ -48,6 +53,7 @@ export const DAILY: DailyEntry[] = [
     note: "O \"jugo\" era a peça de madeira que unia dois bois no trabalho. Jesus convida a caminhar junto com Ele, que carrega o lado mais pesado.",
   },
   {
+    title: "Não temas, Eu estou contigo",
     verse: "Is 41:10",
     passage: "Is 41:8-13",
     message:
@@ -55,6 +61,7 @@ export const DAILY: DailyEntry[] = [
     note: "Isaías escreve a um povo que se sentia pequeno e esquecido. Deus lembra que eles são escolhidos e que a mão Dele não solta.",
   },
   {
+    title: "Troque a ansiedade por oração",
     verse: "Fp 4:6-7",
     passage: "Fp 4:4-9",
     message:
@@ -62,6 +69,7 @@ export const DAILY: DailyEntry[] = [
     note: "Paulo escreveu esta carta preso, e mesmo assim fala de alegria e paz. A paz de Deus não depende das circunstâncias.",
   },
   {
+    title: "Nada fica fora das mãos de Deus",
     verse: "Rm 8:28",
     passage: "Rm 8:28-39",
     message:
@@ -69,6 +77,7 @@ export const DAILY: DailyEntry[] = [
     note: "O capítulo termina dizendo que nada, nem a morte, nem a vida, nem o futuro, pode nos separar do amor de Deus em Cristo Jesus.",
   },
   {
+    title: "Pelas feridas Dele fomos curados",
     verse: "Is 53:5",
     passage: "Is 53:3-6",
     message:
@@ -76,6 +85,7 @@ export const DAILY: DailyEntry[] = [
     note: "Esta profecia foi escrita cerca de 700 anos antes da cruz e descreve com detalhes o sofrimento do Messias por nós.",
   },
   {
+    title: "Misericórdias novas a cada manhã",
     verse: "Lm 3:22-23",
     passage: "Lm 3:19-26",
     message:
@@ -83,6 +93,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jeremias escreve no meio das ruínas de Jerusalém. No pior cenário, ele se lembra de que a fidelidade de Deus continua grande.",
   },
   {
+    title: "Um futuro com esperança",
     verse: "Jr 29:11",
     passage: "Jr 29:10-14",
     message:
@@ -90,6 +101,7 @@ export const DAILY: DailyEntry[] = [
     note: "A promessa foi feita a um povo exilado na Babilônia. Deus pediu que plantassem, construíssem e esperassem: Ele cumpriria a palavra.",
   },
   {
+    title: "Aquiete-se e saiba que Ele é Deus",
     verse: "Sl 46:10",
     passage: "Sl 46:1-11",
     message:
@@ -97,6 +109,7 @@ export const DAILY: DailyEntry[] = [
     note: "O salmo começa no meio de terremotos e mares agitados e termina em silêncio e confiança: o Senhor está conosco.",
   },
   {
+    title: "Coragem para seguir em frente",
     verse: "Js 1:9",
     passage: "Js 1:5-9",
     message:
@@ -104,6 +117,7 @@ export const DAILY: DailyEntry[] = [
     note: "Josué recebia a missão de liderar o povo depois de Moisés. Deus repete três vezes: seja forte e corajoso.",
   },
   {
+    title: "Deus em primeiro lugar",
     verse: "Mt 6:33",
     passage: "Mt 6:25-34",
     message:
@@ -111,6 +125,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jesus aponta para as aves e os lírios: se Deus cuida deles com tanto carinho, quanto mais de você.",
   },
   {
+    title: "Confiar sem entender tudo",
     verse: "Pv 3:5-6",
     passage: "Pv 3:1-8",
     message:
@@ -118,6 +133,7 @@ export const DAILY: DailyEntry[] = [
     note: "Provérbios é um livro de conselhos de pai para filho. Este é um dos mais conhecidos: confiança de coração inteiro.",
   },
   {
+    title: "A graça que basta",
     verse: "2Co 12:9",
     passage: "2Co 12:7-10",
     message:
@@ -125,6 +141,7 @@ export const DAILY: DailyEntry[] = [
     note: "Paulo pediu três vezes para Deus tirar um sofrimento. A resposta não foi o fim da dor, mas uma graça que bastava.",
   },
   {
+    title: "Jesus sara o coração partido",
     verse: "Sl 147:3",
     passage: "Sl 147:1-6",
     message:
@@ -132,6 +149,7 @@ export const DAILY: DailyEntry[] = [
     note: "O mesmo Deus que conta as estrelas e chama cada uma pelo nome se abaixa para cuidar das feridas do coração.",
   },
   {
+    title: "A paz que fica",
     verse: "Jo 14:27",
     passage: "Jo 14:23-27",
     message:
@@ -139,6 +157,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jesus disse estas palavras na última ceia, horas antes da cruz. Ele deixou paz como herança para os discípulos.",
   },
   {
+    title: "O Bom Pastor",
     verse: "Jo 10:11",
     passage: "Jo 10:11-18",
     message:
@@ -146,6 +165,7 @@ export const DAILY: DailyEntry[] = [
     note: "Na época, o pastor dormia na porta do curral para proteger as ovelhas. Jesus foi além: deu a própria vida.",
   },
   {
+    title: "Ele nos amou primeiro",
     verse: "1Jo 4:19",
     passage: "1Jo 4:7-19",
     message:
@@ -153,6 +173,7 @@ export const DAILY: DailyEntry[] = [
     note: "João, o discípulo amado, escreve já idoso. A mensagem dele se resume em uma frase: Deus é amor.",
   },
   {
+    title: "Jesus está à porta",
     verse: "Ap 3:20",
     passage: "Ap 3:19-22",
     message:
@@ -160,6 +181,7 @@ export const DAILY: DailyEntry[] = [
     note: "Na cultura bíblica, comer junto era sinal de amizade e intimidade. Jesus quer um relacionamento, não só uma visita.",
   },
   {
+    title: "Um esconderijo seguro",
     verse: "Sl 91:1-2",
     passage: "Sl 91:1-16",
     message:
@@ -167,6 +189,7 @@ export const DAILY: DailyEntry[] = [
     note: "O Salmo 91 é chamado de salmo da proteção. Ele promete que Deus guarda, livra e responde a quem o busca.",
   },
   {
+    title: "Forças renovadas",
     verse: "Is 40:31",
     passage: "Is 40:28-31",
     message:
@@ -174,6 +197,7 @@ export const DAILY: DailyEntry[] = [
     note: "A águia, quando envelhece, passa por um tempo de renovação. A imagem fala de recomeço para quem se sente cansado.",
   },
   {
+    title: "O Pai que corre ao seu encontro",
     verse: "Lc 15:20",
     passage: "Lc 15:11-24",
     message:
@@ -181,6 +205,7 @@ export const DAILY: DailyEntry[] = [
     note: "Na parábola do filho pródigo, o pai corre, algo que um homem respeitado não fazia na época. É o retrato do amor de Deus.",
   },
   {
+    title: "Um toque de fé",
     verse: "Mc 5:34",
     passage: "Mc 5:25-34",
     message:
@@ -188,6 +213,7 @@ export const DAILY: DailyEntry[] = [
     note: "A mulher estava doente havia 12 anos e era excluída da comunidade. Jesus não só a curou, mas a chamou de filha em público.",
   },
   {
+    title: "O mesmo ontem, hoje e sempre",
     verse: "Hb 13:8",
     passage: "Hb 13:5-8",
     message:
@@ -195,6 +221,7 @@ export const DAILY: DailyEntry[] = [
     note: "O versículo 5 traz uma promessa que acompanha este: \"Nunca te deixarei, nem te desampararei\".",
   },
   {
+    title: "Tudo se fez novo",
     verse: "2Co 5:17",
     passage: "2Co 5:14-21",
     message:
@@ -202,6 +229,7 @@ export const DAILY: DailyEntry[] = [
     note: "Paulo, que antes perseguia cristãos, sabia bem o que significava ser transformado pelo amor de Jesus.",
   },
   {
+    title: "Prove e veja",
     verse: "Sl 34:8",
     passage: "Sl 34:1-10",
     message:
@@ -209,6 +237,7 @@ export const DAILY: DailyEntry[] = [
     note: "Davi escreveu este salmo depois de escapar de um grande perigo. É um convite para viver a bondade de Deus na prática.",
   },
   {
+    title: "Livre de verdade",
     verse: "Jo 8:36",
     passage: "Jo 8:31-36",
     message:
@@ -216,6 +245,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jesus falava a pessoas que diziam nunca ter sido escravas de ninguém, mas que viviam presas ao pecado.",
   },
   {
+    title: "Amado quando ainda estava longe",
     verse: "Rm 5:8",
     passage: "Rm 5:1-8",
     message:
@@ -223,6 +253,7 @@ export const DAILY: DailyEntry[] = [
     note: "Paulo mostra que o amor de Deus não é recompensa: é presente dado a quem não merecia.",
   },
   {
+    title: "Salvos pela graça",
     verse: "Ef 2:8-9",
     passage: "Ef 2:4-10",
     message:
@@ -230,6 +261,7 @@ export const DAILY: DailyEntry[] = [
     note: "A palavra \"graça\" significa favor que não se merece. É o coração de todo o evangelho.",
   },
   {
+    title: "Você é luz",
     verse: "Mt 5:14",
     passage: "Mt 5:13-16",
     message:
@@ -237,6 +269,7 @@ export const DAILY: DailyEntry[] = [
     note: "Faz parte do Sermão do Monte. As cidades da Galileia eram construídas nos montes e podiam ser vistas de longe à noite.",
   },
   {
+    title: "De onde vem o meu socorro",
     verse: "Sl 121:1-2",
     passage: "Sl 121:1-8",
     message:
@@ -244,6 +277,7 @@ export const DAILY: DailyEntry[] = [
     note: "Era cantado pelos peregrinos subindo a Jerusalém. Os montes eram perigosos, mas o Deus deles era maior.",
   },
   {
+    title: "Dentro das águas, Ele está contigo",
     verse: "Is 43:2",
     passage: "Is 43:1-7",
     message:
@@ -251,6 +285,7 @@ export const DAILY: DailyEntry[] = [
     note: "O capítulo começa com Deus dizendo: \"Não temas, eu te chamei pelo teu nome; tu és meu\".",
   },
   {
+    title: "Ligado à videira",
     verse: "Jo 15:5",
     passage: "Jo 15:1-11",
     message:
@@ -258,6 +293,7 @@ export const DAILY: DailyEntry[] = [
     note: "Jesus usa a imagem das videiras, muito comuns em Israel, para falar de uma vida ligada a Ele.",
   },
   {
+    title: "Cristo vive em mim",
     verse: "Gl 2:20",
     passage: "Gl 2:16-21",
     message:
@@ -265,6 +301,7 @@ export const DAILY: DailyEntry[] = [
     note: "Paulo resume a vida cristã: não é esforço próprio, é Cristo vivendo em nós pela fé.",
   },
   {
+    title: "A alegria vem pela manhã",
     verse: "Sl 30:5",
     passage: "Sl 30:1-12",
     message:
@@ -272,6 +309,7 @@ export const DAILY: DailyEntry[] = [
     note: "Davi escreveu este salmo para a dedicação da sua casa, lembrando como Deus o tirou de um tempo de dor.",
   },
   {
+    title: "Lance sobre Ele toda ansiedade",
     verse: "1Pe 5:7",
     passage: "1Pe 5:6-11",
     message:
@@ -279,6 +317,7 @@ export const DAILY: DailyEntry[] = [
     note: "Pedro, que já tinha afundado no mar por medo, sabia o que era ser segurado pela mão de Jesus.",
   },
   {
+    title: "Ele veio por você",
     verse: "Lc 4:18-19",
     passage: "Lc 4:16-21",
     message:
@@ -286,6 +325,7 @@ export const DAILY: DailyEntry[] = [
     note: "Na sinagoga de Nazaré, Jesus leu esta profecia de Isaías e disse: \"Hoje se cumpriu esta Escritura\".",
   },
   {
+    title: "Todos os dias, até o fim",
     verse: "Mt 28:20",
     passage: "Mt 28:16-20",
     message:
@@ -293,6 +333,7 @@ export const DAILY: DailyEntry[] = [
     note: "São as últimas palavras de Jesus no evangelho de Mateus, logo antes de voltar para o Pai.",
   },
   {
+    title: "Não se esqueça dos benefícios",
     verse: "Sl 103:2-3",
     passage: "Sl 103:1-12",
     message:
@@ -300,6 +341,7 @@ export const DAILY: DailyEntry[] = [
     note: "Davi fala consigo mesmo, como quem lembra o próprio coração de tudo o que Deus já fez.",
   },
   {
+    title: "Eu sou a ressurreição e a vida",
     verse: "Jo 11:25",
     passage: "Jo 11:17-27",
     message:
@@ -310,6 +352,7 @@ export const DAILY: DailyEntry[] = [
 
 export type DailyVerse = {
   dateKey: string; // AAAA-MM-DD
+  title: string;
   verseRef: string;
   passageRef: string | null;
   verses: Verse[];
@@ -373,8 +416,9 @@ export async function getDailyVerse(key = todayKey()): Promise<DailyVerse> {
       passageRef: passageRef ? formatRef(passageRef) : null,
       verses,
       passage: passageRef ? await getVerses(passageRef) : [],
-      message: String(d["body"] ?? "").split(/\n{2,}/)[0] ?? "",
-      note: String(d["title"] ?? ""),
+      title: String(d["title"] ?? "Mensagem do dia"),
+      message: String(d["body"] ?? ""),
+      note: "",
       coverPath: (d["cover_path"] as string | null) ?? null,
       songId: (d["song_id"] as string | null) ?? null,
       fromDevotional: true,
@@ -391,6 +435,7 @@ export async function getDailyVerse(key = todayKey()): Promise<DailyVerse> {
     passageRef: pRef ? formatRef(pRef) : null,
     verses: finishText(await getVerses(vRef)),
     passage: pRef ? await getVerses(pRef) : [],
+    title: entry.title,
     message: entry.message,
     note: entry.note,
     coverPath: null,
