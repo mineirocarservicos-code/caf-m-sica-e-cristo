@@ -15,6 +15,7 @@ import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
+import { Route as SiteVersiculoDoDiaRouteImport } from './routes/_site/versiculo-do-dia'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBancoRouteImport } from './routes/admin/banco'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
@@ -23,6 +24,7 @@ import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configura
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
 import { Route as FSplatRouteImport } from './routes/f/$'
+import { Route as SiteBibliaIndexRouteImport } from './routes/_site/biblia/index'
 import { Route as SiteBlogIndexRouteImport } from './routes/_site/blog/index'
 import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog/$slug'
 import { Route as SiteCSlugRouteImport } from './routes/_site/c/$slug'
@@ -37,6 +39,8 @@ import { Route as AdminMusicasIndexRouteImport } from './routes/admin/musicas/in
 import { Route as AdminMusicasIdRouteImport } from './routes/admin/musicas/$id'
 import { Route as AdminPlaylistsIndexRouteImport } from './routes/admin/playlists/index'
 import { Route as AdminPlaylistsIdRouteImport } from './routes/admin/playlists/$id'
+import { Route as SiteBibliaLivroIndexRouteImport } from './routes/_site/biblia/$livro/index'
+import { Route as SiteBibliaLivroCapituloRouteImport } from './routes/_site/biblia/$livro/$capitulo'
 import { Route as AdminRResourceIndexRouteImport } from './routes/admin/r/$resource/index'
 import { Route as AdminRResourceIdRouteImport } from './routes/admin/r/$resource/$id'
 
@@ -67,6 +71,11 @@ const SitePodcastRoute = SitePodcastRouteImport.update({
 const SiteSobreRoute = SiteSobreRouteImport.update({
   id: '/sobre',
   path: '/sobre',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteVersiculoDoDiaRoute = SiteVersiculoDoDiaRouteImport.update({
+  id: '/versiculo-do-dia',
+  path: '/versiculo-do-dia',
   getParentRoute: () => SiteRoute,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -108,6 +117,11 @@ const FSplatRoute = FSplatRouteImport.update({
   id: '/f/$',
   path: '/f/$',
   getParentRoute: () => rootRouteImport,
+} as any)
+const SiteBibliaIndexRoute = SiteBibliaIndexRouteImport.update({
+  id: '/biblia/',
+  path: '/biblia/',
+  getParentRoute: () => SiteRoute,
 } as any)
 const SiteBlogIndexRoute = SiteBlogIndexRouteImport.update({
   id: '/blog/',
@@ -179,6 +193,16 @@ const AdminPlaylistsIdRoute = AdminPlaylistsIdRouteImport.update({
   path: '/playlists/$id',
   getParentRoute: () => AdminRoute,
 } as any)
+const SiteBibliaLivroIndexRoute = SiteBibliaLivroIndexRouteImport.update({
+  id: '/biblia/$livro/',
+  path: '/biblia/$livro/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteBibliaLivroCapituloRoute = SiteBibliaLivroCapituloRouteImport.update({
+  id: '/biblia/$livro/$capitulo',
+  path: '/biblia/$livro/$capitulo',
+  getParentRoute: () => SiteRoute,
+} as any)
 const AdminRResourceIndexRoute = AdminRResourceIndexRouteImport.update({
   id: '/r/$resource/',
   path: '/r/$resource/',
@@ -196,6 +220,7 @@ export interface FileRoutesByFullPath {
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
+  '/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
@@ -212,19 +237,23 @@ export interface FileRoutesByFullPath {
   '/p/$slug': typeof SitePSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/biblia/': typeof SiteBibliaIndexRoute
   '/blog/': typeof SiteBlogIndexRoute
   '/devocional/': typeof SiteDevocionalIndexRoute
   '/loja/': typeof SiteLojaIndexRoute
   '/playlists/': typeof SitePlaylistsIndexRoute
   '/admin/musicas/': typeof AdminMusicasIndexRoute
   '/admin/playlists/': typeof AdminPlaylistsIndexRoute
+  '/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
   '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/biblia/$livro/': typeof SiteBibliaLivroIndexRoute
   '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesByTo {
   '/musicas': typeof SiteMusicasRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
+  '/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
@@ -242,13 +271,16 @@ export interface FileRoutesByTo {
   '/p/$slug': typeof SitePSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/biblia': typeof SiteBibliaIndexRoute
   '/blog': typeof SiteBlogIndexRoute
   '/devocional': typeof SiteDevocionalIndexRoute
   '/loja': typeof SiteLojaIndexRoute
   '/playlists': typeof SitePlaylistsIndexRoute
   '/admin/musicas': typeof AdminMusicasIndexRoute
   '/admin/playlists': typeof AdminPlaylistsIndexRoute
+  '/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
   '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/biblia/$livro': typeof SiteBibliaLivroIndexRoute
   '/admin/r/$resource': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesById {
@@ -258,6 +290,7 @@ export interface FileRoutesById {
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
+  '/_site/versiculo-do-dia': typeof SiteVersiculoDoDiaRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/comentarios': typeof AdminComentariosRoute
@@ -275,13 +308,16 @@ export interface FileRoutesById {
   '/_site/p/$slug': typeof SitePSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
+  '/_site/biblia/': typeof SiteBibliaIndexRoute
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/_site/devocional/': typeof SiteDevocionalIndexRoute
   '/_site/loja/': typeof SiteLojaIndexRoute
   '/_site/playlists/': typeof SitePlaylistsIndexRoute
   '/admin/musicas/': typeof AdminMusicasIndexRoute
   '/admin/playlists/': typeof AdminPlaylistsIndexRoute
+  '/_site/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
   '/admin/r/$resource/$id': typeof AdminRResourceIdRoute
+  '/_site/biblia/$livro/': typeof SiteBibliaLivroIndexRoute
   '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRouteTypes {
@@ -292,6 +328,7 @@ export interface FileRouteTypes {
     | '/musicas'
     | '/podcast'
     | '/sobre'
+    | '/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
@@ -308,19 +345,23 @@ export interface FileRouteTypes {
     | '/p/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
+    | '/biblia/'
     | '/blog/'
     | '/devocional/'
     | '/loja/'
     | '/playlists/'
     | '/admin/musicas/'
     | '/admin/playlists/'
+    | '/biblia/$livro/$capitulo'
     | '/admin/r/$resource/$id'
+    | '/biblia/$livro/'
     | '/admin/r/$resource/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/musicas'
     | '/podcast'
     | '/sobre'
+    | '/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
@@ -338,13 +379,16 @@ export interface FileRouteTypes {
     | '/p/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
+    | '/biblia'
     | '/blog'
     | '/devocional'
     | '/loja'
     | '/playlists'
     | '/admin/musicas'
     | '/admin/playlists'
+    | '/biblia/$livro/$capitulo'
     | '/admin/r/$resource/$id'
+    | '/biblia/$livro'
     | '/admin/r/$resource'
   id:
     | '__root__'
@@ -353,6 +397,7 @@ export interface FileRouteTypes {
     | '/_site/musicas'
     | '/_site/podcast'
     | '/_site/sobre'
+    | '/_site/versiculo-do-dia'
     | '/admin/banco'
     | '/admin/banners'
     | '/admin/comentarios'
@@ -370,13 +415,16 @@ export interface FileRouteTypes {
     | '/_site/p/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
+    | '/_site/biblia/'
     | '/_site/blog/'
     | '/_site/devocional/'
     | '/_site/loja/'
     | '/_site/playlists/'
     | '/admin/musicas/'
     | '/admin/playlists/'
+    | '/_site/biblia/$livro/$capitulo'
     | '/admin/r/$resource/$id'
+    | '/_site/biblia/$livro/'
     | '/admin/r/$resource/'
   fileRoutesById: FileRoutesById
 }
@@ -430,6 +478,13 @@ declare module '@tanstack/react-router' {
       path: '/sobre'
       fullPath: '/sobre'
       preLoaderRoute: typeof SiteSobreRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/versiculo-do-dia': {
+      id: '/_site/versiculo-do-dia'
+      path: '/versiculo-do-dia'
+      fullPath: '/versiculo-do-dia'
+      preLoaderRoute: typeof SiteVersiculoDoDiaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/admin/': {
@@ -487,6 +542,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/f/$'
       preLoaderRoute: typeof FSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_site/biblia/': {
+      id: '/_site/biblia/'
+      path: '/biblia'
+      fullPath: '/biblia/'
+      preLoaderRoute: typeof SiteBibliaIndexRouteImport
+      parentRoute: typeof SiteRoute
     }
     '/_site/blog/': {
       id: '/_site/blog/'
@@ -586,6 +648,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPlaylistsIdRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_site/biblia/$livro/': {
+      id: '/_site/biblia/$livro/'
+      path: '/biblia/$livro'
+      fullPath: '/biblia/$livro/'
+      preLoaderRoute: typeof SiteBibliaLivroIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/biblia/$livro/$capitulo': {
+      id: '/_site/biblia/$livro/$capitulo'
+      path: '/biblia/$livro/$capitulo'
+      fullPath: '/biblia/$livro/$capitulo'
+      preLoaderRoute: typeof SiteBibliaLivroCapituloRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/admin/r/$resource/': {
       id: '/admin/r/$resource/'
       path: '/r/$resource'
@@ -607,6 +683,7 @@ interface SiteRouteChildren {
   SiteMusicasRoute: typeof SiteMusicasRoute
   SitePodcastRoute: typeof SitePodcastRoute
   SiteSobreRoute: typeof SiteSobreRoute
+  SiteVersiculoDoDiaRoute: typeof SiteVersiculoDoDiaRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteBlogSlugRoute: typeof SiteBlogSlugRoute
   SiteCSlugRoute: typeof SiteCSlugRoute
@@ -614,16 +691,20 @@ interface SiteRouteChildren {
   SiteLojaSlugRoute: typeof SiteLojaSlugRoute
   SiteMSlugRoute: typeof SiteMSlugRoute
   SitePSlugRoute: typeof SitePSlugRoute
+  SiteBibliaIndexRoute: typeof SiteBibliaIndexRoute
   SiteBlogIndexRoute: typeof SiteBlogIndexRoute
   SiteDevocionalIndexRoute: typeof SiteDevocionalIndexRoute
   SiteLojaIndexRoute: typeof SiteLojaIndexRoute
   SitePlaylistsIndexRoute: typeof SitePlaylistsIndexRoute
+  SiteBibliaLivroCapituloRoute: typeof SiteBibliaLivroCapituloRoute
+  SiteBibliaLivroIndexRoute: typeof SiteBibliaLivroIndexRoute
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
   SiteMusicasRoute: SiteMusicasRoute,
   SitePodcastRoute: SitePodcastRoute,
   SiteSobreRoute: SiteSobreRoute,
+  SiteVersiculoDoDiaRoute: SiteVersiculoDoDiaRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteBlogSlugRoute: SiteBlogSlugRoute,
   SiteCSlugRoute: SiteCSlugRoute,
@@ -631,10 +712,13 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteLojaSlugRoute: SiteLojaSlugRoute,
   SiteMSlugRoute: SiteMSlugRoute,
   SitePSlugRoute: SitePSlugRoute,
+  SiteBibliaIndexRoute: SiteBibliaIndexRoute,
   SiteBlogIndexRoute: SiteBlogIndexRoute,
   SiteDevocionalIndexRoute: SiteDevocionalIndexRoute,
   SiteLojaIndexRoute: SiteLojaIndexRoute,
   SitePlaylistsIndexRoute: SitePlaylistsIndexRoute,
+  SiteBibliaLivroCapituloRoute: SiteBibliaLivroCapituloRoute,
+  SiteBibliaLivroIndexRoute: SiteBibliaLivroIndexRoute,
 }
 
 const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)

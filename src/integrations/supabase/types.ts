@@ -494,10 +494,76 @@ export type Database = {
           },
         ]
       }
+      song_comments: {
+        Row: {
+          author_name: string
+          created_at: string
+          id: string
+          is_visible: boolean
+          message: string
+          song_id: string
+          visitor_id: string
+        }
+        Insert: {
+          author_name: string
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          message: string
+          song_id: string
+          visitor_id: string
+        }
+        Update: {
+          author_name?: string
+          created_at?: string
+          id?: string
+          is_visible?: boolean
+          message?: string
+          song_id?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_comments_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      song_likes: {
+        Row: {
+          created_at: string
+          song_id: string
+          visitor_id: string
+        }
+        Insert: {
+          created_at?: string
+          song_id: string
+          visitor_id: string
+        }
+        Update: {
+          created_at?: string
+          song_id?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "song_likes_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       songs: {
         Row: {
+          artist: string | null
           audio_path: string | null
           chapter_number: number | null
+          composer: string | null
           cover_path: string | null
           created_at: string
           description: string | null
@@ -512,8 +578,10 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          artist?: string | null
           audio_path?: string | null
           chapter_number?: number | null
+          composer?: string | null
           cover_path?: string | null
           created_at?: string
           description?: string | null
@@ -528,8 +596,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          artist?: string | null
           audio_path?: string | null
           chapter_number?: number | null
+          composer?: string | null
           cover_path?: string | null
           created_at?: string
           description?: string | null
@@ -568,6 +638,25 @@ export type Database = {
       exec_migration_sql: { Args: { p_sql: string }; Returns: undefined }
       has_admin: { Args: never; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_public_media: {
+        Args: { p_bucket: string; p_name: string }
+        Returns: boolean
+      }
+      song_comment_count: { Args: { p_song_id: string }; Returns: number }
+      song_like_info: {
+        Args: { p_song_id: string; p_visitor_id: string }
+        Returns: {
+          liked: boolean
+          likes: number
+        }[]
+      }
+      toggle_song_like: {
+        Args: { p_song_id: string; p_visitor_id: string }
+        Returns: {
+          liked: boolean
+          likes: number
+        }[]
+      }
     }
     Enums: {
       app_role: "admin"
