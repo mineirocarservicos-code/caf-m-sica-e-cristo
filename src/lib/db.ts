@@ -46,6 +46,8 @@ export type Bucket = "audio" | "covers";
  */
 export function fileUrl(bucket: Bucket, path: string | null | undefined): string | null {
   if (!path) return null;
+  // Imagens fixas do próprio site (pasta public/, ex.: "/capas/...") ou links completos.
+  if (path.startsWith("/") || /^https?:\/\//.test(path)) return path;
   return `/f/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
 }
 
