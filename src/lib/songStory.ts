@@ -6,13 +6,13 @@ import { COLORS, drawLogo, drawWordmark, fontsReady, loadImage, wrap } from "./v
 
 export type SongStoryData = {
   title: string;
-  artist?: string;
+  artist?: string | undefined;
   coverUrl: string | null;
-  audioUrl?: string;
+  audioUrl?: string | undefined;
   /** Link completo da música (ex.: https://cafemusicaecristo.com.br/m/slug). */
   url: string;
   /** Duração total da música em segundos (se souber). */
-  duration?: number | null;
+  duration?: number | null | undefined;
 };
 
 const W = 1080;
@@ -359,7 +359,12 @@ export function videoMimeType(): string | null {
  */
 export async function recordSongStoryVideo(
   data: SongStoryData,
-  opts: { seconds?: number; startAt?: number; onProgress?: (p: number) => void; signal?: AbortSignal } = {},
+  opts: {
+    seconds?: number | undefined;
+    startAt?: number | undefined;
+    onProgress?: ((p: number) => void) | undefined;
+    signal?: AbortSignal | undefined;
+  } = {},
 ): Promise<Blob> {
   const mime = videoMimeType();
   if (!mime) throw new Error("Este celular não consegue gerar o vídeo. Use a imagem.");
@@ -424,7 +429,7 @@ export async function recordSongStoryVideo(
     const chunks: Blob[] = [];
     recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     const done = new Promise<Blob>((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] }));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] ?? "video/mp4" }));
     });
 
     recorder.start(500);

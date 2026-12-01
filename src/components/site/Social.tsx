@@ -78,7 +78,12 @@ export function SocialActions({
   slug: string;
   onComment: () => void;
   /** Capa, áudio e cantor: liberam o vídeo/imagem para o Status. */
-  media?: { coverUrl: string | null; audioUrl?: string; artist?: string; duration?: number | null };
+  media?: {
+    coverUrl: string | null;
+    audioUrl?: string | undefined;
+    artist?: string | undefined;
+    duration?: number | null | undefined;
+  };
   size?: number;
   className?: string;
 }) {

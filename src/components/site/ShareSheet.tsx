@@ -12,7 +12,7 @@ export type SharePayload = {
   getImage?: () => Promise<Blob>;
   imageName?: string;
   /** Música: permite gerar o vídeo/imagem de Status com o disco girando. */
-  story?: SongStoryData & { startAt?: number };
+  story?: (SongStoryData & { startAt?: number | undefined }) | undefined;
 };
 
 type Nav = Navigator & { canShare?: (d: ShareData) => boolean };
@@ -228,7 +228,7 @@ function StoryStudio({
   onDone,
 }: {
   kind: "video" | "image";
-  story: SongStoryData & { startAt?: number };
+  story: SongStoryData & { startAt?: number | undefined };
   message: string;
   onBack: () => void;
   onDone: () => void;
