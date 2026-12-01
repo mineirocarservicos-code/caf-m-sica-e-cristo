@@ -4,6 +4,7 @@ import { ShareButton } from "./ShareSheet";
 import { CoffeeHeart } from "./Decor";
 import { useEffect, useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
+import { usePlayer } from "@/components/player/PlayerProvider";
 import {
   getSavedName,
   postComment,
@@ -68,6 +69,7 @@ export function SocialActions({
   title,
   slug,
   onComment,
+  media,
   size = 24,
   className = "",
 }: {
@@ -75,10 +77,15 @@ export function SocialActions({
   title: string;
   slug: string;
   onComment: () => void;
+  /** Capa, áudio e cantor: liberam o vídeo/imagem para o Status. */
+  media?: { coverUrl: string | null; audioUrl?: string; artist?: string; duration?: number | null };
   size?: number;
   className?: string;
 }) {
   const count = useCommentCount(songId);
+  const player = usePlayer();
+  const isCurrent = player.current?.id === songId;
+  const url = songLink(slug);
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       <LikeButton songId={songId} size={size} />
@@ -98,7 +105,19 @@ export function SocialActions({
         payload={{
           title,
           text: `🎧 Ouça "${title}" — Café, Música e Cristo`,
-          url: songLink(slug),
+          url,
+          story: media
+            ? {
+                title,
+                artist: media.artist,
+                coverUrl: media.coverUrl,
+                audioUrl: media.audioUrl,
+                url,
+                duration: media.duration || (isCurrent ? player.duration : null),
+                // se a música estiver tocando, o vídeo usa o trecho que a pessoa está ouvindo
+                startAt: isCurrent ? Math.max(0, player.currentTime - 2) : 0,
+              }
+            : undefined,
         }}
         size={size}
         className="inline-flex items-center gap-1.5 rounded-full p-2 text-[var(--text-muted)] transition hover:text-[var(--text)]"

@@ -2,7 +2,7 @@
 // ou compartilhar no celular, com a identidade visual do Café, Música e Cristo:
 // fundo café escuro, caramelo, creme, fonte Inter, logo do fone e a xícara.
 
-const COLORS = {
+export const COLORS = {
   bg: "#120d0a",
   bg2: "#2a1a10",
   brand: "#e3a85c", // caramelo
@@ -20,7 +20,7 @@ const CUP_STEAM = "M58 8c-6 8 6 12 0 22M70 4c-7 10 7 14 0 26M46 14c-4 6 4 9 0 16
 const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
 const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
 
-function loadImage(src: string): Promise<HTMLImageElement | null> {
+export function loadImage(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
@@ -30,7 +30,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-async function fontsReady() {
+export async function fontsReady() {
   try {
     await Promise.all([
       document.fonts.load("800 48px Inter"),
@@ -44,7 +44,7 @@ async function fontsReady() {
   }
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let line = "";
@@ -60,7 +60,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
 }
 
 /** Logo do site: círculo caramelo com fone de ouvido e a notinha musical. */
-function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
+export function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number) {
   const r = d / 2;
   ctx.save();
   ctx.fillStyle = COLORS.brand;
@@ -101,7 +101,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, x: number, y: number, d: number
 }
 
 /** Nome "Café, Música e Cristo" com o "e" em caramelo. */
-function drawWordmark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function drawWordmark(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   ctx.save();
   ctx.font = `800 ${size}px Inter, sans-serif`;
   ctx.textBaseline = "middle";
@@ -120,7 +120,7 @@ function drawWordmark(ctx: CanvasRenderingContext2D, x: number, y: number, size:
 }
 
 /** A xícara de café do livro (com fumacinha). */
-function drawCup(ctx: CanvasRenderingContext2D, x: number, y: number, width: number) {
+export function drawCup(ctx: CanvasRenderingContext2D, x: number, y: number, width: number) {
   const s = width / 120;
   ctx.save();
   ctx.translate(x, y);

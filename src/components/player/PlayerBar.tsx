@@ -313,6 +313,7 @@ export function PlayerBar() {
               songId={current.id}
               title={current.title}
               slug={current.slug}
+              media={{ coverUrl: current.coverUrl, audioUrl: current.audioUrl, artist: current.artist, duration: current.duration }}
               onComment={() => setCommentsOpen(true)}
               size={18}
               className="shrink-0"
@@ -348,7 +349,7 @@ export function PlayerBar() {
 }
 
 function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }) {
-  const { current, expanded, setExpanded, queue, index, playQueue, isPlaying } = usePlayer();
+  const { current, expanded, setExpanded, queue, index, playQueue, isPlaying, currentTime, duration } = usePlayer();
 
   useEffect(() => {
     if (!expanded) return;
@@ -394,6 +395,18 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                 current.kind === "episode"
                   ? `${typeof window !== "undefined" ? window.location.origin : ""}/podcast`
                   : songLink(current.slug),
+              story:
+                current.kind === "episode"
+                  ? undefined
+                  : {
+                      title: current.title,
+                      artist: current.artist,
+                      coverUrl: current.coverUrl,
+                      audioUrl: current.audioUrl,
+                      url: songLink(current.slug),
+                      duration: current.duration || duration,
+                      startAt: Math.max(0, currentTime - 2),
+                    },
             }}
             size={22}
             className="rounded-full p-2 hover:bg-white/10"
@@ -440,6 +453,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                 songId={current.id}
                 title={current.title}
                 slug={current.slug}
+                media={{ coverUrl: current.coverUrl, audioUrl: current.audioUrl, artist: current.artist, duration: current.duration }}
                 onComment={onComment}
                 size={26}
                 className="-ml-2 mt-4 [&_button:not([aria-pressed=true])]:!text-[var(--text)]"

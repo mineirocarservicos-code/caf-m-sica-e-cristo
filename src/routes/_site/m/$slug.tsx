@@ -122,6 +122,12 @@ function SongPage() {
             songId={song.id}
             title={song.title}
             slug={song.slug}
+            media={{
+              coverUrl: track?.coverUrl ?? null,
+              audioUrl: track?.audioUrl,
+              artist: artistOf(song),
+              duration: song.duration_seconds,
+            }}
             onComment={() =>
               document.getElementById("comentarios")?.scrollIntoView({ behavior: "smooth", block: "start" })
             }
