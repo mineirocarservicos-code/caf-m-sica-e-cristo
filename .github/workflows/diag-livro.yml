@@ -1,45 +1,17 @@
 name: Diagnóstico do livro
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - run: sudo apt-get install -y -qq libzbar0 > /dev/null && pip install -q pyzbar pillow requests
-      - name: Conferir
+      - name: Copiar páginas de exemplo
         run: |
           set -a; . ./.env; set +a
-          python3 - <<'PY'
-          import os, json, requests, io
-          from PIL import Image
-          from pyzbar.pyzbar import decode
-          U=os.environ["VITE_SUPABASE_URL"]; K=os.environ["VITE_SUPABASE_PUBLISHABLE_KEY"]
-          H={"apikey":K,"Authorization":"Bearer "+K}
-          songs=requests.get(U+"/rest/v1/songs?select=title,slug,chapter_number,is_published,audio_path&order=chapter_number",headers=H).json()
-          print("MUSICAS:", len(songs))
-          for s in songs: print("  ", s["chapter_number"], "|", s["title"], "|", s["slug"], "| pub" if s["is_published"] else "| rascunho", "| audio" if s["audio_path"] else "| SEM AUDIO")
-          books=requests.get(U+"/rest/v1/books?select=id,title,pages_dir,page_count,text_path,toc",headers=H).json()
-          for b in books:
-            print("LIVRO", b["title"], b["page_count"], b["text_path"])
-            def signed(path):
-              r=requests.post(U+"/storage/v1/object/sign/covers/"+path,headers={"apikey":K},json={"expiresIn":600}).json()
-              if "signedURL" not in r: print("SIGN", r); raise SystemExit
-              return U+"/storage/v1"+r["signedURL"]
-            for test in [f'{b["pages_dir"]}/001.jpg', b["text_path"]]:
-              r=requests.post(U+"/storage/v1/object/sign/covers/"+test,headers={"apikey":K},json={"expiresIn":600})
-              print("TESTE assinar", test, r.status_code, r.text[:120])
-            r=requests.get("https://cafemusicaecristo.com.br/f/covers/"+b["text_path"], headers={"User-Agent":"Mozilla/5.0"})
-            print("TESTE /f texto", r.status_code, len(r.content))
-            texts=r.json()
-            def signed(path):
-              return "https://cafemusicaecristo.com.br/f/covers/"+path
-            for i in range(b["page_count"]):
-              t=(texts[i] if i < len(texts) else "").strip().split("\n")
-              img=Image.open(io.BytesIO(requests.get(signed(f'{b["pages_dir"]}/{i+1:03d}.jpg')).content))
-              q=[d.data.decode() for d in decode(img)]
-              if q or i < 30:
-                print(f"  p{i+1}: {t[:3]} QR={q}")
-          PY
+          dir=$(curl -s "$VITE_SUPABASE_URL/rest/v1/books?select=pages_dir" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['pages_dir'])")
+          mkdir -p out && for n in 015 019 035; do curl -sL -A "Mozilla/5.0" "https://cafemusicaecristo.com.br/f/covers/$dir/$n.jpg" -o out/pagina-$n.jpg; done; ls -la out
+          git config --global user.email "acoes@github.com"; git config --global user.name "GitHub Actions"
+          git clone -q --depth 1 -b teste-prints "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tp
+          cp out/*.jpg tp/ && cd tp && git add *.jpg && git commit -qm "paginas de exemplo" && git push -q
