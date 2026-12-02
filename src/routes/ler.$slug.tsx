@@ -70,7 +70,6 @@ function Ler() {
     enabled: !!book?.audio?.dir,
     staleTime: 60 * 60 * 1000,
   });
-  const nextRef = useRef<{ canNext: boolean; next: () => void } | null>(null);
   const totalPages = urlsQ.data?.length ?? 0;
   const visible = useMemo(() => {
     if (!totalPages) return [];
@@ -81,12 +80,8 @@ function Ler() {
     texts: textsQ.data ?? null,
     audio: audioQ.data ?? null,
     visible,
-    onPageDone: () => {
-      const n = nextRef.current;
-      if (!n?.canNext) return false;
-      n.next();
-      return true;
-    },
+    // terminou de ler a página: para e espera (a página só vira no toque)
+    onPageDone: () => false,
   });
 
   // lembra a página onde parou
@@ -170,7 +165,6 @@ function Ler() {
             page={Math.min(page, total - 1)}
             onPage={setPage}
             footer={(c) => {
-              nextRef.current = { canNext: c.canNext, next: c.next };
               return (
               <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
                 {/* barra de progresso, como no player */}
