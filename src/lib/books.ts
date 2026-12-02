@@ -1,6 +1,5 @@
 // E-book: cadastro dos livros e endereços das páginas (imagens).
 import { db } from "./db";
-import { audioFile, type BookAudio } from "./bookAudio";
 
 /** Item do sumário: página (1 = capa). */
 export type TocEntry = { page: number; label?: string | null; title: string };
@@ -17,8 +16,6 @@ export type Book = {
   pages_dir: string | null;
   toc?: TocEntry[] | null;
   text_path?: string | null;
-  /** narração com voz neural (feita pelo GitHub) */
-  audio?: BookAudio | null;
   is_published: boolean;
   sort_order: number;
   created_at: string;
@@ -96,20 +93,6 @@ export async function uploadTexts(dir: string, texts: string[]): Promise<string>
     .upload(path, blob, { upsert: true, contentType: "application/json", cacheControl: "31536000" });
   if (error) throw new Error(error.message);
   return path;
-}
-
-/** Endereços da narração de cada página (null = página sem áudio). */
-export async function audioUrls(book: Book): Promise<(string | null)[] | null> {
-  const a = book.audio;
-  if (!a?.dir || !a.pages?.length) return null;
-  const pages = a.pages.map((v, i) => (v ? i + 1 : 0)).filter(Boolean);
-  const paths = pages.map((n) => audioFile(a.dir, n));
-  const { data } = await db().storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
-  const out: (string | null)[] = a.pages.map(() => null);
-  pages.forEach((n, k) => {
-    out[n - 1] = data?.[k]?.signedUrl || `/f/${BUCKET}/${paths[k]}`;
-  });
-  return out;
 }
 
 /** Texto de cada página (índice 0 = página 1). */

@@ -8,7 +8,6 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Columns2,
-  Headphones,
   List,
   Loader2,
   Music2,
@@ -18,12 +17,11 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { audioUrls, getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
+import { getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
 import { coverPath } from "@/lib/books";
 import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookReader";
-import { useNarration } from "@/components/book/useNarration";
 import { listSongs, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Logo } from "@/components/site/SiteLayout";
@@ -63,22 +61,11 @@ function Ler() {
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
   const songsQ = useQuery({ queryKey: ["songs"], queryFn: listSongs, staleTime: 5 * 60 * 1000 });
-  // reserva a faixa da música só se algum capítulo tem música no site (o livro não "pula" de tamanho)
-  const hasChapterSongs = useMemo(
-    () =>
-      (book?.toc ?? []).some((e) => e.label && chapterSong(book?.toc ?? [], songsQ.data ?? [], e.page)),
-    [book?.toc, songsQ.data],
-  );
+
   const textsQ = useQuery({
     queryKey: ["book-texts", book?.id, book?.text_path],
     queryFn: () => loadTexts(book!),
     enabled: !!book?.text_path,
-    staleTime: 60 * 60 * 1000,
-  });
-  const audioQ = useQuery({
-    queryKey: ["book-audio", book?.id, book?.audio?.key],
-    queryFn: () => audioUrls(book!),
-    enabled: !!book?.audio?.dir,
     staleTime: 60 * 60 * 1000,
   });
   const totalPages = urlsQ.data?.length ?? 0;
@@ -87,15 +74,37 @@ function Ler() {
     const p = Math.min(page, totalPages - 1);
     return mode === "spread" ? spreadPages(Math.floor((p + 1) / 2), totalPages).filter((x) => x >= 0) : [p];
   }, [page, mode, totalPages]);
-  const narration = useNarration({
-    texts: textsQ.data ?? null,
-    audio: audioQ.data ?? null,
-    visible,
-    // terminou de ler a página: para e espera (a página só vira no toque)
-    onPageDone: () => false,
-  });
+  // página da letra de cada música (a do QR Code) → música
+  const lyricPages = useMemo(
+    () => findLyricPages(book?.toc ?? [], songsQ.data ?? [], textsQ.data ?? []),
+    [book?.toc, songsQ.data, textsQ.data],
+  );
+  const pageSong = visible.map((i) => lyricPages.get(i + 1)).find(Boolean) ?? null;
 
-  // sempre abre na capa, com o livro fechado (marcador de página fica para quando houver login)
+  const lyricPagesRef = useRef(lyricPages);
+  lyricPagesRef.current = lyricPages;
+
+  // trocou de página: a música do capítulo para e volta para o início
+  const player = usePlayer();
+  const playerRef = useRef(player);
+  playerRef.current = player;
+  const visibleKey = visible.join(",");
+  useEffect(() => {
+    const p = playerRef.current;
+    const songIds = new Set([...lyricPages.values()].map((x) => x.id));
+    if (p.current && songIds.has(p.current.id)) {
+      p.pause();
+      p.seek(0);
+    }
+  }, [visibleKey, lyricPages]);
+  useEffect(
+    () => () => {
+      // saiu do livro: para a música do capítulo
+      const p = playerRef.current;
+      if (p.current && [...lyricPagesRef.current.values()].some((x) => x.id === p.current?.id)) p.pause();
+    },
+    [],
+  );
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: "/livros" });
@@ -138,9 +147,9 @@ function Ler() {
       </header>
 
       {/* livro */}
-      {total > 0 && hasChapterSongs && (
+      {total > 0 && lyricPages.size > 0 && (
         <div className="flex h-14 shrink-0 items-center justify-center px-4">
-          <ChapterSong song={chapterSong(book?.toc ?? [], songsQ.data ?? [], Math.max(...visible, 0) + 1)} />
+          <ChapterSong song={pageSong} />
         </div>
       )}
       <main className="relative min-h-0 flex-1">
@@ -219,21 +228,6 @@ function Ler() {
                     </button>
                   </div>
                   <div className="flex justify-end sm:flex-1">
-                    {narration.supported && (
-                      <button
-                        type="button"
-                        onClick={narration.playing ? narration.stop : narration.start}
-                        aria-label={narration.playing ? "Parar a leitura" : "Ouvir a página"}
-                        className={`flex h-10 items-center gap-1.5 rounded-full px-3 text-xs font-bold transition ${
-                          narration.playing
-                            ? "bg-[var(--brand)] text-[var(--brand-ink)]"
-                            : "bg-[var(--surface-3)] text-[var(--text)]"
-                        }`}
-                      >
-                        {narration.playing ? <Pause size={16} fill="currentColor" /> : <Headphones size={16} />}
-                        <span className="hidden sm:inline">{narration.playing ? "Parar" : "Ouvir"}</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               </footer>
@@ -266,12 +260,8 @@ const norm = (t: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-/** Música do capítulo em que a página está (pelo número do capítulo ou pelo nome da música). */
-function chapterSong(toc: TocEntry[], songs: Song[], page: number): Song | null {
-  let entry: TocEntry | null = null;
-  for (const e of toc) if (e.page <= page) entry = e;
-  if (!entry?.label) return null;
-  const n = Number(entry.label.match(/\d+/)?.[0]);
+function songFor(entry: TocEntry, songs: Song[]): Song | null {
+  const n = Number(entry.label?.match(/\d+/)?.[0]);
   const t = norm(entry.title);
   const withAudio = songs.filter((s) => s.audio_path);
   return (
@@ -280,6 +270,39 @@ function chapterSong(toc: TocEntry[], songs: Song[], page: number): Song | null 
     withAudio.find((s) => !!n && s.chapter_number === n) ??
     null
   );
+}
+
+const words = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
+
+/**
+ * Acha a página da letra de cada música (a do QR Code): dentro do capítulo, a página
+ * cujo texto mais bate com a letra cadastrada da música.
+ */
+function findLyricPages(toc: TocEntry[], songs: Song[], texts: string[]): Map<number, Song> {
+  const out = new Map<number, Song>();
+  const chapters = toc.filter((e) => e.label);
+  chapters.forEach((e, k) => {
+    const song = songFor(e, songs);
+    if (!song) return;
+    const end = (chapters[k + 1]?.page ?? texts.length + 1) - 1;
+    const lyr = new Set(words(song.lyrics ?? ""));
+    let best = 0;
+    let bestScore = 0;
+    if (lyr.size && texts.length) {
+      for (let p = e.page; p <= Math.min(end, e.page + 6); p++) {
+        const w = words(texts[p - 1] ?? "");
+        if (w.length < 8) continue;
+        const score = w.filter((x) => lyr.has(x)).length / w.length;
+        if (score > bestScore) {
+          bestScore = score;
+          best = p;
+        }
+      }
+    }
+    // sem letra cadastrada (ou sem texto): a página logo depois da abertura do capítulo
+    out.set(bestScore >= 0.45 ? best : e.page + 1, song);
+  });
+  return out;
 }
 
 /** Botão para ouvir a música do capítulo de fundo, enquanto lê. */
