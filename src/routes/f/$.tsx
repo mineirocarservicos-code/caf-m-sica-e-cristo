@@ -15,7 +15,7 @@ const CACHE_SECONDS = 60 * 60; // o navegador reaproveita o redirecionamento por
 export const Route = createFileRoute("/f/$")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ params, request }) => {
         const splat = (params as { _splat?: string })._splat ?? "";
         const [bucket, ...rest] = splat.split("/");
         const path = rest.map((p) => decodeURIComponent(p)).join("/");
@@ -28,6 +28,18 @@ export const Route = createFileRoute("/f/$")({
           .createSignedUrl(path, SIGNED_SECONDS);
         if (error || !data?.signedUrl) {
           return new Response("Arquivo não encontrado", { status: 404 });
+        }
+        // Pedaço do arquivo (Range): entrega daqui mesmo, sem redirecionar.
+        // Usado pelo compartilhar no Status para baixar só os segundos escolhidos.
+        const range = request.headers.get("range");
+        if (range && /^bytes=\d*-\d*$/.test(range)) {
+          const upstream = await fetch(data.signedUrl, { headers: { Range: range } });
+          const headers = new Headers({ "Cache-Control": "no-store", "Accept-Ranges": "bytes" });
+          for (const h of ["content-type", "content-range", "content-length"]) {
+            const v = upstream.headers.get(h);
+            if (v) headers.set(h, v);
+          }
+          return new Response(upstream.body, { status: upstream.status, headers });
         }
         return new Response(null, {
           status: 302,

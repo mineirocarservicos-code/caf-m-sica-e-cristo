@@ -15,6 +15,8 @@ export type Song = {
   composer?: string | null;
   /** Letra sincronizada (karaokê): segundo em que cada frase é cantada. */
   lyrics_sync?: LyricCue[] | null;
+  /** Vídeo do Status já pronto (feito pelo GitHub). */
+  story_video?: { key: string; bin: string; idx: string } | null;
   duration_seconds: number | null;
   is_featured: boolean;
   featured_order: number;

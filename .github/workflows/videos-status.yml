@@ -1,0 +1,53 @@
+name: Vídeos do Status
+
+# Faz (ou refaz) o vídeo de Status de cada música que mudou: capa, disco girando,
+# letra sincronizada e a música inteira. O celular só recorta os 15 segundos na hora
+# de compartilhar, por isso fica rápido. Roda sozinho a cada 30 minutos.
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+    inputs:
+      todas:
+        description: "Refazer todas as músicas"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: videos-status
+  cancel-in-progress: false
+
+jobs:
+  videos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Tem música para fazer?
+        id: check
+        run: |
+          n=$(curl -s "https://cafemusicaecristo.com.br/api/status-videos${{ inputs.todas && '?todas=1' || '' }}" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('songs',[])))
+          except Exception: print(0)")
+          echo "Músicas para fazer: $n"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.n != '0'
+      - uses: oven-sh/setup-bun@v2
+        if: steps.check.outputs.n != '0'
+      - name: Preparar ferramentas
+        if: steps.check.outputs.n != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bun install
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          mkdir -p work && bun build scripts/status-video/render.ts --outfile work/render.js
+      - name: Fazer os vídeos
+        if: steps.check.outputs.n != '0'
+        env:
+          TODAS: ${{ inputs.todas }}
+        run: node scripts/status-video/run.mjs

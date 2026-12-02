@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { getSongBySlug } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { downloadBlob } from "@/lib/verseImage";
+import { storyKey } from "@/lib/storyKey";
+import { fileUrl } from "@/lib/db";
+import { cutStoryClip, warmStoryIndex } from "@/lib/storyCut";
 import {
   CLIP_SECONDS,
   cleanCues,
@@ -71,6 +74,17 @@ export function StoryEditor({
   });
   const cues = useMemo(() => cleanCues(songQ.data?.lyrics_sync), [songQ.data]);
   const hasLyrics = cues.length > 0;
+  // vídeo já pronto (feito pelo GitHub) e em dia com a música?
+  const ready = useMemo(() => {
+    const s = songQ.data;
+    if (!s?.story_video || s.story_video.key !== storyKey(s)) return null;
+    const bin = fileUrl("audio", s.story_video.bin);
+    const idx = fileUrl("audio", s.story_video.idx);
+    return bin && idx ? { bin, idx } : null;
+  }, [songQ.data]);
+  useEffect(() => {
+    if (ready) warmStoryIndex(ready);
+  }, [ready]);
   const clipLen = Math.min(CLIP_SECONDS, duration || CLIP_SECONDS);
   const clip = useMemo(() => ({ start: start ?? 0, seconds: clipLen, cues }), [start, clipLen, cues]);
   const peaks = useMemo(() => fakeWave(story.slug ?? story.title), [story.slug, story.title]);
@@ -231,6 +245,18 @@ export function StoryEditor({
     setNote(null);
     audioRef.current?.pause();
     try {
+      if (ready) {
+        // caminho rápido: recorta do vídeo pronto (1 a 2 segundos em qualquer celular)
+        try {
+          const blob = await cutStoryClip(ready, start, clipLen, setProgress);
+          setResult(blob);
+          setPhase("ready");
+          await sendFile(blob);
+          return;
+        } catch {
+          /* se falhar, monta no celular */
+        }
+      }
       const [audio, sup] = await Promise.all([
         loadClipAudio(story.audioUrl, start, clipLen, duration),
         videoSupport(),

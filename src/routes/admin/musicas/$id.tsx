@@ -18,6 +18,7 @@ import { getSongCategoryIds, listCategories, setSongCategories } from "@/lib/con
 import { Cover } from "@/components/site/Cover";
 import { QrCodeCard } from "@/components/admin/QrCodeCard";
 import { LyricsSync } from "@/components/admin/LyricsSync";
+import { storyKey } from "@/lib/storyKey";
 
 export const Route = createFileRoute("/admin/musicas/$id")({
   component: SongEditor,
@@ -349,6 +350,11 @@ function SongEditor() {
                   {song.lyrics_sync?.length
                     ? `Sincronizada ✓ (${song.lyrics_sync.length} marcações)`
                     : "Ainda não sincronizada: no vídeo do Status a letra não aparece."}
+                </span>
+                <span className="w-full text-sm opacity-70">
+                  {song.story_video?.key === storyKey(song)
+                    ? "Vídeo do Status: pronto ✓"
+                    : "Vídeo do Status: sendo preparado automaticamente (até 30 minutos depois de salvar e publicar)."}
                 </span>
               </div>
             )}
