@@ -31,7 +31,7 @@ export type ClipOptions = {
   lines: string[];
 };
 
-export const CLIP_SECONDS = 15;
+export const CLIP_SECONDS = 7;
 const SECONDS_PER_LINE = 3.75;
 const FPS = 30;
 
@@ -488,7 +488,7 @@ function sliceAudio(buffer: AudioBuffer, start: number, seconds: number) {
   const chans = Math.min(2, buffer.numberOfChannels);
   const out: Float32Array[] = [];
   const fadeIn = Math.floor(0.6 * sr);
-  const fadeOut = Math.floor(1.4 * sr);
+  const fadeOut = Math.floor(1 * sr);
   for (let c = 0; c < 2; c++) {
     const src = buffer.getChannelData(Math.min(c, chans - 1));
     const a = new Float32Array(len);
@@ -692,7 +692,7 @@ async function recordRealtime(
   const now = actx.currentTime;
   gain.gain.setValueAtTime(0, now);
   gain.gain.linearRampToValueAtTime(1, now + 0.6);
-  gain.gain.setValueAtTime(1, now + clip.seconds - 1.4);
+  gain.gain.setValueAtTime(1, now + clip.seconds - 1);
   gain.gain.linearRampToValueAtTime(0, now + clip.seconds);
   const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
   const rec = new MediaRecorder(stream, {
@@ -731,7 +731,7 @@ async function recordRealtime(
   return done;
 }
 
-/** O celular consegue fazer vídeo? ("fast" = em segundos; "realtime" = 15 s; null = só imagem). */
+/** O celular consegue fazer vídeo? ("fast" = em segundos; "realtime" = tempo real; null = só imagem). */
 export async function videoSupport(sampleRate = 48000): Promise<"fast" | "realtime" | null> {
   if (typeof window === "undefined") return null;
   if ((await pickVideoCodec()) && (await pickAudioCodec(sampleRate))) return "fast";
