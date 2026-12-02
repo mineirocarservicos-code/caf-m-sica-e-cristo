@@ -1,0 +1,286 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BookOpen, ExternalLink, FileUp, Loader2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { coverPath, deleteBook, listBooks, removeDir, saveBook, slugify, uploadPage, type Book } from "@/lib/books";
+import { fileUrl } from "@/lib/db";
+import { pdfToImages } from "@/lib/pdfPages";
+
+export const Route = createFileRoute("/admin/livros")({
+  component: AdminLivros,
+});
+
+function AdminLivros() {
+  const queryClient = useQueryClient();
+  const { data, isLoading, error } = useQuery({ queryKey: ["admin-books"], queryFn: () => listBooks(true) });
+  const [editing, setEditing] = useState<Book | "new" | null>(null);
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="font-hand text-4xl text-[var(--coffee)]">Livros (e-book)</h1>
+        <button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)]"
+        >
+          <Plus size={16} /> Novo livro
+        </button>
+      </div>
+      <p className="mt-2 text-sm text-[var(--muted-ink)]">
+        Envie o PDF do livro e o painel transforma cada página em imagem. No site, o livro abre fechado e se folheia
+        como um livro de verdade. Dá para enviar um PDF novo quantas vezes quiser: as páginas antigas são trocadas.
+      </p>
+
+      {editing && (
+        <BookForm
+          book={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(b) => {
+            setEditing(b);
+            void queryClient.invalidateQueries({ queryKey: ["admin-books"] });
+            void queryClient.invalidateQueries({ queryKey: ["books"] });
+          }}
+          onDeleted={() => {
+            setEditing(null);
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
+
+      <div className="mt-5">
+        {isLoading ? (
+          <p className="text-[var(--muted-ink)]">Carregando…</p>
+        ) : error ? (
+          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
+            Não foi possível carregar. Se acabou de publicar, o banco pode estar se atualizando: abra o site de novo em
+            1 minuto.
+          </p>
+        ) : !data?.length ? (
+          <p className="rounded-xl bg-white/70 p-6 text-center text-[var(--muted-ink)]">Nenhum livro ainda.</p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {data.map((b) => {
+              const cover = fileUrl("covers", coverPath(b));
+              return (
+                <li key={b.id}>
+                  <button type="button" onClick={() => setEditing(b)} className="block w-full text-left">
+                    <div className="relative aspect-[3/4] overflow-hidden rounded-r-lg rounded-l-sm bg-[var(--sand)] shadow-md">
+                      {cover ? (
+                        <img src={cover} alt="" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-[var(--muted-ink)]">
+                          <BookOpen size={32} />
+                        </span>
+                      )}
+                      <span className="absolute inset-y-0 left-0 w-2 bg-gradient-to-r from-black/30 to-transparent" />
+                    </div>
+                    <p className="mt-2 font-semibold leading-tight">{b.title}</p>
+                    <p className="text-xs text-[var(--muted-ink)]">
+                      {b.page_count} páginas · {b.is_published ? "Publicado" : "Rascunho"}
+                    </p>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function BookForm({
+  book,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  book: Book | null;
+  onClose: () => void;
+  onSaved: (b: Book) => void;
+  onDeleted: () => void;
+}) {
+  const [title, setTitle] = useState(book?.title ?? "Café, Música e Cristo");
+  const [subtitle, setSubtitle] = useState(book?.subtitle ?? "Para ler, ouvir e se apaixonar… por Jesus.");
+  const [description, setDescription] = useState(book?.description ?? "");
+  const [published, setPublished] = useState(book?.is_published ?? false);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      let saved = await saveBook(book?.id ?? null, {
+        title: title.trim(),
+        subtitle: subtitle.trim() || null,
+        description: description.trim() || null,
+        is_published: published,
+        ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
+      });
+
+      if (file) {
+        // transforma o PDF em imagens e envia (3 envios ao mesmo tempo)
+        const ctrl = new AbortController();
+        abortRef.current = ctrl;
+        const dir = `livros/${saved.id}/${Date.now()}`;
+        const pending = new Set<Promise<void>>();
+        let sent = 0;
+        let total = 0;
+        const info = await pdfToImages(
+          file,
+          async (n, blob, inf) => {
+            total = inf.pages;
+            setProgress({ done: sent, total });
+            const p = uploadPage(dir, n, blob).then(() => {
+              sent++;
+              setProgress({ done: sent, total });
+            });
+            pending.add(p);
+            p.finally(() => pending.delete(p)).catch(() => undefined);
+            if (pending.size >= 3) await Promise.race(pending);
+          },
+          { signal: ctrl.signal },
+        );
+        await Promise.all(pending);
+        const old = saved.pages_dir;
+        saved = await saveBook(saved.id, {
+          pages_dir: dir,
+          page_count: info.pages,
+          page_width: info.width,
+          page_height: info.height,
+        });
+        if (old && old !== dir) void removeDir(old).catch(() => undefined);
+        setFile(null);
+      }
+      setMsg({ ok: true, text: file ? "Livro enviado! Já dá para ver no site." : "Salvo!" });
+      onSaved(saved);
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." });
+    } finally {
+      setBusy(false);
+      setProgress(null);
+      abortRef.current = null;
+    }
+  };
+
+  const remove = async () => {
+    if (!book || !window.confirm(`Excluir o livro "${book.title}"?`)) return;
+    setBusy(true);
+    await deleteBook(book);
+    onDeleted();
+  };
+
+  const input = "mt-1 w-full rounded-xl border border-[var(--sand)] bg-white px-3 py-2.5 outline-none focus:border-[var(--coffee)]";
+
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-4 rounded-2xl bg-white/80 p-5 shadow-md">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-bold">{book ? "Editar livro" : "Novo livro"}</h2>
+        <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-1 hover:bg-[var(--sand)]">
+          <X size={18} />
+        </button>
+      </div>
+
+      <label className="block text-sm font-semibold">
+        Título
+        <input value={title} onChange={(e) => setTitle(e.target.value)} className={input} required />
+      </label>
+      <label className="block text-sm font-semibold">
+        Subtítulo
+        <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={input} />
+      </label>
+      <label className="block text-sm font-semibold">
+        Descrição (aparece na lista de livros)
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
+      </label>
+
+      <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-[var(--sand)] bg-white/60 p-4">
+        <FileUp size={26} className="shrink-0 text-[var(--coffee)]" />
+        <span className="min-w-0 flex-1 text-sm">
+          <b className="block">{file ? file.name : book?.page_count ? "Enviar um PDF novo" : "Escolher o PDF do livro"}</b>
+          <span className="text-[var(--muted-ink)]">
+            {file
+              ? `${(file.size / 1e6).toFixed(1)} MB — toque em Salvar para enviar`
+              : book?.page_count
+                ? `Hoje: ${book.page_count} páginas. O PDF novo substitui as páginas.`
+                : "O PDF exportado do Canva, com as páginas na ordem do livro."}
+          </span>
+        </span>
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          className="hidden"
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+      </label>
+
+      <label className="flex items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-5 w-5" />
+        Publicado (aparece para todos no site)
+      </label>
+
+      {progress && (
+        <div>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--sand)]">
+            <div
+              className="h-full bg-[var(--coffee)] transition-[width]"
+              style={{ width: `${progress.total ? (progress.done / progress.total) * 100 : 3}%` }}
+            />
+          </div>
+          <p className="mt-1 text-sm text-[var(--muted-ink)]">
+            {progress.total
+              ? `Preparando as páginas: ${progress.done} de ${progress.total}. Deixe esta tela aberta.`
+              : "Abrindo o PDF…"}
+          </p>
+        </div>
+      )}
+      {msg && (
+        <p className={`rounded-lg p-3 text-sm ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-800"}`}>
+          {msg.text}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          disabled={busy}
+          className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)] disabled:opacity-60"
+        >
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Salvar
+        </button>
+        {book?.page_count ? (
+          <Link
+            to="/ler/$slug"
+            params={{ slug: book.slug }}
+            target="_blank"
+            className="inline-flex items-center gap-2 rounded-full border border-[var(--coffee)] px-4 py-2 text-sm font-semibold text-[var(--coffee)]"
+          >
+            <ExternalLink size={15} /> Ver no site
+          </Link>
+        ) : null}
+        {book && (
+          <button
+            type="button"
+            onClick={remove}
+            disabled={busy}
+            className="ml-auto inline-flex items-center gap-1.5 text-sm text-red-700"
+          >
+            <Trash2 size={15} /> Excluir
+          </button>
+        )}
+      </div>
+      {book && !book.is_published && book.page_count > 0 && (
+        <p className="text-xs text-[var(--muted-ink)]">
+          <Pencil size={12} className="inline" /> Rascunho: só você (logado no painel) consegue ver em “Ver no site”.
+        </p>
+      )}
+    </form>
+  );
+}

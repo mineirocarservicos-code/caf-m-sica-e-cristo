@@ -2,6 +2,7 @@ import { Link, Outlet } from "@tanstack/react-router";
 import {
   BookMarked,
   BookOpen,
+  BookOpenText,
   Camera,
   Disc3,
   Download,
@@ -40,6 +41,7 @@ type Path =
   | "/playlists"
   | "/biblia"
   | "/versiculo-do-dia"
+  | "/livros"
   | "/devocional"
   | "/livro"
   | "/podcast"
@@ -70,6 +72,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Conteúdo",
     items: [
       { to: "/livro", label: "O livro", icon: BookOpen },
+      { to: "/livros", label: "Ler o e-book", icon: BookOpenText },
       { to: "/podcast", label: "Podcast", icon: Mic },
       { to: "/blog", label: "Blog", icon: Newspaper },
       { to: "/sobre", label: "Sobre o projeto", icon: Info },

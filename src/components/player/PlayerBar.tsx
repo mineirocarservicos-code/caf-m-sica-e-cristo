@@ -186,7 +186,8 @@ export function PlayerBar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const tint = useDominantColor(current?.coverUrl);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  if (!current) return null;
+  // no leitor do livro o rodapé é do livro; a música continua tocando
+  if (!current || pathname.startsWith("/ler/")) return null;
   const inAdmin = pathname.startsWith("/admin") || pathname.startsWith("/versiculo-do-dia");
   const pct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const subtitle =

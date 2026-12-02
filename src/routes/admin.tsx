@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   Bell,
   BookOpen,
+  BookOpenText,
   Database,
   ExternalLink,
   Image,
@@ -92,7 +93,8 @@ type AdminPath =
   | "/admin/configuracoes"
   | "/admin/comentarios"
   | "/admin/banco"
-  | "/admin/notificacoes";
+  | "/admin/notificacoes"
+  | "/admin/livros";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -119,6 +121,7 @@ const MENU: { group: string; items: MenuLink[] }[] = [
   {
     group: "Conteúdo",
     items: [
+      { label: "Livros (e-book)", icon: BookOpenText, to: "/admin/livros" },
       { label: "Devocional", icon: BookOpen, resource: "devocional" },
       { label: "Blog", icon: Newspaper, resource: "blog" },
       { label: "Categorias do blog", icon: Tags, resource: "categorias-blog" },
