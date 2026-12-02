@@ -7,14 +7,15 @@ import { downloadBlob } from "@/lib/verseImage";
 import {
   CLIP_SECONDS,
   drawStoryFrame,
+  fakeWave,
   linesPerClip,
-  loadSongAudio,
+  loadClipAudio,
   lyricLines,
   makeStoryVideo,
   prepareStory,
   storyImage,
   videoSupport,
-  waveform,
+  type ClipAudio,
   type Prepared,
   type SongStoryData,
 } from "@/lib/songStory";
@@ -50,7 +51,8 @@ export function StoryEditor({
   const genRef = useRef<AbortController | null>(null);
 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
-  const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
+  const [audio, setAudio] = useState<ClipAudio | null>(null);
+  const [songLen, setSongLen] = useState<number>(story.duration ?? 0);
   const [support, setSupport] = useState<"fast" | "realtime" | null | undefined>(undefined);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [start, setStart] = useState<number | null>(null);
@@ -70,7 +72,7 @@ export function StoryEditor({
   });
   const lines = useMemo(() => lyricLines(lyricsQ.data), [lyricsQ.data]);
   const perClip = linesPerClip();
-  const duration = buffer?.duration ?? story.duration ?? 0;
+  const duration = songLen;
   const clipLen = Math.min(CLIP_SECONDS, duration || CLIP_SECONDS);
   const clip = useMemo(
     () => ({
@@ -80,7 +82,10 @@ export function StoryEditor({
     }),
     [start, clipLen, lineStart, lines, perClip],
   );
-  const peaks = useMemo(() => (buffer ? waveform(buffer, 56) : []), [buffer]);
+  const peaks = useMemo(() => fakeWave(story.slug ?? story.title), [story.slug, story.title]);
+  // o pedaço carregado cobre o trecho escolhido?
+  const covered =
+    !!audio && start !== null && start >= audio.from && start + clipLen <= audio.from + audio.buffer.duration + 0.05;
 
   // Abre: cria o áudio (precisa ser logo após o toque), pausa o player e carrega tudo.
   useEffect(() => {
@@ -95,15 +100,27 @@ export function StoryEditor({
     (async () => {
       try {
         if (!story.audioUrl) throw new Error("Música sem áudio.");
-        const [p, b] = await Promise.all([prepareStory(story), loadSongAudio(story.audioUrl)]);
-        const sup = await videoSupport(b.sampleRate);
+        let total = story.duration ?? 0;
+        let first: ClipAudio | null = null;
+        if (!total) {
+          // sem a duração, abre a música toda uma vez
+          first = await loadClipAudio(story.audioUrl, 0, CLIP_SECONDS, 0);
+          total = first.buffer.duration;
+        }
+        const len = Math.min(CLIP_SECONDS, total);
+        const guess = story.startAt && story.startAt > 0 ? story.startAt : total * 0.3;
+        const s0 = Math.max(0, Math.min(guess, total - len));
+        const [p, a, sup] = await Promise.all([
+          prepareStory(story),
+          first ?? loadClipAudio(story.audioUrl, s0, len, total),
+          videoSupport(),
+        ]);
         if (!alive) return;
+        setSongLen(total);
         setPrepared(p);
-        setBuffer(b);
+        setAudio(a);
         setSupport(sup);
-        const len = Math.min(CLIP_SECONDS, b.duration);
-        const guess = story.startAt && story.startAt > 0 ? story.startAt : b.duration * 0.3;
-        setStart(Math.max(0, Math.min(guess, b.duration - len)));
+        setStart(s0);
       } catch (e) {
         if (alive) setLoadError((e as Error).message || "Não foi possível carregar a música.");
       }
@@ -142,6 +159,24 @@ export function StoryEditor({
       ?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [lineStart]);
 
+  // Arrastou para fora do pedaço carregado: busca o novo pedaço (só alguns KB).
+  useEffect(() => {
+    if (start === null || covered || !story.audioUrl || !duration) return;
+    let alive = true;
+    const t = setTimeout(async () => {
+      try {
+        const a = await loadClipAudio(story.audioUrl!, start, clipLen, duration);
+        if (alive) setAudio(a);
+      } catch {
+        /* tenta de novo no próximo movimento */
+      }
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [start, covered, clipLen, duration, story.audioUrl]);
+
   // Prévia do som: toca o trecho em repetição.
   const restartPreview = useCallback(() => {
     const actx = actxRef.current;
@@ -151,18 +186,19 @@ export function StoryEditor({
       /* já parou */
     }
     sourceRef.current = null;
-    if (!actx || !buffer || start === null || !playing) return;
+    if (!actx || !audio || !covered || start === null || !playing) return;
     void actx.resume();
+    const off = start - audio.from;
     const src = actx.createBufferSource();
-    src.buffer = buffer;
+    src.buffer = audio.buffer;
     src.loop = true;
-    src.loopStart = start;
-    src.loopEnd = start + clipLen;
+    src.loopStart = off;
+    src.loopEnd = off + clipLen;
     src.connect(actx.destination);
-    src.start(0, start);
+    src.start(0, off);
     sourceRef.current = src;
     playStartRef.current = actx.currentTime;
-  }, [buffer, start, clipLen, playing]);
+  }, [audio, covered, start, clipLen, playing]);
 
   useEffect(() => {
     restartPreview();
@@ -189,7 +225,7 @@ export function StoryEditor({
 
   // Monta o vídeo em segundo plano sempre que a escolha muda (espera a pessoa parar de mexer).
   useEffect(() => {
-    if (!prepared || !buffer || start === null || lineStart === null || support === undefined) return;
+    if (!prepared || !audio || !covered || start === null || lineStart === null || support === undefined) return;
     setResult(null);
     setGenError(null);
     setProgress(0);
@@ -199,7 +235,7 @@ export function StoryEditor({
     const timer = setTimeout(async () => {
       try {
         const blob = support
-          ? await makeStoryVideo(prepared, buffer, clip, {
+          ? await makeStoryVideo(prepared, audio, clip, duration, {
               actx: actxRef.current ?? undefined,
               onProgress: (p) => !ctrl.signal.aborted && setProgress(p),
               signal: ctrl.signal,
@@ -216,12 +252,12 @@ export function StoryEditor({
           }
         }
       }
-    }, 650);
+    }, 300);
     return () => {
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [prepared, buffer, clip, support, duration, start, lineStart]);
+  }, [prepared, audio, covered, clip, support, duration, start, lineStart]);
 
   // Arrastar o trecho
   const dragFrom = useRef<{ x: number; start: number } | null>(null);
@@ -337,7 +373,7 @@ export function StoryEditor({
             className="relative h-14 touch-none select-none overflow-hidden rounded-xl bg-[var(--surface-2)]"
           >
             <div className="absolute inset-0 flex items-center gap-[2px] px-1">
-              {(peaks.length ? peaks : Array.from({ length: 56 }, () => 0.15)).map((v, i) => (
+              {peaks.map((v, i) => (
                 <span
                   key={i}
                   className="flex-1 rounded-full bg-white/25"

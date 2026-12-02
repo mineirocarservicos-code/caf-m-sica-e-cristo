@@ -31,9 +31,9 @@ export type ClipOptions = {
   lines: string[];
 };
 
-export const CLIP_SECONDS = 5;
+export const CLIP_SECONDS = 10;
 const SECONDS_PER_LINE = 3.75;
-const FPS = 30;
+const FPS = 24;
 
 const W = 1080;
 const H = 1920;
@@ -66,7 +66,6 @@ export function lyricLines(lyrics: string | null | undefined): string[] {
 
 /** Quantas frases cabem no trecho. */
 export function linesPerClip(seconds = CLIP_SECONDS) {
-  // pelo menos 2 frases, para a letra aparecer passando
   return Math.max(2, Math.round(seconds / SECONDS_PER_LINE));
 }
 
@@ -433,52 +432,156 @@ export function newStoryCanvas() {
 
 // ---------------------------------------------------------------- áudio
 
-const audioCache = new Map<string, Promise<AudioBuffer>>();
+/** Pedaço da música já aberto: `from` = segundo da música em que o pedaço começa. */
+export type ClipAudio = { buffer: AudioBuffer; from: number };
 
-/** Baixa e decodifica a música (48 kHz), guardando para não baixar de novo. */
-export function loadSongAudio(url: string): Promise<AudioBuffer> {
-  let p = audioCache.get(url);
+async function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
+  try {
+    const off = new OfflineAudioContext(2, 48000, 48000);
+    return await off.decodeAudioData(bytes.slice(0));
+  } catch {
+    const AC =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ac = new AC();
+    try {
+      return await ac.decodeAudioData(bytes);
+    } finally {
+      void ac.close();
+    }
+  }
+}
+
+async function getRange(url: string, from: number, to: number): Promise<{ bytes: ArrayBuffer; partial: boolean }> {
+  const res = await fetch(url, { headers: { Range: `bytes=${from}-${to}` } });
+  if (!res.ok) throw new Error("Não foi possível carregar a música.");
+  return { bytes: await res.arrayBuffer(), partial: res.status === 206 };
+}
+
+type Mp3Info = { dataStart: number; bytesPerSec: number };
+const infoCache = new Map<string, Promise<Mp3Info | null>>();
+const fullCache = new Map<string, Promise<AudioBuffer>>();
+
+const BITRATES_V1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+const BITRATES_V2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+const RATES: Record<number, number[]> = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+
+/** Lê o começo do MP3 para saber onde está cada segundo (sem baixar o arquivo todo). */
+async function mp3Info(url: string, duration: number): Promise<Mp3Info | null> {
+  let head = await getRange(url, 0, 65535);
+  if (!head.partial) return null;
+  let b = new Uint8Array(head.bytes);
+  let id3 = 0;
+  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
+    id3 = (((b[6]! & 0x7f) << 21) | ((b[7]! & 0x7f) << 14) | ((b[8]! & 0x7f) << 7) | (b[9]! & 0x7f)) + 10;
+    if (b[5]! & 0x10) id3 += 10;
+  }
+  let base = 0;
+  if (id3 + 4096 > b.length) {
+    // capa embutida no MP3: o áudio começa mais adiante
+    head = await getRange(url, id3, id3 + 8191);
+    b = new Uint8Array(head.bytes);
+    base = id3;
+  }
+  let i = id3 - base;
+  const limit = Math.min(b.length - 4, i + 8192);
+  while (i < limit && !(b[i] === 0xff && (b[i + 1]! & 0xe0) === 0xe0)) i++;
+  if (i >= limit) return null;
+  const version = (b[i + 1]! >> 3) & 3; // 3 = MPEG1
+  const layer = (b[i + 1]! >> 1) & 3; // 1 = layer III
+  if (layer !== 1 || version === 1) return null;
+  const brIdx = b[i + 2]! >> 4;
+  const srIdx = (b[i + 2]! >> 2) & 3;
+  const mono = b[i + 3]! >> 6 === 3;
+  const kbps = (version === 3 ? BITRATES_V1 : BITRATES_V2)[brIdx] ?? 0;
+  const sr = RATES[version]?.[srIdx] ?? 44100;
+  const frameStart = base + i;
+  // cabeçalho Xing/Info (VBR): traz o total de bytes do áudio
+  const side = version === 3 ? (mono ? 17 : 32) : mono ? 9 : 17;
+  const x = i + 4 + side;
+  const tag = String.fromCharCode(b[x] ?? 0, b[x + 1] ?? 0, b[x + 2] ?? 0, b[x + 3] ?? 0);
+  let bytesPerSec = (kbps * 1000) / 8;
+  if (tag === "Xing" || tag === "Info") {
+    const flags = ((b[x + 4]! << 24) | (b[x + 5]! << 16) | (b[x + 6]! << 8) | b[x + 7]!) >>> 0;
+    let o = x + 8;
+    let frames = 0;
+    if (flags & 1) {
+      frames = ((b[o]! << 24) | (b[o + 1]! << 16) | (b[o + 2]! << 8) | b[o + 3]!) >>> 0;
+      o += 4;
+    }
+    if (flags & 2) {
+      const total = ((b[o]! << 24) | (b[o + 1]! << 16) | (b[o + 2]! << 8) | b[o + 3]!) >>> 0;
+      const secs = frames ? (frames * (version === 3 ? 1152 : 576)) / sr : duration;
+      if (total && secs) bytesPerSec = total / secs;
+    }
+  }
+  if (!bytesPerSec) return null;
+  return { dataStart: frameStart, bytesPerSec };
+}
+
+/**
+ * Abre só o pedaço da música que vai para o vídeo (com uma folga de cada lado).
+ * Baixa poucos KB em vez do arquivo inteiro. Se não der, baixa a música toda.
+ */
+export async function loadClipAudio(
+  url: string,
+  start: number,
+  seconds: number,
+  duration: number,
+): Promise<ClipAudio> {
+  const full = fullCache.get(url);
+  if (full) return { buffer: await full, from: 0 };
+  if (duration > 0) {
+    try {
+      let info = infoCache.get(url);
+      if (!info) {
+        info = mp3Info(url, duration).catch(() => null);
+        infoCache.set(url, info);
+      }
+      const m = await info;
+      if (m) {
+        const pad = 1.5;
+        const t0 = Math.max(0, start - pad);
+        const t1 = Math.min(duration, start + seconds + pad);
+        const from = Math.floor(m.dataStart + t0 * m.bytesPerSec);
+        const to = Math.ceil(m.dataStart + t1 * m.bytesPerSec);
+        const r = await getRange(url, from, to);
+        if (r.partial) {
+          const buffer = await decode(r.bytes);
+          // o decodificador pode descartar uns milissegundos do primeiro quadro
+          const from0 = Math.max(0, t1 - buffer.duration);
+          if (buffer.duration >= seconds) return { buffer, from: t0 === 0 ? 0 : from0 };
+        }
+      }
+    } catch {
+      /* cai para a música inteira */
+    }
+  }
+  let p = fullCache.get(url);
   if (!p) {
     p = (async () => {
       const res = await fetch(url);
       if (!res.ok) throw new Error("Não foi possível carregar a música.");
-      const bytes = await res.arrayBuffer();
-      try {
-        const off = new OfflineAudioContext(2, 48000, 48000);
-        return await off.decodeAudioData(bytes.slice(0));
-      } catch {
-        const AC =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ac = new AC();
-        try {
-          return await ac.decodeAudioData(bytes);
-        } finally {
-          void ac.close();
-        }
-      }
+      return decode(await res.arrayBuffer());
     })();
-    audioCache.set(url, p);
-    p.catch(() => audioCache.delete(url));
+    fullCache.set(url, p);
+    p.catch(() => fullCache.delete(url));
   }
-  return p;
+  return { buffer: await p, from: 0 };
 }
 
-/** Onda da música (valores de 0 a 1) para desenhar o seletor de trecho. */
-export function waveform(buffer: AudioBuffer, bins = 64): number[] {
-  const data = buffer.getChannelData(0);
-  const step = Math.max(1, Math.floor(data.length / bins));
+/** Desenho de onda decorativo (fixo para cada música). */
+export function fakeWave(seed: string, bins = 56): number[] {
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   const out: number[] = [];
-  for (let b = 0; b < bins; b++) {
-    let max = 0;
-    for (let i = b * step; i < (b + 1) * step; i += 32) {
-      const v = Math.abs(data[i] ?? 0);
-      if (v > max) max = v;
-    }
-    out.push(max);
+  for (let i = 0; i < bins; i++) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    const r = ((h >>> 0) % 1000) / 1000;
+    const env = 0.55 + 0.45 * Math.sin((i / bins) * Math.PI);
+    out.push(Math.max(0.15, env * (0.45 + 0.55 * r)));
   }
-  const peak = Math.max(0.01, ...out);
-  return out.map((v) => Math.max(0.08, v / peak));
+  return out;
 }
 
 /** Copia o trecho do áudio com entrada e saída suaves. */
@@ -553,13 +656,15 @@ async function pickAudioCodec(sampleRate: number): Promise<AudioCodec | null> {
 /** Caminho rápido: monta o MP4 com WebCodecs (poucos segundos). */
 async function encodeFast(
   p: Prepared,
-  buffer: AudioBuffer,
+  audio: ClipAudio,
   clip: ClipOptions,
+  total: number,
   vcodec: string,
   acodec: AudioCodec,
   onProgress?: Progress,
   signal?: AbortSignal,
 ): Promise<Blob> {
+  const buffer = audio.buffer;
   const sr = buffer.sampleRate;
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
@@ -593,7 +698,7 @@ async function encodeFast(
 
   try {
     // áudio
-    const a = sliceAudio(buffer, clip.start, clip.seconds);
+    const a = sliceAudio(buffer, Math.max(0, clip.start - audio.from), clip.seconds);
     const left = a.channels[0] ?? new Float32Array(0);
     const right = a.channels[1] ?? left;
     const CH = 4096;
@@ -615,7 +720,6 @@ async function encodeFast(
     }
 
     // vídeo
-    const total = buffer.duration;
     const cv = newStoryCanvas();
     const ctx = cv.getContext("2d");
     if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
@@ -670,8 +774,9 @@ function recorderMime(): string | null {
 /** Plano B (celulares sem WebCodecs): grava em tempo real, em silêncio. */
 async function recordRealtime(
   p: Prepared,
-  buffer: AudioBuffer,
+  audio: ClipAudio,
   clip: ClipOptions,
+  total: number,
   actx: AudioContext,
   onProgress?: Progress,
   signal?: AbortSignal,
@@ -682,13 +787,12 @@ async function recordRealtime(
   const cv = newStoryCanvas();
   const ctx = cv.getContext("2d");
   if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
-  const total = buffer.duration;
   drawStoryFrame(ctx, p, clip, 0, total);
   const vstream = (cv as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(FPS);
   const dest = actx.createMediaStreamDestination();
   const gain = actx.createGain();
   const src = actx.createBufferSource();
-  src.buffer = buffer;
+  src.buffer = audio.buffer;
   src.connect(gain).connect(dest);
   const now = actx.currentTime;
   gain.gain.setValueAtTime(0, now);
@@ -709,7 +813,7 @@ async function recordRealtime(
     rec.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
   });
   rec.start(500);
-  src.start(0, clip.start, clip.seconds + 0.5);
+  src.start(0, Math.max(0, clip.start - audio.from), clip.seconds + 0.5);
   const t0 = performance.now();
   await new Promise<void>((resolve) => {
     const tick = () => {
@@ -742,8 +846,9 @@ export async function videoSupport(sampleRate = 48000): Promise<"fast" | "realti
 /** Gera o MP4 do trecho escolhido. */
 export async function makeStoryVideo(
   p: Prepared,
-  buffer: AudioBuffer,
+  audio: ClipAudio,
   clip: ClipOptions,
+  total: number,
   opts: {
     actx?: AudioContext | undefined;
     onProgress?: Progress | undefined;
@@ -751,17 +856,17 @@ export async function makeStoryVideo(
   } = {},
 ): Promise<Blob> {
   const vcodec = await pickVideoCodec();
-  const acodec = vcodec ? await pickAudioCodec(buffer.sampleRate) : null;
+  const acodec = vcodec ? await pickAudioCodec(audio.buffer.sampleRate) : null;
   if (vcodec && acodec) {
     try {
-      return await encodeFast(p, buffer, clip, vcodec, acodec, opts.onProgress, opts.signal);
+      return await encodeFast(p, audio, clip, total, vcodec, acodec, opts.onProgress, opts.signal);
     } catch (e) {
       if ((e as Error).name === "AbortError") throw e;
       /* cai para o plano B */
     }
   }
   if (!opts.actx) throw new Error("Este celular não consegue gerar vídeo.");
-  return recordRealtime(p, buffer, clip, opts.actx, opts.onProgress, opts.signal);
+  return recordRealtime(p, audio, clip, total, opts.actx, opts.onProgress, opts.signal);
 }
 
 /** Imagem (PNG) de um quadro, para celulares que não fazem vídeo. */
