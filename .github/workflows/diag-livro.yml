@@ -1,0 +1,37 @@
+name: Diagnóstico do livro
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get install -y -qq libzbar0 > /dev/null && pip install -q pyzbar pillow requests
+      - name: Conferir
+        run: |
+          set -a; . ./.env; set +a
+          python3 - <<'PY'
+          import os, json, requests, io
+          from PIL import Image
+          from pyzbar.pyzbar import decode
+          U=os.environ["VITE_SUPABASE_URL"]; K=os.environ["VITE_SUPABASE_PUBLISHABLE_KEY"]
+          H={"apikey":K,"Authorization":"Bearer "+K}
+          songs=requests.get(U+"/rest/v1/songs?select=title,slug,chapter_number,is_published,audio_path&order=chapter_number",headers=H).json()
+          print("MUSICAS:", len(songs))
+          for s in songs: print("  ", s["chapter_number"], "|", s["title"], "|", s["slug"], "| pub" if s["is_published"] else "| rascunho", "| audio" if s["audio_path"] else "| SEM AUDIO")
+          books=requests.get(U+"/rest/v1/books?select=id,title,pages_dir,page_count,text_path,toc",headers=H).json()
+          for b in books:
+            print("LIVRO", b["title"], b["page_count"], b["text_path"])
+            def signed(path):
+              r=requests.post(U+"/storage/v1/object/sign/covers/"+path,headers=H,json={"expiresIn":600}).json()
+              return U+"/storage/v1"+r["signedURL"]
+            texts=requests.get(signed(b["text_path"])).json() if b["text_path"] else []
+            for i in range(b["page_count"]):
+              t=(texts[i] if i < len(texts) else "").strip().split("\n")
+              img=Image.open(io.BytesIO(requests.get(signed(f'{b["pages_dir"]}/{i+1:03d}.jpg')).content))
+              q=[d.data.decode() for d in decode(img)]
+              if q or i < 30:
+                print(f"  p{i+1}: {t[:3]} QR={q}")
+          PY
