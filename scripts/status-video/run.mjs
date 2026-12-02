@@ -126,7 +126,7 @@ for (const s of songs) {
     );
     // letra sem sincronização? sincroniza sozinho ouvindo a música (Whisper)
     let cues = s.cues;
-    let autoCues = null;
+    let autoCues = null; // null = não tentou; [] = tentou e não achou
     if (!cues.length && s.lyrics && s.lyrics.trim()) {
       const lyr = path.join(WORK, "letra.txt");
       fs.writeFileSync(lyr, s.lyrics);
@@ -140,6 +140,7 @@ for (const s of songs) {
         if (autoCues.length) cues = autoCues;
         console.log(`  letra sincronizada sozinha em ${((Date.now() - ta) / 1000).toFixed(0)} s: ${autoCues.length} frases`);
       } catch (e) {
+        autoCues = [];
         console.log(`  não deu para sincronizar a letra: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
       }
     }
@@ -219,7 +220,13 @@ for (const s of songs) {
       const r = await fetch(url, { method: "PUT", headers: { "content-type": type, "x-upsert": "true" }, body: data });
       if (!r.ok) throw new Error(`envio ${r.status}: ${(await r.text()).slice(0, 200)}`);
     }
-    await api({ action: "done", songId: s.id, key: s.key, ...(autoCues?.length ? { cues: autoCues } : {}) });
+    await api({
+      action: "done",
+      songId: s.id,
+      key: s.key,
+      triedSync: autoCues !== null,
+      ...(autoCues?.length ? { cues: autoCues } : {}),
+    });
     console.log(`  ✓ pronto em ${((Date.now() - t0) / 1000).toFixed(0)} s — ${(bin.length / 1e6).toFixed(1)} MB, ${cues.length} frases na letra`);
   } catch (e) {
     failures++;
