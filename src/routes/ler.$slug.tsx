@@ -18,7 +18,7 @@ export const Route = createFileRoute("/ler/$slug")({
       title: loaderData?.book?.title ?? "Livro",
       description: loaderData?.book?.subtitle ?? "Folheie o livro Café, Música e Cristo.",
       image: loaderData?.book ? fileUrl("covers", coverPath(loaderData.book)) : null,
-      path: loaderData?.book ? `/ler/${loaderData.book.slug}` : undefined,
+      path: `/ler/${loaderData?.book?.slug ?? ""}`,
     }),
   }),
   component: Ler,
