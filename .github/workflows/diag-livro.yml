@@ -25,7 +25,8 @@ jobs:
           for b in books:
             print("LIVRO", b["title"], b["page_count"], b["text_path"])
             def signed(path):
-              r=requests.post(U+"/storage/v1/object/sign/covers/"+path,headers=H,json={"expiresIn":600}).json()
+              r=requests.post(U+"/storage/v1/object/sign/covers/"+path,headers={"apikey":K},json={"expiresIn":600}).json()
+              if "signedURL" not in r: print("SIGN", r); raise SystemExit
               return U+"/storage/v1"+r["signedURL"]
             texts=requests.get(signed(b["text_path"])).json() if b["text_path"] else []
             for i in range(b["page_count"]):
