@@ -28,7 +28,14 @@ jobs:
               r=requests.post(U+"/storage/v1/object/sign/covers/"+path,headers={"apikey":K},json={"expiresIn":600}).json()
               if "signedURL" not in r: print("SIGN", r); raise SystemExit
               return U+"/storage/v1"+r["signedURL"]
-            texts=requests.get(signed(b["text_path"])).json() if b["text_path"] else []
+            for test in [f'{b["pages_dir"]}/001.jpg', b["text_path"]]:
+              r=requests.post(U+"/storage/v1/object/sign/covers/"+test,headers={"apikey":K},json={"expiresIn":600})
+              print("TESTE assinar", test, r.status_code, r.text[:120])
+            r=requests.get("https://cafemusicaecristo.com.br/f/covers/"+b["text_path"], headers={"User-Agent":"Mozilla/5.0"})
+            print("TESTE /f texto", r.status_code, len(r.content))
+            texts=r.json()
+            def signed(path):
+              return "https://cafemusicaecristo.com.br/f/covers/"+path
             for i in range(b["page_count"]):
               t=(texts[i] if i < len(texts) else "").strip().split("\n")
               img=Image.open(io.BytesIO(requests.get(signed(f'{b["pages_dir"]}/{i+1:03d}.jpg')).content))
