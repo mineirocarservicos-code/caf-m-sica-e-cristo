@@ -31,7 +31,7 @@ export type ClipOptions = {
   lines: string[];
 };
 
-export const CLIP_SECONDS = 7;
+export const CLIP_SECONDS = 5;
 const SECONDS_PER_LINE = 3.75;
 const FPS = 30;
 
@@ -66,7 +66,8 @@ export function lyricLines(lyrics: string | null | undefined): string[] {
 
 /** Quantas frases cabem no trecho. */
 export function linesPerClip(seconds = CLIP_SECONDS) {
-  return Math.max(1, Math.round(seconds / SECONDS_PER_LINE));
+  // pelo menos 2 frases, para a letra aparecer passando
+  return Math.max(2, Math.round(seconds / SECONDS_PER_LINE));
 }
 
 // ---------------------------------------------------------------- desenho
