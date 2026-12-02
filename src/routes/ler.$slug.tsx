@@ -84,24 +84,7 @@ function Ler() {
     onPageDone: () => false,
   });
 
-  // lembra a página onde parou
-  const storeKey = `livro:${slug}`;
-  useEffect(() => {
-    try {
-      const p = Number(window.localStorage.getItem(storeKey));
-      if (p > 0) setPage(p);
-    } catch {
-      /* sem memória no navegador */
-    }
-  }, [storeKey]);
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(storeKey, String(page));
-    } catch {
-      /* sem memória no navegador */
-    }
-  }, [page, storeKey]);
-
+  // sempre abre na capa, com o livro fechado (marcador de página fica para quando houver login)
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: "/livros" });
