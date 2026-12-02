@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ImagePlus, Music, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, ImagePlus, Mic2, Music, Save, Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   adminGetSong,
@@ -17,6 +17,7 @@ import { fileUrl, songLink } from "@/lib/db";
 import { getSongCategoryIds, listCategories, setSongCategories } from "@/lib/content";
 import { Cover } from "@/components/site/Cover";
 import { QrCodeCard } from "@/components/admin/QrCodeCard";
+import { LyricsSync } from "@/components/admin/LyricsSync";
 
 export const Route = createFileRoute("/admin/musicas/$id")({
   component: SongEditor,
@@ -76,6 +77,7 @@ function SongEditor() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [syncOpen, setSyncOpen] = useState(false);
 
   useEffect(() => {
     if (!song) return;
@@ -338,7 +340,32 @@ function SongEditor() {
               className="input font-mono text-sm leading-relaxed"
               placeholder="Cole a letra aqui. As quebras de linha são mantidas."
             />
+            {song && song.audio_path && (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button type="button" onClick={() => setSyncOpen(true)} className="btn btn-outline btn-sm">
+                  <Mic2 size={16} /> Sincronizar letra (karaokê)
+                </button>
+                <span className="text-sm opacity-70">
+                  {song.lyrics_sync?.length
+                    ? `Sincronizada ✓ (${song.lyrics_sync.length} marcações)`
+                    : "Ainda não sincronizada: no vídeo do Status a letra não aparece."}
+                </span>
+              </div>
+            )}
           </Field>
+          {syncOpen && song && song.audio_path && (
+            <LyricsSync
+              songId={song.id}
+              audioUrl={fileUrl("audio", song.audio_path) ?? ""}
+              lyrics={form.lyrics}
+              initial={song.lyrics_sync}
+              onClose={() => setSyncOpen(false)}
+              onSaved={(cues) => {
+                queryClient.setQueryData(["admin-song", id], { ...song, lyrics_sync: cues });
+                void queryClient.invalidateQueries({ queryKey: ["story-song"] });
+              }}
+            />
+          )}
 
           <Field label="Categorias">
             <div className="flex flex-wrap gap-2">

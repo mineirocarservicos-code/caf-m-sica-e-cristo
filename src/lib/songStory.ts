@@ -22,17 +22,19 @@ export type SongStoryData = {
   duration?: number | null | undefined;
 };
 
+/** Frase da letra com o segundo em que é cantada. */
+export type Cue = { t: number; text: string };
+
 export type ClipOptions = {
-  /** Início do trecho (segundos). */
+  /** Início do trecho (segundos da música). */
   start: number;
   /** Tamanho do trecho (segundos). */
   seconds: number;
-  /** Frases da letra que passam no vídeo (já na ordem). */
-  lines: string[];
+  /** Letra sincronizada da música inteira (vazia = sem letra no vídeo). */
+  cues: Cue[];
 };
 
 export const CLIP_SECONDS = 15;
-const SECONDS_PER_LINE = 3.75;
 const FPS = 24;
 
 const W = 1080;
@@ -64,9 +66,28 @@ export function lyricLines(lyrics: string | null | undefined): string[] {
     .filter((l) => l && !SECTION.test(l) && !/^\[.*\]$/.test(l));
 }
 
-/** Quantas frases cabem no trecho. */
-export function linesPerClip(seconds = CLIP_SECONDS) {
-  return Math.max(2, Math.round(seconds / SECONDS_PER_LINE));
+/** Índice da frase que está sendo cantada no segundo `time` (-1 = antes da primeira). */
+export function cueAt(cues: Cue[], time: number): number {
+  let lo = 0;
+  let hi = cues.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if ((cues[mid]?.t ?? 0) <= time) {
+      ans = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return ans;
+}
+
+/** Arruma a lista vinda do banco (ordem de tempo, sem itens quebrados). */
+export function cleanCues(raw: unknown): Cue[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((c): c is Cue => !!c && typeof c.t === "number" && typeof c.text === "string" && !!c.text.trim())
+    .map((c) => ({ t: c.t, text: c.text.trim() }))
+    .sort((a, b) => a.t - b.t);
 }
 
 // ---------------------------------------------------------------- desenho
@@ -345,8 +366,8 @@ function drawProgress(ctx: CanvasRenderingContext2D, pos: number, total: number)
 
 const ease = (u: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 
-/** Letra passando: frase atual em destaque, a anterior e a próxima apagadinhas. */
-function drawLyrics(ctx: CanvasRenderingContext2D, lines: string[], t: number, seconds: number) {
+/** Letra passando (karaokê): frase cantada em destaque, a anterior e a próxima apagadinhas. */
+function drawLyrics(ctx: CanvasRenderingContext2D, cues: Cue[], time: number) {
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, LYRICS_Y - 150, W, 300);
@@ -354,7 +375,7 @@ function drawLyrics(ctx: CanvasRenderingContext2D, lines: string[], t: number, s
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  if (!lines.length) {
+  if (!cues.length) {
     ctx.font = "italic 500 36px Inter, sans-serif";
     ctx.fillStyle = COLORS.muted;
     ctx.fillText("Coloque o fone, pegue seu café", W / 2, LYRICS_Y - 26);
@@ -363,18 +384,18 @@ function drawLyrics(ctx: CanvasRenderingContext2D, lines: string[], t: number, s
     return;
   }
 
-  const per = seconds / lines.length;
-  const idx = Math.min(lines.length - 1, Math.floor(t / per));
-  const since = t - idx * per;
-  const u = idx === 0 ? 1 : since / 0.45;
-  const shift = (1 - ease(u)) * LINE_GAP;
+  const idx = cueAt(cues, time);
+  const since = idx >= 0 ? time - (cues[idx]?.t ?? 0) : 0;
+  const u = idx <= 0 ? (idx === 0 ? since / 0.45 : 1) : since / 0.45;
+  const shift = idx < 0 ? 0 : (1 - ease(u)) * LINE_GAP;
 
   for (let k = -1; k <= 2; k++) {
-    const text = lines[idx + k];
+    const i = idx + k;
+    const text = cues[i]?.text;
     if (!text) continue;
     const y = LYRICS_Y + k * LINE_GAP + shift;
-    // o destaque passa da frase anterior para a atual durante a rolagem
-    const focus = k === 0 ? ease(u) : k === -1 ? 1 - ease(u) : 0;
+    // o destaque passa da frase anterior para a cantada agora durante a rolagem
+    const focus = idx < 0 ? 0 : k === 0 ? ease(u) : k === -1 ? 1 - ease(u) : 0;
     const weight = focus > 0.5 ? 800 : 600;
     fitFont(ctx, text, weight, Math.round(34 + 16 * focus), 28, 960);
     ctx.globalAlpha = 0.38 + 0.62 * focus;
@@ -421,7 +442,7 @@ export function drawStoryFrame(
   ctx.setTransform(K, 0, 0, K, 0, 0);
   // 33⅓ rotações por minuto
   drawLabelAndArm(ctx, p.cover, (clip.start + t) * ((Math.PI * 2 * 33.3) / 60));
-  drawLyrics(ctx, clip.lines, t, clip.seconds);
+  drawLyrics(ctx, clip.cues, clip.start + t);
   drawProgress(ctx, clip.start + t, total);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

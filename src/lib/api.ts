@@ -13,6 +13,8 @@ export type Song = {
   artist?: string | null;
   /** Compositor(es). */
   composer?: string | null;
+  /** Letra sincronizada (karaokê): segundo em que cada frase é cantada. */
+  lyrics_sync?: LyricCue[] | null;
   duration_seconds: number | null;
   is_featured: boolean;
   featured_order: number;
@@ -20,6 +22,8 @@ export type Song = {
   created_at: string;
   updated_at: string;
 };
+
+export type LyricCue = { t: number; text: string };
 
 export type Playlist = {
   id: string;
@@ -237,6 +241,9 @@ export async function saveSong(
   } catch (e) {
     // Banco ainda sem as colunas novas (atualização pendente): salva sem elas
     const msg = e instanceof Error ? e.message : "";
+    if (/lyrics_sync/.test(msg) && "lyrics_sync" in values) {
+      throw new Error("O banco ainda está atualizando. Abra o site de novo em 1 minuto e tente salvar.");
+    }
     if (/artist|composer/.test(msg) && ("artist" in values || "composer" in values)) {
       const { artist: _a, composer: _c, ...rest } = values;
       return await saveSongRaw(id, rest);
