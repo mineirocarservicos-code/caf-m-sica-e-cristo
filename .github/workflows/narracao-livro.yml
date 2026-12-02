@@ -1,0 +1,48 @@
+name: Narração do livro
+
+# Gera a narração de cada página do e-book com voz neural masculina (pt-BR-AntonioNeural)
+# quando um PDF novo é enviado no painel. Roda sozinho a cada 30 minutos.
+on:
+  schedule:
+    - cron: "23,53 * * * *"
+  workflow_dispatch:
+    inputs:
+      todos:
+        description: "Refazer a narração de todos os livros"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: narracao-livro
+  cancel-in-progress: false
+
+jobs:
+  narrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Tem livro para narrar?
+        id: check
+        run: |
+          n=$(curl -s "https://cafemusicaecristo.com.br/api/livro-audio${{ inputs.todos && '?todos=1' || '' }}" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('books',[])))
+          except Exception: print(0)")
+          echo "Livros para narrar: $n"
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.n != '0'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.n != '0'
+        with:
+          python-version: "3.11"
+      - name: Narrar
+        if: steps.check.outputs.n != '0'
+        env:
+          TODOS: ${{ inputs.todos }}
+        run: |
+          pip install -q "edge-tts>=7,<8"
+          python3 scripts/livro-audio/narrar.py

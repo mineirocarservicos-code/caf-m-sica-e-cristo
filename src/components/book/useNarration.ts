@@ -43,10 +43,13 @@ function chunks(text: string): string[] {
 
 export function useNarration({
   texts,
+  audio,
   visible,
   onPageDone,
 }: {
   texts: string[] | null;
+  /** narração pronta (voz neural) por página; null = usa a voz do celular */
+  audio: (string | null)[] | null;
   /** páginas na tela (índices) */
   visible: number[];
   /** chamado quando terminou de ler as páginas da tela; retorna false se não há próxima */
@@ -55,6 +58,7 @@ export function useNarration({
   const [supported, setSupported] = useState(false);
   const [playing, setPlaying] = useState(false);
   const token = useRef(0);
+  const player = useRef<HTMLAudioElement | null>(null);
   const skipNext = useRef(false);
   const doneRef = useRef(onPageDone);
   doneRef.current = onPageDone;
@@ -76,9 +80,40 @@ export function useNarration({
   const key = visible.join(",");
 
   const speakVisible = useCallback(() => {
+    const my = ++token.current;
+    // voz neural pronta: toca os MP3 das páginas da tela
+    if (audio) {
+      const list = visible.map((i) => audio[i]).filter((u): u is string => !!u);
+      const el = player.current ?? new Audio();
+      player.current = el;
+      el.pause();
+      const finishA = () => {
+        if (token.current !== my) return;
+        if (!doneRef.current()) setPlaying(false);
+      };
+      if (!list.length) {
+        setTimeout(finishA, 1200);
+        return;
+      }
+      let k = 0;
+      const playNext = () => {
+        if (token.current !== my) return;
+        if (k >= list.length) {
+          setTimeout(finishA, 400);
+          return;
+        }
+        el.src = list[k++]!;
+        el.onended = playNext;
+        el.onerror = playNext;
+        void el.play().catch(() => {
+          if (token.current === my) setPlaying(false);
+        });
+      };
+      playNext();
+      return;
+    }
     const synth = window.speechSynthesis;
     synth.cancel();
-    const my = ++token.current;
     const text = visible.map((i) => texts?.[i] ?? "").join("\n");
     const parts = chunks(text);
     const finish = () => {
@@ -113,7 +148,7 @@ export function useNarration({
     };
     next();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, texts]);
+  }, [key, texts, audio]);
 
   // lendo: quando a página muda, lê a nova
   useEffect(() => {
@@ -132,9 +167,24 @@ export function useNarration({
   };
   const stop = () => {
     token.current++;
-    window.speechSynthesis.cancel();
+    player.current?.pause();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     setPlaying(false);
   };
 
-  return { supported: supported && !!texts?.some((t) => t.trim()), playing, start, stop };
+  useEffect(
+    () => () => {
+      token.current++;
+      player.current?.pause();
+    },
+    [],
+  );
+
+  return {
+    supported: !!audio?.some(Boolean) || (supported && !!texts?.some((t) => t.trim())),
+    neural: !!audio?.some(Boolean),
+    playing,
+    start,
+    stop,
+  };
 }

@@ -1,0 +1,23 @@
+name: Teste da voz
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q "edge-tts>=7,<8"
+      - run: |
+          edge-tts --list-voices | grep -i "pt-BR" || true
+          TXT="Pegue seu café e fique um pouco com Deus. Este livro nasceu de músicas que fiz em momentos difíceis da vida, quando eu achava que ninguém me via. Mas Ele me viu. Capítulo um. Lavo a minha rede. Eu lavo a minha rede no mar da Galileia, mas Tu chegaste e disseste: lança outra vez."
+          edge-tts --voice pt-BR-AntonioNeural --rate=-4% --text "$TXT" --write-media antonio.mp3
+          edge-tts --voice pt-BR-FranciscaNeural --rate=-4% --text "$TXT" --write-media francisca.mp3
+          ls -la *.mp3
+      - name: Guardar amostra
+        run: |
+          git config --global user.email "acoes@github.com"; git config --global user.name "GitHub Actions"
+          git clone -q --depth 1 -b teste-prints "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out
+          cp *.mp3 out/ && cd out && git add *.mp3 && git commit -qm "amostra de voz" && git push -q

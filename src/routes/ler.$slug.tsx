@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
+import { audioUrls, getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
 import { coverPath } from "@/lib/books";
@@ -64,6 +64,12 @@ function Ler() {
     enabled: !!book?.text_path,
     staleTime: 60 * 60 * 1000,
   });
+  const audioQ = useQuery({
+    queryKey: ["book-audio", book?.id, book?.audio?.key],
+    queryFn: () => audioUrls(book!),
+    enabled: !!book?.audio?.dir,
+    staleTime: 60 * 60 * 1000,
+  });
   const nextRef = useRef<{ canNext: boolean; next: () => void } | null>(null);
   const totalPages = urlsQ.data?.length ?? 0;
   const visible = useMemo(() => {
@@ -73,6 +79,7 @@ function Ler() {
   }, [page, mode, totalPages]);
   const narration = useNarration({
     texts: textsQ.data ?? null,
+    audio: audioQ.data ?? null,
     visible,
     onPageDone: () => {
       const n = nextRef.current;
