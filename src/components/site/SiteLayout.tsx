@@ -8,10 +8,10 @@ import {
   Download,
   Home,
   Info,
-  LayoutGrid,
   ListMusic,
   Lock,
   Mail,
+  Menu as MenuIcon,
   MessageCircle,
   Mic,
   Music2,
@@ -182,110 +182,119 @@ function Sidebar() {
 }
 
 function MobileHeader() {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur md:hidden">
-      <Logo />
-      <Link
-        to="/musicas"
-        aria-label="Buscar músicas"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)]"
-      >
-        <Search size={19} />
-      </Link>
-    </header>
+    <>
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur md:hidden">
+        <Logo />
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            to="/musicas"
+            aria-label="Buscar músicas"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)]"
+          >
+            <Search size={19} />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={open}
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)]"
+          >
+            <MenuIcon size={20} />
+          </button>
+        </div>
+      </header>
+      <MobileMenu open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
+/** Menu do celular: abre do topo, em lista (categoria em negrito e os itens embaixo). */
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
+  const row = "flex w-full items-center gap-3 py-2.5 pl-1 text-[15px] text-[var(--text-muted)] transition hover:text-[var(--text)]";
   return (
-    <div className="fixed inset-0 z-[45] md:hidden">
+    <div className="fixed inset-0 z-[60] md:hidden">
       <button type="button" aria-label="Fechar menu" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div
         role="dialog"
         aria-label="Menu"
-        className="dark-scroll absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-[var(--surface-2)] px-4 pb-[calc(84px+env(safe-area-inset-bottom))] pt-3 animate-in slide-in-from-bottom duration-200"
+        className="dark-scroll absolute inset-x-0 top-0 max-h-[88vh] overflow-y-auto rounded-b-2xl bg-[var(--surface)] px-5 pb-5 pt-[max(0.625rem,env(safe-area-inset-top))] shadow-2xl animate-in slide-in-from-top duration-200"
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25" />
-        <div className="mb-2 flex items-center justify-between">
-          <p className="text-lg font-bold">Menu</p>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+        <div className="flex items-center justify-between py-0.5">
+          <Logo />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fechar menu"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)]"
+          >
             <X size={20} />
           </button>
         </div>
-        {NAV_GROUPS.map((g) => (
-          <section key={g.title} className="mt-3">
-            <p className="px-1 pb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]">
-              {g.title}
-            </p>
-            <ul className="grid grid-cols-2 gap-2">
-              {g.items.map((item) => (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    onClick={onClose}
-                    className="flex h-full items-center gap-2.5 rounded-xl bg-[var(--surface-3)] px-3 py-3 text-[15px] font-semibold text-[var(--text)]"
-                  >
-                    <item.icon size={18} className="shrink-0 text-[var(--brand)]" /> {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+        <nav className="mt-3 divide-y divide-[var(--stroke)]">
+          {NAV_GROUPS.map((g) => (
+            <section key={g.title} className="py-3">
+              <p className="text-base font-extrabold text-[var(--text)]">{g.title}</p>
+              <ul className="mt-1">
+                {g.items.map((item) => (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      onClick={onClose}
+                      className={row}
+                      activeProps={{ className: "!text-[var(--brand)] font-semibold" }}
+                    >
+                      <item.icon size={17} className="shrink-0 opacity-70" /> {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <section className="py-3">
+            <p className="text-base font-extrabold text-[var(--text)]">App</p>
+            <div className="mt-1">
+              <PushToggle className={`${row} text-left`} />
+              <InstallItem onDone={onClose} className={row} />
+            </div>
           </section>
-        ))}
-        <div className="mt-4 space-y-1 border-t border-[var(--stroke)] pt-3">
-          <PushToggle className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-[15px] font-semibold text-[var(--text)]" />
-          <InstallItem
-            onDone={onClose}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-[15px] font-semibold text-[var(--text)]"
-          />
-        </div>
+        </nav>
       </div>
     </div>
   );
 }
 
 function MobileNav() {
-  const [open, setOpen] = useState(false);
   const items: { to: Path; label: string; icon: LucideIcon }[] = [
     { to: "/", label: "Início", icon: Home },
     { to: "/musicas", label: "Músicas", icon: Music2 },
     { to: "/biblia", label: "Palavra", icon: BookMarked },
     { to: "/loja", label: "Loja", icon: ShoppingBag },
+    { to: "/livros", label: "Livros", icon: BookOpenText },
   ];
   return (
-    <>
-      <MobileMenu open={open} onClose={() => setOpen(false)} />
-      <nav
-        aria-label="Navegação"
-        className="fixed inset-x-0 bottom-0 z-[46] border-t border-white/5 bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
-      >
-        <div className="grid grid-cols-5">
-          {items.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.to === "/" }}
-              onClick={() => setOpen(false)}
-              className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--text-muted)]"
-              activeProps={{ className: "!text-[var(--text)] font-semibold" }}
-            >
-              <item.icon size={22} />
-              {item.label}
-            </Link>
-          ))}
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium ${open ? "text-[var(--text)]" : "text-[var(--text-muted)]"}`}
+    <nav
+      aria-label="Navegação"
+      className="fixed inset-x-0 bottom-0 z-[46] border-t border-white/5 bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+    >
+      <div className="grid grid-cols-5">
+        {items.map((item) => (
+          <Link
+            key={item.to}
+            to={item.to}
+            activeOptions={{ exact: item.to === "/" }}
+            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--text-muted)]"
+            activeProps={{ className: "!text-[var(--text)] font-semibold" }}
           >
-            <LayoutGrid size={22} />
-            Menu
-          </button>
-        </div>
-      </nav>
-    </>
+            <item.icon size={22} />
+            {item.label}
+          </Link>
+        ))}
+      </div>
+    </nav>
   );
 }
 

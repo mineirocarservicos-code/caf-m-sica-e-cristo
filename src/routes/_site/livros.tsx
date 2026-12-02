@@ -10,7 +10,7 @@ export const Route = createFileRoute("/_site/livros")({
   loader: async () => ({ books: await safe(listBooks()) }),
   head: () => ({
     meta: pageMeta({
-      title: "Livros",
+      title: "Biblioteca",
       description: "Folheie o livro Café, Música e Cristo aqui no site, página por página.",
       path: "/livros",
     }),
@@ -24,8 +24,8 @@ function Livros() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8">
-      <p className="kicker">Leia aqui</p>
-      <h1 className="page-title">Livros</h1>
+      <p className="kicker">Livros</p>
+      <h1 className="page-title">Nossa biblioteca</h1>
       <p className="mt-2 max-w-xl text-[var(--text-muted)]">
         Pegue seu café e folheie o livro página por página, como se estivesse com ele nas mãos.
       </p>
