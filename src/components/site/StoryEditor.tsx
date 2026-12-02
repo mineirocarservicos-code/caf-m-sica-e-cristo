@@ -55,6 +55,7 @@ export function StoryEditor({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [start, setStart] = useState<number | null>(null);
   const [lineStart, setLineStart] = useState<number | null>(null);
+  const [lineManual, setLineManual] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [result, setResult] = useState<Blob | null>(null);
   const [progress, setProgress] = useState(0);
@@ -121,16 +122,16 @@ export function StoryEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Frase inicial: estimativa pela posição do trecho (a pessoa pode trocar).
+  // Frase da letra: acompanha o trecho arrastado, até a pessoa escolher uma frase.
   useEffect(() => {
-    if (lineStart !== null || start === null || !duration || lyricsQ.isLoading) return;
+    if (lineManual || start === null || !duration || lyricsQ.isLoading) return;
     if (!lines.length) {
       setLineStart(-1);
       return;
     }
-    const guess = Math.round((start / duration) * lines.length);
-    setLineStart(Math.max(0, Math.min(lines.length - 1, guess)));
-  }, [lineStart, start, duration, lines, lyricsQ.isLoading]);
+    const guess = Math.max(0, Math.min(lines.length - 1, Math.round((start / duration) * lines.length)));
+    setLineStart((cur) => (cur === guess ? cur : guess));
+  }, [lineManual, start, duration, lines, lyricsQ.isLoading]);
 
   // Mostra a frase escolhida na fileira da letra
   const chipsRef = useRef<HTMLDivElement | null>(null);
@@ -360,7 +361,10 @@ export function StoryEditor({
             <div ref={chipsRef} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
               <button
                 type="button"
-                onClick={() => setLineStart(-1)}
+                onClick={() => {
+                  setLineManual(true);
+                  setLineStart(-1);
+                }}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${lineStart === -1 ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]"}`}
               >
                 Sem letra
@@ -372,7 +376,10 @@ export function StoryEditor({
                     key={i}
                     type="button"
                     data-line={i}
-                    onClick={() => setLineStart(i)}
+                    onClick={() => {
+                      setLineManual(true);
+                      setLineStart(i);
+                    }}
                     className={`max-w-[75vw] shrink-0 truncate rounded-full px-3 py-1.5 text-sm ${on ? (i === lineStart ? "bg-[var(--brand)] font-semibold text-[var(--brand-ink)]" : "bg-[var(--brand)]/25 text-[var(--text)]") : "bg-[var(--surface-2)] text-[var(--text-muted)]"}`}
                   >
                     {l}
