@@ -404,6 +404,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                       coverUrl: current.coverUrl,
                       audioUrl: current.audioUrl,
                       url: songLink(current.slug),
+                      slug: current.slug,
                       duration: current.duration || duration,
                       startAt: Math.max(0, currentTime - 2),
                     },

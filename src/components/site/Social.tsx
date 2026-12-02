@@ -118,6 +118,7 @@ export function SocialActions({
                 coverUrl: media.coverUrl,
                 audioUrl: media.audioUrl,
                 url,
+                slug,
                 duration: media.duration || (isCurrent ? player.duration : null),
                 // se a música estiver tocando, o vídeo usa o trecho que a pessoa está ouvindo
                 startAt: isCurrent ? Math.max(0, player.currentTime - 2) : 0,

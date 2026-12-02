@@ -1,8 +1,13 @@
-// "Cartão de Status" da música: imagem (ou vídeo curto com o disco girando e a
-// música tocando) no formato vertical 9:16, para WhatsApp Status, Instagram
-// Stories e afins. Tudo é gerado no próprio celular, sem servidor.
+// Vídeo de Status da música (9:16), no estilo Instagram: a pessoa escolhe o
+// trecho e a frase da letra, e o app monta um MP4 curto com a capa no fundo,
+// o disco girando, a letra passando, a música tocando e o link.
+// Tudo acontece no próprio celular: nada é enviado para servidor.
+//
+// Caminho rápido: WebCodecs (codifica o vídeo em poucos segundos, mais rápido
+// que o tempo real). Celulares sem WebCodecs: grava em tempo real (MediaRecorder).
 
-import { COLORS, drawLogo, drawWordmark, fontsReady, loadImage, wrap } from "./verseImage";
+import { ArrayBufferTarget, Muxer } from "@/vendor/mp4-muxer/index.js";
+import { COLORS, drawLogo, drawWordmark, fontsReady, loadImage } from "./verseImage";
 
 export type SongStoryData = {
   title: string;
@@ -11,19 +16,60 @@ export type SongStoryData = {
   audioUrl?: string | undefined;
   /** Link completo da música (ex.: https://cafemusicaecristo.com.br/m/slug). */
   url: string;
+  /** Endereço curto da música, para buscar a letra. */
+  slug?: string | undefined;
   /** Duração total da música em segundos (se souber). */
   duration?: number | null | undefined;
 };
 
+export type ClipOptions = {
+  /** Início do trecho (segundos). */
+  start: number;
+  /** Tamanho do trecho (segundos). */
+  seconds: number;
+  /** Frases da letra que passam no vídeo (já na ordem). */
+  lines: string[];
+};
+
+export const CLIP_SECONDS = 15;
+const SECONDS_PER_LINE = 3.75;
+const FPS = 30;
+
 const W = 1080;
 const H = 1920;
-const VINYL = { x: 540, y: 700, r: 360 };
+const OUT_W = 720;
+const OUT_H = 1280;
+const K = OUT_W / W;
+const VINYL = { x: 540, y: 585, r: 295 };
+const LYRICS_Y = 1285;
+const LINE_GAP = 82;
 
-type Prepared = {
-  base: HTMLCanvasElement; // fundo + textos (parte que não se mexe)
+export type Prepared = {
+  base: HTMLCanvasElement; // fundo + textos fixos (já no tamanho do vídeo)
+  disc: HTMLCanvasElement; // disco sem o selo
   cover: HTMLImageElement | null;
-  data: SongStoryData;
 };
+
+// ---------------------------------------------------------------- letra
+
+const SECTION =
+  /^[[(]?\s*(verso|refr[aã]o|pr[eé][- ]?refr[aã]o|ponte|fala|intro|introdu[cç][aã]o|final|coro|solo|outro|ministra[cç][aã]o)\b[^\])]*[\])]?\s*:?\s*$/i;
+
+/** Separa a letra em frases, sem títulos como "Verso 1" ou "[Refrão]". */
+export function lyricLines(lyrics: string | null | undefined): string[] {
+  if (!lyrics) return [];
+  return lyrics
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !SECTION.test(l) && !/^\[.*\]$/.test(l));
+}
+
+/** Quantas frases cabem no trecho. */
+export function linesPerClip(seconds = CLIP_SECONDS) {
+  return Math.max(1, Math.round(seconds / SECONDS_PER_LINE));
+}
+
+// ---------------------------------------------------------------- desenho
 
 function fmt(sec: number) {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;
@@ -44,6 +90,23 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+function fitFont(ctx: CanvasRenderingContext2D, text: string, weight: number, max: number, min: number, width: number) {
+  let size = max;
+  ctx.font = `${weight} ${size}px Inter, sans-serif`;
+  while (ctx.measureText(text).width > width && size > min) {
+    size -= 2;
+    ctx.font = `${weight} ${size}px Inter, sans-serif`;
+  }
+  return size;
+}
+
+function ellipsis(ctx: CanvasRenderingContext2D, text: string, width: number) {
+  if (ctx.measureText(text).width <= width) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(`${t}…`).width > width) t = t.slice(0, -1);
+  return `${t.trimEnd()}…`;
 }
 
 /** Fundo com a capa desfocada (funciona em qualquer celular, sem filtro de blur). */
@@ -74,15 +137,13 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | n
     ctx.fillStyle = r;
     ctx.fillRect(0, 0, W, H);
   }
-  // escurece para o texto ficar legível
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "rgba(18,13,10,0.55)");
-  g.addColorStop(0.45, "rgba(18,13,10,0.45)");
-  g.addColorStop(0.7, "rgba(18,13,10,0.82)");
+  g.addColorStop(0.4, "rgba(18,13,10,0.45)");
+  g.addColorStop(0.55, "rgba(18,13,10,0.8)");
   g.addColorStop(1, "rgba(18,13,10,0.96)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  // brilho caramelo atrás do disco
   const glow = ctx.createRadialGradient(VINYL.x, VINYL.y, VINYL.r * 0.6, VINYL.x, VINYL.y, VINYL.r * 1.5);
   glow.addColorStop(0, "rgba(227,168,92,0.35)");
   glow.addColorStop(1, "rgba(227,168,92,0)");
@@ -93,42 +154,31 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | n
 function drawStatic(ctx: CanvasRenderingContext2D, data: SongStoryData, cover: HTMLImageElement | null) {
   drawBackdrop(ctx, cover);
 
-  // topo: logo + nome
-  drawLogo(ctx, 80, 130, 84);
-  drawWordmark(ctx, 184, 172, 40);
+  drawLogo(ctx, 80, 110, 84);
+  drawWordmark(ctx, 184, 152, 40);
   ctx.save();
   ctx.font = "600 26px Inter, sans-serif";
   ctx.fillStyle = COLORS.brand;
   ctx.textBaseline = "middle";
-  ctx.fillText("TOCANDO AGORA", 186, 222);
+  ctx.fillText("TOCANDO AGORA", 186, 202);
   ctx.restore();
 
-  // título
+  // título e cantor
   ctx.save();
   ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
   ctx.fillStyle = COLORS.cream;
-  let size = 78;
-  ctx.font = `800 ${size}px Inter, sans-serif`;
-  let lines = wrap(ctx, data.title, 900);
-  if (lines.length > 2) {
-    size = 62;
-    ctx.font = `800 ${size}px Inter, sans-serif`;
-    lines = wrap(ctx, data.title, 920).slice(0, 2);
-  }
-  let y = 1200;
-  for (const l of lines) {
-    ctx.fillText(l, W / 2, y);
-    y += size * 1.15;
-  }
+  fitFont(ctx, data.title, 800, 72, 46, 940);
+  ctx.fillText(ellipsis(ctx, data.title, 960), W / 2, 1010);
   if (data.artist) {
-    ctx.font = "500 40px Inter, sans-serif";
+    ctx.font = "500 38px Inter, sans-serif";
     ctx.fillStyle = COLORS.muted;
-    ctx.fillText(data.artist, W / 2, y + 6);
+    ctx.fillText(ellipsis(ctx, data.artist, 900), W / 2, 1068);
   }
   ctx.restore();
 
-  // controles (anterior, pausa, próxima)
-  const cy = 1545;
+  // controles
+  const cy = 1600;
   ctx.save();
   ctx.fillStyle = COLORS.cream;
   const tri = (x: number, dir: 1 | -1) => {
@@ -145,11 +195,11 @@ function drawStatic(ctx: CanvasRenderingContext2D, data: SongStoryData, cover: H
   ctx.fillRect(776, cy - 24, 8, 48);
   ctx.fillStyle = COLORS.brand;
   ctx.beginPath();
-  ctx.arc(W / 2, cy, 66, 0, Math.PI * 2);
+  ctx.arc(W / 2, cy, 62, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = COLORS.brandInk;
-  ctx.fillRect(W / 2 - 22, cy - 26, 14, 52);
-  ctx.fillRect(W / 2 + 8, cy - 26, 14, 52);
+  ctx.fillRect(W / 2 - 21, cy - 25, 14, 50);
+  ctx.fillRect(W / 2 + 7, cy - 25, 14, 50);
   ctx.restore();
 
   // link
@@ -158,27 +208,21 @@ function drawStatic(ctx: CanvasRenderingContext2D, data: SongStoryData, cover: H
   ctx.textAlign = "center";
   ctx.font = "600 30px Inter, sans-serif";
   ctx.fillStyle = COLORS.cream;
-  ctx.fillText("Ouça a música completa em", W / 2, 1690);
-  let ls = 38;
-  ctx.font = `800 ${ls}px Inter, sans-serif`;
-  while (ctx.measureText(link).width > 860 && ls > 24) {
-    ls -= 2;
-    ctx.font = `800 ${ls}px Inter, sans-serif`;
-  }
-  const lw = Math.min(960, ctx.measureText(link).width + 80);
+  ctx.fillText("Ouça a música completa em", W / 2, 1718);
+  fitFont(ctx, link, 800, 38, 24, 860);
+  const lw = Math.min(980, ctx.measureText(link).width + 80);
   ctx.fillStyle = COLORS.brand;
-  roundRect(ctx, (W - lw) / 2, 1718, lw, 80, 40);
+  roundRect(ctx, (W - lw) / 2, 1745, lw, 80, 40);
   ctx.fill();
   ctx.fillStyle = COLORS.brandInk;
   ctx.textBaseline = "middle";
-  ctx.fillText(link, W / 2, 1759);
+  ctx.fillText(link, W / 2, 1786);
   ctx.restore();
 }
 
-function drawVinyl(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null, angle: number) {
+function drawDisc(ctx: CanvasRenderingContext2D) {
   const { x, y, r } = VINYL;
   ctx.save();
-  // sombra
   ctx.shadowColor = "rgba(0,0,0,0.6)";
   ctx.shadowBlur = 60;
   ctx.shadowOffsetY = 24;
@@ -187,19 +231,19 @@ function drawVinyl(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
-
-  // sulcos
   ctx.save();
   ctx.lineWidth = 2;
-  for (let rr = r * 0.42; rr < r * 0.97; rr += 9) {
-    ctx.strokeStyle = `rgba(255,255,255,${0.035 + ((rr / 9) % 3) * 0.012})`;
+  for (let rr = r * 0.42; rr < r * 0.97; rr += 8) {
+    ctx.strokeStyle = `rgba(255,255,255,${0.035 + (Math.round(rr / 8) % 3) * 0.012})`;
     ctx.beginPath();
     ctx.arc(x, y, rr, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.restore();
+}
 
-  // selo central (capa) girando
+function drawLabelAndArm(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null, angle: number) {
+  const { x, y, r } = VINYL;
   const lr = r * 0.4;
   ctx.save();
   ctx.translate(x, y);
@@ -216,21 +260,20 @@ function drawVinyl(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null
     ctx.fillStyle = COLORS.brand;
     ctx.fillRect(-lr, -lr, lr * 2, lr * 2);
     ctx.fillStyle = COLORS.brandInk;
-    ctx.font = "800 32px Inter, sans-serif";
+    ctx.font = "800 28px Inter, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("Café, Música", 0, -20);
-    ctx.fillText("e Cristo", 0, 22);
+    ctx.fillText("Café, Música", 0, -18);
+    ctx.fillText("e Cristo", 0, 20);
   }
   ctx.restore();
 
-  // furo
   ctx.fillStyle = "#0a0807";
   ctx.beginPath();
-  ctx.arc(x, y, 12, 0, Math.PI * 2);
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
   ctx.fill();
 
-  // reflexo fixo (dá a sensação de vinil de verdade)
+  // reflexo fixo
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -248,25 +291,26 @@ function drawVinyl(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null
   // braço da agulha
   ctx.save();
   ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.strokeStyle = "#cfc6b8";
-  ctx.lineWidth = 16;
+  ctx.lineWidth = 14;
   ctx.beginPath();
-  ctx.moveTo(960, 330);
-  ctx.lineTo(905, 640);
-  ctx.lineTo(835, 760);
+  ctx.moveTo(905, 300);
+  ctx.lineTo(872, 545);
+  ctx.lineTo(808, 650);
   ctx.stroke();
   ctx.fillStyle = "#e9e2d6";
   ctx.beginPath();
-  ctx.arc(960, 330, 34, 0, Math.PI * 2);
+  ctx.arc(905, 300, 30, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = COLORS.brand;
   ctx.beginPath();
-  ctx.arc(960, 330, 14, 0, Math.PI * 2);
+  ctx.arc(905, 300, 12, 0, Math.PI * 2);
   ctx.fill();
-  ctx.translate(835, 760);
-  ctx.rotate(-0.5);
+  ctx.translate(808, 650);
+  ctx.rotate(-0.55);
   ctx.fillStyle = "#e9e2d6";
-  roundRect(ctx, -22, -14, 52, 40, 8);
+  roundRect(ctx, -20, -12, 46, 36, 7);
   ctx.fill();
   ctx.restore();
 }
@@ -274,7 +318,7 @@ function drawVinyl(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | null
 function drawProgress(ctx: CanvasRenderingContext2D, pos: number, total: number) {
   const x0 = 140;
   const x1 = 940;
-  const y = 1415;
+  const y = 1468;
   const p = total > 0 ? Math.min(1, Math.max(0, pos / total)) : 0.35;
   ctx.save();
   ctx.fillStyle = "rgba(244,240,232,0.22)";
@@ -285,65 +329,334 @@ function drawProgress(ctx: CanvasRenderingContext2D, pos: number, total: number)
   ctx.fill();
   ctx.fillStyle = COLORS.cream;
   ctx.beginPath();
-  ctx.arc(x0 + (x1 - x0) * p, y, 16, 0, Math.PI * 2);
+  ctx.arc(x0 + (x1 - x0) * p, y, 15, 0, Math.PI * 2);
   ctx.fill();
   if (total > 0) {
     ctx.font = "500 28px Inter, sans-serif";
     ctx.fillStyle = COLORS.muted;
+    ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
-    ctx.fillText(fmt(pos), x0, y + 52);
+    ctx.fillText(fmt(pos), x0, y + 50);
     ctx.textAlign = "right";
-    ctx.fillText(fmt(total), x1, y + 52);
+    ctx.fillText(fmt(total), x1, y + 50);
   }
   ctx.restore();
 }
 
-async function prepare(data: SongStoryData): Promise<Prepared> {
+const ease = (u: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
+
+/** Letra passando: frase atual em destaque, a anterior e a próxima apagadinhas. */
+function drawLyrics(ctx: CanvasRenderingContext2D, lines: string[], t: number, seconds: number) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, LYRICS_Y - 150, W, 300);
+  ctx.clip();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  if (!lines.length) {
+    ctx.font = "italic 500 36px Inter, sans-serif";
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText("Coloque o fone, pegue seu café", W / 2, LYRICS_Y - 26);
+    ctx.fillText("e tenha um momento a sós com Deus.", W / 2, LYRICS_Y + 26);
+    ctx.restore();
+    return;
+  }
+
+  const per = seconds / lines.length;
+  const idx = Math.min(lines.length - 1, Math.floor(t / per));
+  const since = t - idx * per;
+  const u = idx === 0 ? 1 : since / 0.45;
+  const shift = (1 - ease(u)) * LINE_GAP;
+
+  for (let k = -1; k <= 2; k++) {
+    const text = lines[idx + k];
+    if (!text) continue;
+    const y = LYRICS_Y + k * LINE_GAP + shift;
+    // o destaque passa da frase anterior para a atual durante a rolagem
+    const focus = k === 0 ? ease(u) : k === -1 ? 1 - ease(u) : 0;
+    const weight = focus > 0.5 ? 800 : 600;
+    fitFont(ctx, text, weight, Math.round(34 + 16 * focus), 28, 960);
+    ctx.globalAlpha = 0.38 + 0.62 * focus;
+    ctx.fillStyle = COLORS.cream;
+    ctx.fillText(ellipsis(ctx, text, 990), W / 2, y);
+  }
+  ctx.restore();
+}
+
+function makeCanvas(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+/** Prepara as partes fixas (uma vez por música). */
+export async function prepareStory(data: SongStoryData): Promise<Prepared> {
   await fontsReady();
   const cover = data.coverUrl ? await loadImage(data.coverUrl) : null;
-  const base = document.createElement("canvas");
-  base.width = W;
-  base.height = H;
-  const ctx = base.getContext("2d");
-  if (!ctx) throw new Error("Seu navegador não conseguiu desenhar a imagem.");
-  drawStatic(ctx, data, cover);
-  return { base, cover, data };
+  const base = makeCanvas(OUT_W, OUT_H);
+  const bctx = base.getContext("2d");
+  const disc = makeCanvas(OUT_W, OUT_H);
+  const dctx = disc.getContext("2d");
+  if (!bctx || !dctx) throw new Error("Seu navegador não conseguiu desenhar a imagem.");
+  bctx.scale(K, K);
+  drawStatic(bctx, data, cover);
+  dctx.scale(K, K);
+  drawDisc(dctx);
+  return { base, disc, cover };
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, p: Prepared, angle: number, pos: number, total: number) {
+/** Desenha um quadro do vídeo (canvas de 720 × 1280). `t` = segundos dentro do trecho. */
+export function drawStoryFrame(
+  ctx: CanvasRenderingContext2D,
+  p: Prepared,
+  clip: ClipOptions,
+  t: number,
+  total: number,
+) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(p.base, 0, 0);
-  drawVinyl(ctx, p.cover, angle);
-  drawProgress(ctx, pos, total);
+  ctx.drawImage(p.disc, 0, 0);
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+  // 33⅓ rotações por minuto
+  drawLabelAndArm(ctx, p.cover, (clip.start + t) * ((Math.PI * 2 * 33.3) / 60));
+  drawLyrics(ctx, clip.lines, t, clip.seconds);
+  drawProgress(ctx, clip.start + t, total);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-/** Imagem 1080 × 1920 (PNG) do player com o disco. */
-export async function renderSongStoryImage(data: SongStoryData, position = 0): Promise<Blob> {
-  const p = await prepare(data);
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Seu navegador não conseguiu desenhar a imagem.");
-  const total = data.duration ?? 0;
-  drawFrame(ctx, p, 0.6, total > 0 ? Math.min(position, total) : 0, total);
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Falha ao gerar a imagem"))), "image/png"),
-  );
+export function newStoryCanvas() {
+  return makeCanvas(OUT_W, OUT_H);
 }
 
-/** Formato de vídeo que o WhatsApp aceita (MP4). Retorna null se o celular não grava MP4. */
-export function videoMimeType(): string | null {
-  if (typeof window === "undefined" || typeof MediaRecorder === "undefined") return null;
-  const c = document.createElement("canvas") as HTMLCanvasElement & { captureStream?: unknown };
-  if (typeof c.captureStream !== "function") return null;
-  const types = [
+// ---------------------------------------------------------------- áudio
+
+const audioCache = new Map<string, Promise<AudioBuffer>>();
+
+/** Baixa e decodifica a música (48 kHz), guardando para não baixar de novo. */
+export function loadSongAudio(url: string): Promise<AudioBuffer> {
+  let p = audioCache.get(url);
+  if (!p) {
+    p = (async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("Não foi possível carregar a música.");
+      const bytes = await res.arrayBuffer();
+      try {
+        const off = new OfflineAudioContext(2, 48000, 48000);
+        return await off.decodeAudioData(bytes.slice(0));
+      } catch {
+        const AC =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ac = new AC();
+        try {
+          return await ac.decodeAudioData(bytes);
+        } finally {
+          void ac.close();
+        }
+      }
+    })();
+    audioCache.set(url, p);
+    p.catch(() => audioCache.delete(url));
+  }
+  return p;
+}
+
+/** Onda da música (valores de 0 a 1) para desenhar o seletor de trecho. */
+export function waveform(buffer: AudioBuffer, bins = 64): number[] {
+  const data = buffer.getChannelData(0);
+  const step = Math.max(1, Math.floor(data.length / bins));
+  const out: number[] = [];
+  for (let b = 0; b < bins; b++) {
+    let max = 0;
+    for (let i = b * step; i < (b + 1) * step; i += 32) {
+      const v = Math.abs(data[i] ?? 0);
+      if (v > max) max = v;
+    }
+    out.push(max);
+  }
+  const peak = Math.max(0.01, ...out);
+  return out.map((v) => Math.max(0.08, v / peak));
+}
+
+/** Copia o trecho do áudio com entrada e saída suaves. */
+function sliceAudio(buffer: AudioBuffer, start: number, seconds: number) {
+  const sr = buffer.sampleRate;
+  const from = Math.floor(start * sr);
+  const len = Math.max(0, Math.min(Math.floor(seconds * sr), buffer.length - from));
+  const chans = Math.min(2, buffer.numberOfChannels);
+  const out: Float32Array[] = [];
+  const fadeIn = Math.floor(0.6 * sr);
+  const fadeOut = Math.floor(1.4 * sr);
+  for (let c = 0; c < 2; c++) {
+    const src = buffer.getChannelData(Math.min(c, chans - 1));
+    const a = new Float32Array(len);
+    a.set(src.subarray(from, from + len));
+    for (let i = 0; i < fadeIn && i < len; i++) a[i] = (a[i] ?? 0) * (i / fadeIn);
+    for (let i = 0; i < fadeOut && i < len; i++) a[len - 1 - i] = (a[len - 1 - i] ?? 0) * (i / fadeOut);
+    out.push(a);
+  }
+  return { channels: out, length: len };
+}
+
+// ---------------------------------------------------------------- vídeo
+
+type Progress = (p: number) => void;
+const abortErr = () => new DOMException("Cancelado", "AbortError");
+
+async function pickVideoCodec(): Promise<string | null> {
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
+  for (const codec of ["avc1.4d0028", "avc1.42e028", "avc1.640028", "avc1.42001f"]) {
+    try {
+      const r = await VideoEncoder.isConfigSupported({
+        codec,
+        width: OUT_W,
+        height: OUT_H,
+        bitrate: 2_500_000,
+        framerate: FPS,
+        avc: { format: "avc" },
+      });
+      if (r.supported) return codec;
+    } catch {
+      /* tenta o próximo */
+    }
+  }
+  return null;
+}
+
+type AudioCodec = { codec: string; mux: "aac" | "opus" };
+
+async function pickAudioCodec(sampleRate: number): Promise<AudioCodec | null> {
+  if (typeof AudioEncoder === "undefined" || typeof AudioData === "undefined") return null;
+  const options: AudioCodec[] = [
+    { codec: "mp4a.40.2", mux: "aac" },
+    { codec: "opus", mux: "opus" },
+  ];
+  for (const o of options) {
+    try {
+      const r = await AudioEncoder.isConfigSupported({
+        codec: o.codec,
+        sampleRate,
+        numberOfChannels: 2,
+        bitrate: 128_000,
+      });
+      if (r.supported) return o;
+    } catch {
+      /* tenta o próximo */
+    }
+  }
+  return null;
+}
+
+/** Caminho rápido: monta o MP4 com WebCodecs (poucos segundos). */
+async function encodeFast(
+  p: Prepared,
+  buffer: AudioBuffer,
+  clip: ClipOptions,
+  vcodec: string,
+  acodec: AudioCodec,
+  onProgress?: Progress,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const sr = buffer.sampleRate;
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: OUT_W, height: OUT_H, frameRate: FPS },
+    audio: { codec: acodec.mux, numberOfChannels: 2, sampleRate: sr },
+    fastStart: "in-memory",
+    firstTimestampBehavior: "offset",
+  });
+  let failure: unknown = null;
+  const venc = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => {
+      failure = e;
+    },
+  });
+  venc.configure({
+    codec: vcodec,
+    width: OUT_W,
+    height: OUT_H,
+    bitrate: 2_500_000,
+    framerate: FPS,
+    avc: { format: "avc" },
+  });
+  const aenc = new AudioEncoder({
+    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+    error: (e) => {
+      failure = e;
+    },
+  });
+  aenc.configure({ codec: acodec.codec, sampleRate: sr, numberOfChannels: 2, bitrate: 128_000 });
+
+  try {
+    // áudio
+    const a = sliceAudio(buffer, clip.start, clip.seconds);
+    const left = a.channels[0] ?? new Float32Array(0);
+    const right = a.channels[1] ?? left;
+    const CH = 4096;
+    for (let off = 0; off < a.length; off += CH) {
+      const n = Math.min(CH, a.length - off);
+      const planar = new Float32Array(n * 2);
+      planar.set(left.subarray(off, off + n), 0);
+      planar.set(right.subarray(off, off + n), n);
+      const ad = new AudioData({
+        format: "f32-planar",
+        sampleRate: sr,
+        numberOfFrames: n,
+        numberOfChannels: 2,
+        timestamp: Math.round((off / sr) * 1e6),
+        data: planar,
+      });
+      aenc.encode(ad);
+      ad.close();
+    }
+
+    // vídeo
+    const total = buffer.duration;
+    const cv = newStoryCanvas();
+    const ctx = cv.getContext("2d");
+    if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
+    const frames = Math.round(clip.seconds * FPS);
+    for (let i = 0; i < frames; i++) {
+      if (signal?.aborted) throw abortErr();
+      if (failure) throw failure;
+      drawStoryFrame(ctx, p, clip, i / FPS, total);
+      const frame = new VideoFrame(cv, {
+        timestamp: Math.round((i * 1e6) / FPS),
+        duration: Math.round(1e6 / FPS),
+      });
+      venc.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
+      frame.close();
+      if (i % 6 === 0) onProgress?.(i / frames);
+      while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+      if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    await Promise.all([venc.flush(), aenc.flush()]);
+    if (failure) throw failure;
+    muxer.finalize();
+    onProgress?.(1);
+    return new Blob([muxer.target.buffer], { type: "video/mp4" });
+  } finally {
+    for (const enc of [venc, aenc]) {
+      try {
+        if (enc.state !== "closed") enc.close();
+      } catch {
+        /* já fechado */
+      }
+    }
+  }
+}
+
+function recorderMime(): string | null {
+  if (typeof MediaRecorder === "undefined") return null;
+  for (const t of [
     "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
     "video/mp4;codecs=avc1,mp4a.40.2",
     "video/mp4;codecs=avc1,opus",
-    "video/mp4;codecs=avc1",
     "video/mp4",
-  ];
-  for (const t of types) {
+  ]) {
     try {
       if (MediaRecorder.isTypeSupported(t)) return t;
     } catch {
@@ -353,109 +666,110 @@ export function videoMimeType(): string | null {
   return null;
 }
 
-/**
- * Grava um vídeo curto (padrão 15 s) com o disco girando e o trecho da música
- * tocando. A gravação acontece em tempo real, em silêncio (não sai som no celular).
- */
-export async function recordSongStoryVideo(
-  data: SongStoryData,
+/** Plano B (celulares sem WebCodecs): grava em tempo real, em silêncio. */
+async function recordRealtime(
+  p: Prepared,
+  buffer: AudioBuffer,
+  clip: ClipOptions,
+  actx: AudioContext,
+  onProgress?: Progress,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const mime = recorderMime();
+  if (!mime) throw new Error("Este celular não consegue gerar vídeo.");
+  await actx.resume().catch(() => undefined);
+  const cv = newStoryCanvas();
+  const ctx = cv.getContext("2d");
+  if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
+  const total = buffer.duration;
+  drawStoryFrame(ctx, p, clip, 0, total);
+  const vstream = (cv as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(FPS);
+  const dest = actx.createMediaStreamDestination();
+  const gain = actx.createGain();
+  const src = actx.createBufferSource();
+  src.buffer = buffer;
+  src.connect(gain).connect(dest);
+  const now = actx.currentTime;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(1, now + 0.6);
+  gain.gain.setValueAtTime(1, now + clip.seconds - 1.4);
+  gain.gain.linearRampToValueAtTime(0, now + clip.seconds);
+  const stream = new MediaStream([...vstream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const rec = new MediaRecorder(stream, {
+    mimeType: mime,
+    videoBitsPerSecond: 2_500_000,
+    audioBitsPerSecond: 128_000,
+  });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
+  };
+  const done = new Promise<Blob>((resolve) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
+  });
+  rec.start(500);
+  src.start(0, clip.start, clip.seconds + 0.5);
+  const t0 = performance.now();
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      drawStoryFrame(ctx, p, clip, Math.min(t, clip.seconds), total);
+      onProgress?.(Math.min(1, t / clip.seconds));
+      if (t >= clip.seconds || signal?.aborted) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  rec.stop();
+  try {
+    src.stop();
+  } catch {
+    /* já parou */
+  }
+  stream.getTracks().forEach((t) => t.stop());
+  if (signal?.aborted) throw abortErr();
+  return done;
+}
+
+/** O celular consegue fazer vídeo? ("fast" = em segundos; "realtime" = 15 s; null = só imagem). */
+export async function videoSupport(sampleRate = 48000): Promise<"fast" | "realtime" | null> {
+  if (typeof window === "undefined") return null;
+  if ((await pickVideoCodec()) && (await pickAudioCodec(sampleRate))) return "fast";
+  return recorderMime() ? "realtime" : null;
+}
+
+/** Gera o MP4 do trecho escolhido. */
+export async function makeStoryVideo(
+  p: Prepared,
+  buffer: AudioBuffer,
+  clip: ClipOptions,
   opts: {
-    seconds?: number | undefined;
-    startAt?: number | undefined;
-    onProgress?: ((p: number) => void) | undefined;
+    actx?: AudioContext | undefined;
+    onProgress?: Progress | undefined;
     signal?: AbortSignal | undefined;
   } = {},
 ): Promise<Blob> {
-  const mime = videoMimeType();
-  if (!mime) throw new Error("Este celular não consegue gerar o vídeo. Use a imagem.");
-  const seconds = opts.seconds ?? 15;
-
-  // O áudio precisa ser criado logo no toque do botão (regra dos navegadores).
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  const actx = new AC();
-  void actx.resume();
-
-  try {
-    const [p, buffer] = await Promise.all([
-      prepare(data),
-      (async () => {
-        if (!data.audioUrl) return null;
-        try {
-          const res = await fetch(data.audioUrl);
-          if (!res.ok) return null;
-          return await actx.decodeAudioData(await res.arrayBuffer());
-        } catch {
-          return null;
-        }
-      })(),
-    ]);
-    if (opts.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
-
-    const total = buffer?.duration ?? data.duration ?? 0;
-    let startAt = opts.startAt ?? 0;
-    if (total > 0) startAt = Math.max(0, Math.min(startAt, total - seconds));
-
-    // vídeo em 720 × 1280 (leve, rápido para enviar)
-    const canvas = document.createElement("canvas");
-    canvas.width = 720;
-    canvas.height = 1280;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
-    ctx.scale(720 / W, 1280 / H);
-    drawFrame(ctx, p, 0, startAt, total);
-
-    const videoStream = (canvas as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(30);
-    const tracks = [...videoStream.getVideoTracks()];
-    let source: AudioBufferSourceNode | null = null;
-    if (buffer) {
-      const dest = actx.createMediaStreamDestination();
-      const gain = actx.createGain();
-      source = actx.createBufferSource();
-      source.buffer = buffer;
-      source.connect(gain).connect(dest);
-      const now = actx.currentTime;
-      gain.gain.setValueAtTime(0, now);
-      gain.gain.linearRampToValueAtTime(1, now + 0.8);
-      gain.gain.setValueAtTime(1, now + seconds - 1.5);
-      gain.gain.linearRampToValueAtTime(0, now + seconds);
-      tracks.push(...dest.stream.getAudioTracks());
-    }
-    const stream = new MediaStream(tracks);
-    const recorder = new MediaRecorder(stream, {
-      mimeType: mime,
-      videoBitsPerSecond: 2_500_000,
-      audioBitsPerSecond: 128_000,
-    });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    const done = new Promise<Blob>((resolve) => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mime.split(";")[0] ?? "video/mp4" }));
-    });
-
-    recorder.start(500);
-    source?.start(0, startAt, seconds + 0.5);
-    const t0 = performance.now();
-    await new Promise<void>((resolve) => {
-      const tick = () => {
-        const t = (performance.now() - t0) / 1000;
-        // 33⅓ rotações por minuto
-        drawFrame(ctx, p, t * ((Math.PI * 2 * 33.3) / 60), startAt + t, total);
-        opts.onProgress?.(Math.min(1, t / seconds));
-        if (t >= seconds || opts.signal?.aborted) resolve();
-        else requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    });
-    recorder.stop();
+  const vcodec = await pickVideoCodec();
+  const acodec = vcodec ? await pickAudioCodec(buffer.sampleRate) : null;
+  if (vcodec && acodec) {
     try {
-      source?.stop();
-    } catch {
-      /* já parou */
+      return await encodeFast(p, buffer, clip, vcodec, acodec, opts.onProgress, opts.signal);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      /* cai para o plano B */
     }
-    stream.getTracks().forEach((t) => t.stop());
-    if (opts.signal?.aborted) throw new DOMException("Cancelado", "AbortError");
-    return await done;
-  } finally {
-    void actx.close();
   }
+  if (!opts.actx) throw new Error("Este celular não consegue gerar vídeo.");
+  return recordRealtime(p, buffer, clip, opts.actx, opts.onProgress, opts.signal);
+}
+
+/** Imagem (PNG) de um quadro, para celulares que não fazem vídeo. */
+export async function storyImage(p: Prepared, clip: ClipOptions, total: number): Promise<Blob> {
+  const cv = newStoryCanvas();
+  const ctx = cv.getContext("2d");
+  if (!ctx) throw new Error("Seu navegador não conseguiu desenhar a imagem.");
+  drawStoryFrame(ctx, p, clip, 0, total);
+  return new Promise((resolve, reject) =>
+    cv.toBlob((b) => (b ? resolve(b) : reject(new Error("Falha ao gerar a imagem"))), "image/png"),
+  );
 }
