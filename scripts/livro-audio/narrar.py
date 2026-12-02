@@ -20,7 +20,8 @@ RATE = os.environ.get("VOZ_VELOCIDADE", "-4%")
 
 
 def http(url, data=None, headers=None, method=None):
-    req = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+    h = {"User-Agent": "Mozilla/5.0 (CafeMusicaECristo narracao; GitHub Actions)", **(headers or {})}
+    req = urllib.request.Request(url, data=data, headers=h, method=method)
     with urllib.request.urlopen(req, timeout=120) as r:
         return r.read()
 
