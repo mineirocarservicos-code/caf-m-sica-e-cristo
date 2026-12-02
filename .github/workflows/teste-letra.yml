@@ -1,0 +1,26 @@
+name: Teste da letra automática
+on:
+  workflow_dispatch:
+    inputs:
+      musica:
+        default: escuto-a-voz
+      modelo:
+        default: small
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q faster-whisper==1.1.1
+      - name: Baixar música e letra
+        run: |
+          set -a; . ./.env; set +a
+          curl -s "$VITE_SUPABASE_URL/rest/v1/songs?slug=eq.${{ inputs.musica }}&select=lyrics,audio_path" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" > s.json
+          python3 -c "import json;d=json.load(open('s.json'))[0];open('letra.txt','w').write(d['lyrics'] or '');open('path.txt','w').write(d['audio_path'])"
+          curl -sL "https://cafemusicaecristo.com.br/f/audio/$(cat path.txt)" -o a.mp3
+          ls -la a.mp3; echo "--- letra ---"; cat letra.txt
+      - name: Sincronizar
+        run: time python3 scripts/status-video/align.py a.mp3 letra.txt ${{ inputs.modelo }} | python3 -c "import sys,json;[print('%6.2f  %s'%(c['t'],c['text'])) for c in json.loads(sys.stdin.read())]"
