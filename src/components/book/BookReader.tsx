@@ -23,7 +23,7 @@ const DURATION = 700;
 function spreadOf(page: number) {
   return Math.floor((page + 1) / 2);
 }
-function spreadPages(s: number, total: number): [number, number] {
+export function spreadPages(s: number, total: number): [number, number] {
   if (s === 0) return [-1, 0];
   const l = 2 * s - 1;
   const r = 2 * s;

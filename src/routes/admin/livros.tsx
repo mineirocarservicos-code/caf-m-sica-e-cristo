@@ -2,7 +2,20 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, ExternalLink, FileUp, Loader2, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { coverPath, deleteBook, listBooks, removeDir, saveBook, slugify, uploadPage, type Book } from "@/lib/books";
+import {
+  coverPath,
+  deleteBook,
+  detectToc,
+  listBooks,
+  removeDir,
+  saveBook,
+  slugify,
+  textToToc,
+  tocToText,
+  uploadPage,
+  uploadTexts,
+  type Book,
+} from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pdfToImages } from "@/lib/pdfPages";
 
@@ -105,6 +118,7 @@ function BookForm({
   const [subtitle, setSubtitle] = useState(book?.subtitle ?? "Para ler, ouvir e se apaixonar… por Jesus.");
   const [description, setDescription] = useState(book?.description ?? "");
   const [published, setPublished] = useState(book?.is_published ?? false);
+  const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -123,6 +137,7 @@ function BookForm({
         description: description.trim() || null,
         is_published: published,
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
+        ...(book && !file ? { toc: textToToc(tocText) } : {}),
       });
 
       if (file) {
@@ -133,10 +148,12 @@ function BookForm({
         const pending = new Set<Promise<void>>();
         let sent = 0;
         let total = 0;
+        const texts: string[] = [];
         const info = await pdfToImages(
           file,
-          async (n, blob, inf) => {
+          async (n, blob, inf, text) => {
             total = inf.pages;
+            texts[n - 1] = text;
             setProgress({ done: sent, total });
             const p = uploadPage(dir, n, blob).then(() => {
               sent++;
@@ -150,12 +167,17 @@ function BookForm({
         );
         await Promise.all(pending);
         const old = saved.pages_dir;
+        const text_path = await uploadTexts(dir, texts);
+        const toc = detectToc(texts);
         saved = await saveBook(saved.id, {
           pages_dir: dir,
           page_count: info.pages,
           page_width: info.width,
           page_height: info.height,
+          text_path,
+          toc,
         });
+        setTocText(tocToText(toc));
         if (old && old !== dir) void removeDir(old).catch(() => undefined);
         setFile(null);
       }
@@ -220,6 +242,29 @@ function BookForm({
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
       </label>
+
+      {book && (
+        <label className="block text-sm font-semibold">
+          Sumário (uma linha por item: página - Capítulo N · nome)
+          <textarea
+            value={tocText}
+            onChange={(e) => setTocText(e.target.value)}
+            rows={6}
+            placeholder={"12 - Capítulo 1 · Lavo a minha rede\n20 - Capítulo 2 · Escuto a voz"}
+            className={`${input} font-mono text-xs`}
+          />
+          <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
+            Ao enviar um PDF, o sumário é montado sozinho pelas páginas que começam com “Capítulo”. Se algo ficar
+            errado, corrija aqui e salve. A página é a do leitor (capa = 1).
+          </span>
+        </label>
+      )}
+
+      {book && book.page_count > 0 && !book.text_path && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Envie o PDF de novo para ativar o sumário automático e a narração (leitura em voz alta).
+        </p>
+      )}
 
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-5 w-5" />

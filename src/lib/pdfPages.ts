@@ -7,6 +7,7 @@ type PdfPage = {
     promise: Promise<void>;
   };
   cleanup: () => void;
+  getTextContent: () => Promise<{ items: { str?: string; hasEOL?: boolean; transform?: number[] }[] }>;
 };
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy: () => Promise<void> };
 type PdfJs = {
@@ -46,7 +47,7 @@ export type PdfInfo = { pages: number; width: number; height: number };
  */
 export async function pdfToImages(
   file: File,
-  onPage: (n: number, blob: Blob, info: PdfInfo) => Promise<void>,
+  onPage: (n: number, blob: Blob, info: PdfInfo, text: string) => Promise<void>,
   opts: { width?: number; quality?: number; signal?: AbortSignal } = {},
 ): Promise<PdfInfo> {
   const lib = await loadPdfJs();
@@ -74,11 +75,36 @@ export async function pdfToImages(
       const blob = await new Promise<Blob>((res, rej) =>
         canvas.toBlob((b) => (b ? res(b) : rej(new Error("Falha ao gerar a página"))), "image/jpeg", opts.quality ?? 0.86),
       );
+      let text = "";
+      try {
+        text = pageText(await page.getTextContent());
+      } catch {
+        /* página sem texto (só imagem) */
+      }
       page.cleanup();
-      await onPage(n, blob, info);
+      await onPage(n, blob, info, text);
     }
     return info;
   } finally {
     void doc.destroy();
   }
+}
+
+/** Junta os pedaços de texto da página em linhas legíveis. */
+function pageText(content: { items: { str?: string; hasEOL?: boolean; transform?: number[] }[] }) {
+  let out = "";
+  let lastY: number | null = null;
+  for (const it of content.items) {
+    const str = it.str ?? "";
+    const y = it.transform?.[5] ?? null;
+    if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n";
+    out += str;
+    if (it.hasEOL) out += "\n";
+    if (y !== null) lastY = y;
+  }
+  return out
+    .replace(/[ \t]+/g, " ")
+    .replace(/ *\n */g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
