@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEven
 import { getSongBySlug } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { downloadBlob } from "@/lib/verseImage";
-import { storyKey } from "@/lib/storyKey";
 import { fileUrl } from "@/lib/db";
 import { cutStoryClip, warmStoryIndex } from "@/lib/storyCut";
 import {
@@ -77,7 +76,9 @@ export function StoryEditor({
   // vídeo já pronto (feito pelo GitHub) e em dia com a música?
   const ready = useMemo(() => {
     const s = songQ.data;
-    if (!s?.story_video || s.story_video.key !== storyKey(s)) return null;
+    // usa o vídeo pronto mesmo que um detalhe da música tenha mudado há pouco
+    // (o GitHub refaz sozinho); montar no celular é lento demais
+    if (!s?.story_video?.bin || !s.story_video.idx) return null;
     const bin = fileUrl("audio", s.story_video.bin);
     const idx = fileUrl("audio", s.story_video.idx);
     return bin && idx ? { bin, idx } : null;

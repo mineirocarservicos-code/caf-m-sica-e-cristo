@@ -93,7 +93,13 @@ const server = http
   })
   .listen(8766);
 
-const browser = await chromium.launch();
+// Google Chrome (já vem no GitHub) tem o codificador H.264; o Chromium de teste não.
+let browser;
+try {
+  browser = await chromium.launch({ channel: "chrome" });
+} catch {
+  browser = await chromium.launch();
+}
 const page = await browser.newPage();
 page.on("console", (m) => m.type() === "error" && console.log("  navegador:", m.text().slice(0, 200)));
 await page.goto("http://127.0.0.1:8766/index.html");
@@ -118,6 +124,25 @@ for (const s of songs) {
     const duration = Number(
       execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3]).toString().trim(),
     );
+    // letra sem sincronização? sincroniza sozinho ouvindo a música (Whisper)
+    let cues = s.cues;
+    let autoCues = null;
+    if (!cues.length && s.lyrics && s.lyrics.trim()) {
+      const lyr = path.join(WORK, "letra.txt");
+      fs.writeFileSync(lyr, s.lyrics);
+      const ta = Date.now();
+      try {
+        const out = execFileSync("python3", [path.resolve("scripts/status-video/align.py"), mp3, lyr, process.env.WHISPER_MODEL || "small"], {
+          maxBuffer: 10 * 1024 * 1024,
+          stdio: ["ignore", "pipe", "inherit"],
+        }).toString();
+        autoCues = JSON.parse(out.trim().split("\n").pop() || "[]");
+        if (autoCues.length) cues = autoCues;
+        console.log(`  letra sincronizada sozinha em ${((Date.now() - ta) / 1000).toFixed(0)} s: ${autoCues.length} frases`);
+      } catch (e) {
+        console.log(`  não deu para sincronizar a letra: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+      }
+    }
     const aacFile = path.join(WORK, "a.aac");
     execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp3, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "aac", "-b:a", "128k", "-f", "adts", aacFile]);
     const aac = parseAdts(fs.readFileSync(aacFile));
@@ -127,7 +152,7 @@ for (const s of songs) {
       artist: s.artist,
       coverUrl: cover,
       url: s.url,
-      cues: s.cues,
+      cues,
       duration,
       fps: FPS,
       width: W,
@@ -194,8 +219,8 @@ for (const s of songs) {
       const r = await fetch(url, { method: "PUT", headers: { "content-type": type, "x-upsert": "true" }, body: data });
       if (!r.ok) throw new Error(`envio ${r.status}: ${(await r.text()).slice(0, 200)}`);
     }
-    await api({ action: "done", songId: s.id, key: s.key });
-    console.log(`  ✓ pronto em ${((Date.now() - t0) / 1000).toFixed(0)} s — ${(bin.length / 1e6).toFixed(1)} MB, ${s.cues.length} frases sincronizadas`);
+    await api({ action: "done", songId: s.id, key: s.key, ...(autoCues?.length ? { cues: autoCues } : {}) });
+    console.log(`  ✓ pronto em ${((Date.now() - t0) / 1000).toFixed(0)} s — ${(bin.length / 1e6).toFixed(1)} MB, ${cues.length} frases na letra`);
   } catch (e) {
     failures++;
     console.log(`  ✗ erro: ${e instanceof Error ? e.message : e}`);

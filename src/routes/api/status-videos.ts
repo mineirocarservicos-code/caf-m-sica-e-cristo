@@ -18,6 +18,7 @@ type Row = {
   artist: string | null;
   audio_path: string | null;
   cover_path: string | null;
+  lyrics: string | null;
   lyrics_sync: unknown;
   duration_seconds: number | null;
   story_video: { key?: string; bin?: string; idx?: string } | null;
@@ -29,7 +30,7 @@ async function list(request: Request) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("songs")
-    .select("id, slug, title, artist, audio_path, cover_path, lyrics_sync, duration_seconds, story_video")
+    .select("id, slug, title, artist, audio_path, cover_path, lyrics, lyrics_sync, duration_seconds, story_video")
     .eq("is_published", true)
     .not("audio_path", "is", null);
   if (error) return json({ error: error.message }, 500);
@@ -46,6 +47,7 @@ async function list(request: Request) {
       audio: `${origin}/f/audio/${enc(s.audio_path!)}`,
       cover: s.cover_path ? `${origin}/f/covers/${enc(s.cover_path)}` : null,
       cues: Array.isArray(s.lyrics_sync) ? s.lyrics_sync : [],
+      lyrics: s.lyrics ?? "",
       url: `${origin}/m/${s.slug}`,
       key,
     }));
@@ -55,7 +57,12 @@ async function list(request: Request) {
 async function post(request: Request) {
   const { isFromOurGithub } = await import("@/lib/githubOidc.server");
   if (!(await isFromOurGithub(request))) return json({ error: "Não autorizado" }, 401);
-  const body = (await request.json()) as { action?: string; songId?: string; key?: string };
+  const body = (await request.json()) as {
+    action?: string;
+    songId?: string;
+    key?: string;
+    cues?: { t: number; text: string }[];
+  };
   if (!body.songId || !body.key || !/^[a-z0-9]+$/.test(body.key)) return json({ error: "Dados inválidos" }, 400);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const bucket = supabaseAdmin.storage.from("audio");
@@ -70,10 +77,27 @@ async function post(request: Request) {
   }
 
   if (body.action === "done") {
-    const { data: old } = await supabaseAdmin.from("songs").select("story_video").eq("id", body.songId).maybeSingle();
+    const { data: old } = await supabaseAdmin
+      .from("songs")
+      .select("id, slug, title, artist, audio_path, cover_path, lyrics_sync, story_video")
+      .eq("id", body.songId)
+      .maybeSingle();
+    if (!old) return json({ error: "Música não encontrada" }, 404);
+    const row = old as unknown as Row;
+    const update: Record<string, unknown> = { story_video: { key: body.key, bin, idx } };
+    // letra sincronizada automaticamente: só grava se ainda não houver uma marcada à mão
+    const hasManual = Array.isArray(row.lyrics_sync) && row.lyrics_sync.length > 0;
+    if (!hasManual && Array.isArray(body.cues) && body.cues.length) {
+      const cues = body.cues
+        .filter((c) => typeof c?.t === "number" && typeof c?.text === "string")
+        .map((c) => ({ t: Math.round(c.t * 100) / 100, text: c.text.slice(0, 300) }));
+      update.lyrics_sync = cues;
+      // a "impressão digital" passa a incluir a letra que acabou de ser usada no vídeo
+      update.story_video = { key: storyKey({ ...row, lyrics_sync: cues }), bin, idx };
+    }
     const { error } = await supabaseAdmin
       .from("songs")
-      .update({ story_video: { key: body.key, bin, idx } } as never)
+      .update(update as never)
       .eq("id", body.songId);
     if (error) return json({ error: error.message }, 500);
     // apaga o vídeo antigo
