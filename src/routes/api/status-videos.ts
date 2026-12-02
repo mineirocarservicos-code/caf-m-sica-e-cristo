@@ -98,9 +98,9 @@ async function post(request: Request) {
       const cues = body.cues
         .filter((c) => typeof c?.t === "number" && typeof c?.text === "string")
         .map((c) => ({ t: Math.round(c.t * 100) / 100, text: c.text.slice(0, 300) }));
-      update.lyrics_sync = cues;
+      update["lyrics_sync"] = cues;
       // a "impressão digital" passa a incluir a letra que acabou de ser usada no vídeo
-      update.story_video = { key: storyKey({ ...row, lyrics_sync: cues }), bin, idx, ...autosync };
+      update["story_video"] = { key: storyKey({ ...row, lyrics_sync: cues }), bin, idx, ...autosync };
     }
     const { error } = await supabaseAdmin
       .from("songs")
