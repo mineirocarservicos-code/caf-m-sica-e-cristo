@@ -172,6 +172,87 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, cover: HTMLImageElement | n
   ctx.fillRect(0, 0, W, H);
 }
 
+// Xícara de café ao lado do disco (o desenho da xícara do livro, com pires)
+const CUP = { x: 120, y: 740, w: 200 };
+const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
+const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
+
+function drawCupBody(ctx: CanvasRenderingContext2D) {
+  const s = CUP.w / 120;
+  ctx.save();
+  ctx.translate(CUP.x, CUP.y);
+  ctx.scale(s, s);
+  // sombra e pires
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(58, 104, 62, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#e9e2d6";
+  ctx.beginPath();
+  ctx.ellipse(58, 99, 58, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = COLORS.brand;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  // xícara
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.fillStyle = COLORS.cream;
+  ctx.fill(new Path2D(CUP_BODY));
+  ctx.strokeStyle = COLORS.brand;
+  ctx.lineWidth = 4;
+  ctx.stroke(new Path2D(CUP_BODY));
+  ctx.fillStyle = COLORS.coffee;
+  ctx.beginPath();
+  ctx.ellipse(56, 46, 38, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = COLORS.cream;
+  ctx.lineWidth = 7;
+  ctx.stroke(new Path2D(CUP_HANDLE));
+  // faixinha caramelo
+  ctx.strokeStyle = COLORS.brand;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(24, 62);
+  ctx.quadraticCurveTo(56, 70, 89, 62);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Fumacinha subindo da xícara (anima com o tempo). */
+function drawSteam(ctx: CanvasRenderingContext2D, time: number) {
+  const s = CUP.w / 120;
+  ctx.save();
+  ctx.translate(CUP.x, CUP.y);
+  ctx.scale(s, s);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = COLORS.cream;
+  ctx.lineWidth = 4;
+  const wisps = [
+    { x: 44, phase: 0, h: 40 },
+    { x: 58, phase: 1.3, h: 52 },
+    { x: 72, phase: 2.6, h: 42 },
+  ];
+  for (const w of wisps) {
+    const rise = ((time * 0.55 + w.phase / 3) % 1) * 10; // sobe devagar
+    ctx.beginPath();
+    for (let k = 0; k <= 16; k++) {
+      const f = k / 16;
+      const y = 38 - rise - f * w.h;
+      const x = w.x + Math.sin(f * 5 + time * 2.4 + w.phase) * (2 + f * 5);
+      if (k === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    const g = ctx.createLinearGradient(0, 38 - rise, 0, 38 - rise - w.h);
+    g.addColorStop(0, "rgba(244,240,232,0)");
+    g.addColorStop(0.25, "rgba(244,240,232,0.9)");
+    g.addColorStop(1, "rgba(244,240,232,0)");
+    ctx.strokeStyle = g;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawStatic(ctx: CanvasRenderingContext2D, data: SongStoryData, cover: HTMLImageElement | null) {
   drawBackdrop(ctx, cover);
 
@@ -425,6 +506,7 @@ export async function prepareStory(data: SongStoryData): Promise<Prepared> {
   drawStatic(bctx, data, cover);
   dctx.scale(K, K);
   drawDisc(dctx);
+  drawCupBody(dctx); // por cima da sombra do disco
   return { base, disc, cover };
 }
 
@@ -442,6 +524,7 @@ export function drawStoryFrame(
   ctx.setTransform(K, 0, 0, K, 0, 0);
   // 33⅓ rotações por minuto
   drawLabelAndArm(ctx, p.cover, (clip.start + t) * ((Math.PI * 2 * 33.3) / 60));
+  drawSteam(ctx, clip.start + t);
   drawLyrics(ctx, clip.cues, clip.start + t);
   drawProgress(ctx, clip.start + t, total);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

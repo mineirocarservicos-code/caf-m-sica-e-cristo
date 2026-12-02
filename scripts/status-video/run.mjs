@@ -8,8 +8,10 @@ import path from "node:path";
 
 const BASE = process.env.SITE_URL || "https://cafemusicaecristo.com.br";
 const FPS = 24;
-const W = 540;
-const H = 960;
+const W = 720;
+const H = 1280;
+// qualidade: até 1,8 Mbps, mas cada arquivo precisa caber em ~40 MB (limite do banco)
+const bitrateFor = (secs) => Math.round(Math.max(700_000, Math.min(1_800_000, (38e6 * 8) / secs - 140_000)));
 const WORK = path.resolve("work");
 const ALL = process.env.TODAS === "true";
 
@@ -158,6 +160,7 @@ for (const s of songs) {
       fps: FPS,
       width: W,
       height: H,
+      bitrate: bitrateFor(duration),
     });
     // bytes do vídeo, em pedaços
     const vbytes = Buffer.alloc(v.total);

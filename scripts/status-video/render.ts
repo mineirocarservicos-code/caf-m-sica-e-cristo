@@ -12,6 +12,7 @@ type Input = {
   fps: number;
   width: number;
   height: number;
+  bitrate: number;
 };
 
 declare global {
@@ -42,7 +43,7 @@ window.renderSong = async (inp) => {
 
   let codec = "";
   for (const c of ["avc1.42e01f", "avc1.4d401f", "avc1.42001f"]) {
-    const r = await VideoEncoder.isConfigSupported({ codec: c, width: inp.width, height: inp.height, bitrate: 600_000, framerate: inp.fps, avc: { format: "avc" } });
+    const r = await VideoEncoder.isConfigSupported({ codec: c, width: inp.width, height: inp.height, bitrate: inp.bitrate, framerate: inp.fps, avc: { format: "avc" } });
     if (r.supported) {
       codec = c;
       break;
@@ -69,14 +70,24 @@ window.renderSong = async (inp) => {
       failure = e;
     },
   });
-  enc.configure({ codec, width: inp.width, height: inp.height, bitrate: 600_000, framerate: inp.fps, avc: { format: "avc" } });
+  enc.configure({
+    codec,
+    width: inp.width,
+    height: inp.height,
+    bitrate: inp.bitrate,
+    bitrateMode: "variable",
+    latencyMode: "quality",
+    framerate: inp.fps,
+    avc: { format: "avc" },
+  });
   const n = Math.ceil(inp.duration * inp.fps);
   const clip = { start: 0, seconds: inp.duration, cues: inp.cues };
   for (let i = 0; i < n; i++) {
     if (failure) throw failure;
     drawStoryFrame(bctx, p, clip, i / inp.fps, inp.duration);
-    sctx.drawImage(big, 0, 0, inp.width, inp.height);
-    const f = new VideoFrame(small, { timestamp: Math.round((i * 1e6) / inp.fps), duration: Math.round(1e6 / inp.fps) });
+    const same = big.width === inp.width && big.height === inp.height;
+    if (!same) sctx.drawImage(big, 0, 0, inp.width, inp.height);
+    const f = new VideoFrame(same ? big : small, { timestamp: Math.round((i * 1e6) / inp.fps), duration: Math.round(1e6 / inp.fps) });
     enc.encode(f, { keyFrame: i % inp.fps === 0 });
     f.close();
     while (enc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 2));
