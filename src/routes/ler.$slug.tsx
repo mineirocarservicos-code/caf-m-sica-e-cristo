@@ -76,8 +76,8 @@ function Ler() {
   }, [page, mode, totalPages]);
   // página da letra de cada música (a do QR Code) → música
   const lyricPages = useMemo(
-    () => findLyricPages(book?.toc ?? [], songsQ.data ?? [], textsQ.data ?? []),
-    [book?.toc, songsQ.data, textsQ.data],
+    () => findLyricPages(songsQ.data ?? [], textsQ.data ?? []),
+    [songsQ.data, textsQ.data],
   );
   const pageSong = visible.map((i) => lyricPages.get(i + 1)).find(Boolean) ?? null;
 
@@ -260,47 +260,26 @@ const norm = (t: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-function songFor(entry: TocEntry, songs: Song[]): Song | null {
-  const n = Number(entry.label?.match(/\d+/)?.[0]);
-  const t = norm(entry.title);
-  const withAudio = songs.filter((s) => s.audio_path);
-  return (
-    withAudio.find((s) => t && norm(s.title) === t) ??
-    withAudio.find((s) => t && (norm(s.title).includes(t) || t.includes(norm(s.title)))) ??
-    withAudio.find((s) => !!n && s.chapter_number === n) ??
-    null
-  );
-}
-
-const words = (t: string) => norm(t).split(" ").filter((w) => w.length >= 3);
-
 /**
- * Acha a página da letra de cada música (a do QR Code): dentro do capítulo, a página
- * cujo texto mais bate com a letra cadastrada da música.
+ * Página da letra de cada música (a do QR Code): a página cujo título (primeiras linhas)
+ * é o nome da música. A página de abertura do capítulo ("Capítulo N") não conta.
  */
-function findLyricPages(toc: TocEntry[], songs: Song[], texts: string[]): Map<number, Song> {
+function findLyricPages(songs: Song[], texts: string[]): Map<number, Song> {
   const out = new Map<number, Song>();
-  const chapters = toc.filter((e) => e.label);
-  chapters.forEach((e, k) => {
-    const song = songFor(e, songs);
-    if (!song) return;
-    const end = (chapters[k + 1]?.page ?? texts.length + 1) - 1;
-    const lyr = new Set(words(song.lyrics ?? ""));
-    let best = 0;
-    let bestScore = 0;
-    if (lyr.size && texts.length) {
-      for (let p = e.page; p <= Math.min(end, e.page + 6); p++) {
-        const w = words(texts[p - 1] ?? "");
-        if (w.length < 8) continue;
-        const score = w.filter((x) => lyr.has(x)).length / w.length;
-        if (score > bestScore) {
-          bestScore = score;
-          best = p;
-        }
-      }
-    }
-    // sem letra cadastrada (ou sem texto): a página logo depois da abertura do capítulo
-    out.set(bestScore >= 0.45 ? best : e.page + 1, song);
+  const withAudio = songs.filter((s) => s.audio_path && norm(s.title));
+  texts.forEach((t, i) => {
+    const lines = t
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (!lines.length || lines.slice(0, 4).some((l) => /cap[ií]tulo/i.test(l))) return;
+    const head = lines.slice(0, 2).map(norm).filter((h) => h.length >= 4);
+    // aceita pequenas diferenças: "Ministração Cuida de mim" no site e "Cuida de mim" no livro
+    const short = (t: string) => norm(t).replace(/^ministracao\s+/, "");
+    const song =
+      withAudio.find((s) => head.some((h) => h === norm(s.title) || h === short(s.title))) ??
+      withAudio.find((s) => head.some((h) => h.includes(short(s.title)) || short(s.title).includes(h)));
+    if (song) out.set(i + 1, song);
   });
   return out;
 }
