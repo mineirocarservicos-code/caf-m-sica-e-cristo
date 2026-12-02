@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Headphones, Mic2 } from "lucide-react";
-import { useEffect } from "react";
+import { ChevronDown, Headphones, Mic2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { artistOf, formatTime, getSongBySlug, listSongs, toTrack } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { PlayCircle } from "@/components/site/MediaCard";
@@ -156,16 +156,7 @@ function SongPage() {
       )}
       <div className="grid gap-8 px-4 sm:px-8 lg:grid-cols-[1fr_340px]">
         <div className="space-y-8">
-        {song.lyrics && (
-          <section className="rounded-xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
-            <h2 className="mb-5 flex items-center gap-2 text-xl font-bold">
-              <Mic2 size={22} /> Letra
-            </h2>
-            <div className="whitespace-pre-line text-xl font-bold leading-relaxed text-[var(--text)]/95 sm:text-2xl">
-              {song.lyrics}
-            </div>
-          </section>
-        )}
+        {song.lyrics && <Lyrics text={song.lyrics} />}
           <CommentsSection songId={song.id} />
         </div>
 
@@ -179,5 +170,38 @@ function SongPage() {
         )}
       </div>
     </article>
+  );
+}
+
+/** Letra: mostra o começo e abre inteira com um toque (a página não fica enorme). */
+function Lyrics({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const lines = text.trim().split("\n");
+  const long = lines.length > 14;
+  const shown = open || !long ? text.trim() : lines.slice(0, 12).join("\n");
+  return (
+    <section className="rounded-2xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
+      <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
+        <Mic2 size={20} /> Letra
+      </h2>
+      <div className="relative">
+        <div className="whitespace-pre-line text-lg font-semibold leading-relaxed text-[var(--text)]/95 sm:text-2xl sm:font-bold">
+          {shown}
+        </div>
+        {long && !open && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[oklch(0.3_0.045_50)] to-transparent" />
+        )}
+      </div>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-black/25 px-4 py-2 text-sm font-semibold"
+        >
+          {open ? "Mostrar menos" : "Ver letra completa"}
+          <ChevronDown size={16} className={open ? "rotate-180 transition" : "transition"} />
+        </button>
+      )}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, BookOpen, Camera, Headphones, Play } from "lucide-react";
+import { ArrowRight, BookOpen, Camera, ChevronDown, Headphones, Play } from "lucide-react";
 import { useSiteSettings } from "@/lib/content";
 import { pageMeta } from "@/lib/ssr";
 import { TriadGrid } from "@/components/site/AboutBlocks";
@@ -24,13 +24,17 @@ const STEPS = [
   { icon: Play, title: "Ouça e adore", text: "A música abre aqui no site e toca na hora, com a letra na tela." },
 ];
 
+/** Pergunta que abre com um toque (a página fica curta e organizada). */
 function Block({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-[var(--stroke)] py-10 first:border-t-0">
-      <p className="kicker">{String(n).padStart(2, "0")}</p>
-      <h2 className="mt-2 text-xl font-extrabold leading-snug tracking-tight sm:text-2xl">{title}</h2>
-      <div className="mt-4 space-y-4 text-[15px] leading-relaxed text-[var(--text)]/85 sm:text-base">{children}</div>
-    </section>
+    <details open={n === 1} className="group border-b border-[var(--stroke)]">
+      <summary className="flex cursor-pointer list-none items-center gap-4 py-5 [&::-webkit-details-marker]:hidden">
+        <span className="kicker w-6 shrink-0">{String(n).padStart(2, "0")}</span>
+        <h2 className="flex-1 text-lg font-extrabold leading-snug tracking-tight sm:text-xl">{title}</h2>
+        <ChevronDown size={20} className="shrink-0 text-[var(--text-muted)] transition group-open:rotate-180" />
+      </summary>
+      <div className="space-y-4 pb-7 pl-10 text-[15px] leading-relaxed text-[var(--text)]/85 sm:text-base">{children}</div>
+    </details>
   );
 }
 

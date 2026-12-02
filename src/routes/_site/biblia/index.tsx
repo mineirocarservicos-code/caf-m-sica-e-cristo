@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Loader2 } from "lucide-react";
+import { useState } from "react";
 import { BIBLE_CREDIT, loadBooks, normalize, searchText, type BookInfo } from "@/lib/bible";
 import { BibleSearch } from "@/components/site/BibleSearch";
 import { SectionHero } from "@/components/site/ContentBits";
@@ -49,10 +50,39 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return <>{out}</>;
 }
 
-function BookGrid({ books, title }: { books: BookInfo[]; title: string }) {
+/** Antigo e Novo Testamento em abas (a lista não fica enorme). */
+function Testaments({ books }: { books: BookInfo[] }) {
+  const [tab, setTab] = useState<"OT" | "NT">("NT");
+  const tabs: { id: "OT" | "NT"; label: string }[] = [
+    { id: "NT", label: "Novo Testamento" },
+    { id: "OT", label: "Antigo Testamento" },
+  ];
   return (
     <section className="mt-8">
-      <h2 className="mb-3 text-xl font-bold">{title}</h2>
+      <div className="mb-4 flex gap-2" role="tablist">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              tab === t.id ? "bg-[var(--text)] text-[var(--bg)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]"
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <BookGrid books={books.filter((b) => b.testamento === tab)} />
+    </section>
+  );
+}
+
+function BookGrid({ books }: { books: BookInfo[] }) {
+  return (
+    <section>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {books.map((b) => (
           <Link
@@ -139,10 +169,7 @@ function Biblia() {
             )}
           </section>
         ) : books.data ? (
-          <>
-            <BookGrid title="Antigo Testamento" books={books.data.filter((b) => b.testamento === "OT")} />
-            <BookGrid title="Novo Testamento" books={books.data.filter((b) => b.testamento === "NT")} />
-          </>
+          <Testaments books={books.data} />
         ) : (
           <PageLoading />
         )}

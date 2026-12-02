@@ -308,12 +308,12 @@ export function SiteFooter() {
     { url: settings.email ? `mailto:${settings.email}` : "", label: "E-mail", icon: Mail },
   ].filter((s) => s.url);
   return (
-    <footer className="mt-16 border-t border-[var(--stroke)] px-4 pb-8 pt-10 text-sm text-[var(--text-muted)] sm:px-8">
+    <footer className="mt-12 border-t border-[var(--stroke)] px-4 pb-6 pt-8 text-sm text-[var(--text-muted)] sm:mt-16 sm:px-8 sm:pb-8 sm:pt-10">
       <div className="grid gap-8 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
         <div>
           <Logo />
           <p className="mt-3 max-w-xs">{settings.footer_text}</p>
-          <SoundBars bars={24} animated={false} className="mt-4 h-5 w-36 text-[var(--brand)]/50" />
+          <SoundBars bars={24} animated={false} className="mt-4 hidden h-5 w-36 text-[var(--brand)]/50 md:block" />
           {socials.length > 0 && (
             <div className="mt-5 flex gap-2">
               {socials.map((s) => (
@@ -332,7 +332,8 @@ export function SiteFooter() {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4 lg:contents">
+        {/* no celular o menu já está no topo: o rodapé fica enxuto */}
+        <div className="hidden gap-6 md:grid md:grid-cols-4 lg:contents">
           {NAV_GROUPS.map((g) => (
             <div key={g.title}>
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--text)]">{g.title}</p>
@@ -349,7 +350,7 @@ export function SiteFooter() {
           ))}
         </div>
       </div>
-      <div className="mt-10 flex items-center justify-between border-t border-[var(--stroke)] pt-5 text-xs">
+      <div className="mt-6 flex items-center justify-between border-t border-[var(--stroke)] pt-5 text-xs md:mt-10">
         <span>© {new Date().getFullYear()} Café, Música e Cristo</span>
         <Link
           to="/admin"

@@ -59,8 +59,7 @@ function Livro() {
               Para ler, ouvir e se apaixonar... <span className="font-hand text-2xl text-[var(--brand)]">por Jesus.</span>
             </p>
             <p className="mt-4 text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
-              Um livro que você lê e também escuta. Cada capítulo nasce de uma música autoral e traz a letra, a mensagem
-              e a história por trás da canção, para você entender o que o evangelho diz para a sua vida.
+              Um livro que você lê e também escuta: cada capítulo nasce de uma música autoral.
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5">
               {tracks.length > 0 && (
@@ -68,15 +67,9 @@ function Livro() {
                   <Play size={16} fill="currentColor" /> Ouvir os capítulos
                 </button>
               )}
-              {bookProduct ? (
-                <Link to="/loja/$slug" params={{ slug: String(bookProduct["slug"]) }} className="btn btn-outline">
-                  <ShoppingBag size={16} /> Ver o livro na loja
-                </Link>
-              ) : (
-                <Link to="/loja" className="btn btn-outline">
-                  <ShoppingBag size={16} /> Ir para a loja
-                </Link>
-              )}
+              <Link to="/livros" className="btn btn-outline">
+                <BookOpen size={16} /> Folhear o livro
+              </Link>
             </div>
           </div>
           <div className="mx-auto hidden h-48 w-48 items-center justify-center rounded-full bg-[var(--text)] text-[var(--coffee)] shadow-2xl md:flex">
@@ -89,13 +82,16 @@ function Livro() {
         {/* como funciona */}
         <section className="mt-6">
           <h2 className="section-title">Como funciona</h2>
-          <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+          <ol className="mt-3 divide-y divide-[var(--stroke)] sm:grid sm:grid-cols-3 sm:gap-3 sm:divide-y-0">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="relative rounded-xl bg-[var(--surface-2)] p-5">
-                <span className="absolute right-4 top-3 text-4xl font-extrabold text-white/[0.06]">{i + 1}</span>
-                <s.icon size={22} className="text-[var(--brand)]" />
-                <h3 className="mt-3 font-bold">{s.title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">{s.text}</p>
+              <li key={s.title} className="flex items-start gap-4 py-4 sm:rounded-xl sm:bg-[var(--surface-2)] sm:p-5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/15 text-sm font-extrabold text-[var(--brand)]">
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block font-bold">{s.title}</span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-[var(--text-muted)]">{s.text}</span>
+                </span>
               </li>
             ))}
           </ol>
@@ -124,15 +120,26 @@ function Livro() {
           )}
         </section>
 
-        <section className="mt-12 rounded-2xl border border-white/10 p-6">
-          <h2 className="text-lg font-extrabold">Ainda não tem o livro?</h2>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Veja na loja como adquirir o seu exemplar. Enquanto isso, as músicas já estão aqui para você ouvir.
-          </p>
-          <Link to="/loja" className="btn btn-outline btn-sm mt-4">
-            Ir para a loja <ArrowRight size={15} />
+        {bookProduct ? (
+          <Link
+            to="/loja/$slug"
+            params={{ slug: String(bookProduct["slug"]) }}
+            className="group mt-10 flex items-center gap-4 rounded-2xl border border-white/10 p-5 transition hover:bg-white/5"
+          >
+            <ShoppingBag size={20} className="shrink-0 text-[var(--brand)]" />
+            <span className="flex-1 font-bold">Quero o livro impresso</span>
+            <ArrowRight size={18} className="shrink-0 text-[var(--text-muted)]" />
           </Link>
-        </section>
+        ) : (
+          <Link
+            to="/loja"
+            className="group mt-10 flex items-center gap-4 rounded-2xl border border-white/10 p-5 transition hover:bg-white/5"
+          >
+            <ShoppingBag size={20} className="shrink-0 text-[var(--brand)]" />
+            <span className="flex-1 font-bold">Quero o livro impresso</span>
+            <ArrowRight size={18} className="shrink-0 text-[var(--text-muted)]" />
+          </Link>
+        )}
       </div>
     </div>
   );
