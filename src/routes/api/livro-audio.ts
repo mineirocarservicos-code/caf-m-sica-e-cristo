@@ -1,5 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { BOOK_VOICE, audioFile, bookAudioKey } from "@/lib/bookAudio";
+
+// a tabela books é nova e ainda não está nos tipos gerados pelo Lovable
+const admin = async () =>
+  (await import("@/integrations/supabase/client.server")).supabaseAdmin as unknown as SupabaseClient;
 
 // Narração do e-book, feita pelo GitHub Actions (.github/workflows/narracao-livro.yml).
 // GET  → livros que precisam de narração nova (o texto mudou ou ainda não tem).
@@ -14,7 +19,7 @@ const json = (data: unknown, status = 200) =>
 type Row = { id: string; title: string; text_path: string | null; audio: { key?: string; dir?: string } | null };
 
 async function list(request: Request) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const supabaseAdmin = await admin();
   const { data, error } = await supabaseAdmin.from("books").select("id, title, text_path, audio");
   if (error) return json({ error: error.message }, 500);
   const origin = new URL(request.url).origin;
@@ -38,7 +43,7 @@ async function post(request: Request) {
   if (!(await isFromOurGithub(request))) return json({ error: "Não autorizado" }, 401);
   const body = (await request.json()) as { action?: string; bookId?: string; key?: string; pages?: number[] };
   if (!body.bookId || !body.key || !/^[a-z0-9]+$/.test(body.key)) return json({ error: "Dados inválidos" }, 400);
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const supabaseAdmin = await admin();
   const bucket = supabaseAdmin.storage.from("covers");
   const dir = `livros/${body.bookId}/audio-${body.key}`;
 
