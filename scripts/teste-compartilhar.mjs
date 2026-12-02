@@ -24,6 +24,16 @@ page.on("console", (m) => { if (m.type() === "error") log.push("console: " + m.t
 page.on("pageerror", (e) => log.push("PAGEERROR " + String(e).slice(0, 300)));
 await page.route("**/f/audio/**", (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: audio }));
 try {
+  // cabeçalho, rodapé e menu do celular
+  await page.goto(BASE + "/", { waitUntil: "networkidle", timeout: 45000 });
+  await page.screenshot({ path: "prints/menu_0_inicio.jpg", type: "jpeg", quality: 75 });
+  await page.locator('header button[aria-label="Abrir menu"]').click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "prints/menu_1_aberto.jpg", type: "jpeg", quality: 75 });
+  await page.locator('button[aria-label="Fechar menu"]').last().click();
+  await page.locator('nav[aria-label="Navegação"] >> text=Livros').click();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "prints/menu_2_livros.jpg", type: "jpeg", quality: 75 });
   await page.goto(BASE + "/musicas", { waitUntil: "networkidle", timeout: 45000 });
   const href = await page.locator('a[href^="/m/"]').first().getAttribute("href");
   log.push("musica: " + href);
