@@ -28,6 +28,9 @@ jobs:
           curl -s -o /dev/null -w "home: %{http_code}\n" http://localhost:8080/
       - name: Abrir as páginas
         run: node scripts/teste-visual.mjs
+      - name: Testar o compartilhar no Status
+        if: always()
+        run: node scripts/teste-compartilhar.mjs
       - name: Log do servidor
         if: always()
         run: tail -n 80 dev.log
