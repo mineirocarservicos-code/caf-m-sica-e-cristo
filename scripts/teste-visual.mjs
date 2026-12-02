@@ -5,7 +5,7 @@ import fs from "node:fs";
 const BASE = process.env.BASE_URL || "http://localhost:8080";
 const PAGES = [
   "/", "/musicas", "/lancamentos", "/playlists", "/livro", "/biblia", "/biblia/joao/3?v=16&ate=16",
-  "/versiculo-do-dia", "/devocional", "/podcast", "/blog", "/sobre", "/loja", "/admin", "/sitemap.xml",
+  "/versiculo-do-dia", "/devocional", "/podcast", "/blog", "/sobre", "/loja", "/livros", "/m/escuto-a-voz", "/admin",
 ];
 fs.mkdirSync("prints", { recursive: true });
 const report = [];
