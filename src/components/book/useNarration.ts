@@ -70,6 +70,7 @@ export function useNarration({
         window.speechSynthesis.cancel();
       };
     }
+    return undefined;
   }, []);
 
   const key = visible.join(",");
