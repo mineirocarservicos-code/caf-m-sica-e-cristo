@@ -31,7 +31,7 @@ export type ClipOptions = {
   lines: string[];
 };
 
-export const CLIP_SECONDS = 10;
+export const CLIP_SECONDS = 15;
 const SECONDS_PER_LINE = 3.75;
 const FPS = 24;
 
