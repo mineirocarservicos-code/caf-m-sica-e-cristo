@@ -17,12 +17,13 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
+import { getBookBySlug, pageUrls, type TocEntry } from "@/lib/books";
+import { songSlugFromPage } from "@/lib/qrScan";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
 import { coverPath } from "@/lib/books";
 import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookReader";
-import { listSongs, toTrack, type Song } from "@/lib/api";
+import { getSongBySlug, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
@@ -60,51 +61,62 @@ function Ler() {
   const [mode, setMode] = useDefaultMode();
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
-  const songsQ = useQuery({ queryKey: ["songs"], queryFn: listSongs, staleTime: 5 * 60 * 1000 });
 
-  const textsQ = useQuery({
-    queryKey: ["book-texts", book?.id, book?.text_path],
-    queryFn: () => loadTexts(book!),
-    enabled: !!book?.text_path,
-    staleTime: 60 * 60 * 1000,
-  });
   const totalPages = urlsQ.data?.length ?? 0;
   const visible = useMemo(() => {
     if (!totalPages) return [];
     const p = Math.min(page, totalPages - 1);
     return mode === "spread" ? spreadPages(Math.floor((p + 1) / 2), totalPages).filter((x) => x >= 0) : [p];
   }, [page, mode, totalPages]);
-  // página da letra de cada música (a do QR Code) → música
-  const lyricPages = useMemo(
-    () => findLyricPages(songsQ.data ?? [], textsQ.data ?? []),
-    [songsQ.data, textsQ.data],
-  );
-  const pageSong = visible.map((i) => lyricPages.get(i + 1)).find(Boolean) ?? null;
+  // música da página: lê o QR Code da página aberta (o mesmo link que a câmera abriria)
+  const firstQrPage = visible.find((i) => i >= 0) ?? -1;
+  const qrQ = useQuery({
+    queryKey: ["page-qr", book?.id, visible.join(",")],
+    queryFn: async () => {
+      for (const i of visible) {
+        const u = urlsQ.data?.[i];
+        const slug = u ? await songSlugFromPage(u) : null;
+        if (slug) return slug;
+      }
+      return null;
+    },
+    enabled: firstQrPage >= 0 && !!urlsQ.data,
+    staleTime: Infinity,
+  });
+  const songQ = useQuery({
+    queryKey: ["page-song", qrQ.data],
+    queryFn: async () => {
+      const r = await getSongBySlug(qrQ.data!);
+      if (r.song) return r.song;
+      return r.redirectTo ? ((await getSongBySlug(r.redirectTo)).song ?? null) : null;
+    },
+    enabled: !!qrQ.data,
+    staleTime: 5 * 60 * 1000,
+  });
+  const pageSong = qrQ.data && songQ.data?.audio_path ? songQ.data : null;
 
-  const lyricPagesRef = useRef(lyricPages);
-  lyricPagesRef.current = lyricPages;
-
-  // trocou de página: a música do capítulo para e volta para o início
+  // trocou de página: a música tocada aqui para e volta para o início
   const player = usePlayer();
   const playerRef = useRef(player);
   playerRef.current = player;
+  const startedHere = useRef(new Set<string>());
   const visibleKey = visible.join(",");
   useEffect(() => {
     const p = playerRef.current;
-    const songIds = new Set([...lyricPages.values()].map((x) => x.id));
-    if (p.current && songIds.has(p.current.id)) {
+    if (p.current && startedHere.current.has(p.current.id)) {
       p.pause();
       p.seek(0);
     }
-  }, [visibleKey, lyricPages]);
+  }, [visibleKey]);
   useEffect(
     () => () => {
-      // saiu do livro: para a música do capítulo
+      // saiu do livro: para a música
       const p = playerRef.current;
-      if (p.current && [...lyricPagesRef.current.values()].some((x) => x.id === p.current?.id)) p.pause();
+      if (p.current && startedHere.current.has(p.current.id)) p.pause();
     },
     [],
   );
+
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: "/livros" });
@@ -147,9 +159,9 @@ function Ler() {
       </header>
 
       {/* livro */}
-      {total > 0 && lyricPages.size > 0 && (
+      {total > 0 && (
         <div className="flex h-14 shrink-0 items-center justify-center px-4">
-          <ChapterSong song={pageSong} />
+          <ChapterSong song={pageSong} onPlay={(id) => startedHere.current.add(id)} />
         </div>
       )}
       <main className="relative min-h-0 flex-1">
@@ -252,45 +264,14 @@ function Ler() {
   );
 }
 
-const norm = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-/**
- * Página da letra de cada música (a do QR Code): a página cujo título (primeiras linhas)
- * é o nome da música. A página de abertura do capítulo ("Capítulo N") não conta.
- */
-function findLyricPages(songs: Song[], texts: string[]): Map<number, Song> {
-  const out = new Map<number, Song>();
-  const withAudio = songs.filter((s) => s.audio_path && norm(s.title));
-  texts.forEach((t, i) => {
-    const lines = t
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    if (!lines.length || lines.slice(0, 4).some((l) => /cap[ií]tulo/i.test(l))) return;
-    const head = lines.slice(0, 2).map(norm).filter((h) => h.length >= 4);
-    // aceita pequenas diferenças: "Ministração Cuida de mim" no site e "Cuida de mim" no livro
-    const short = (t: string) => norm(t).replace(/^ministracao\s+/, "");
-    const song =
-      withAudio.find((s) => head.some((h) => h === norm(s.title) || h === short(s.title))) ??
-      withAudio.find((s) => head.some((h) => h.includes(short(s.title)) || short(s.title).includes(h)));
-    if (song) out.set(i + 1, song);
-  });
-  return out;
-}
-
 /** Botão para ouvir a música do capítulo de fundo, enquanto lê. */
-function ChapterSong({ song }: { song: Song | null }) {
+function ChapterSong({ song, onPlay }: { song: Song | null; onPlay: (id: string) => void }) {
   const { current, isPlaying, playQueue, toggle } = usePlayer();
   if (!song) return null;
   const mine = current?.id === song.id;
   const playing = mine && isPlaying;
   const play = () => {
+    onPlay(song.id);
     if (mine) return toggle();
     const t = toTrack(song);
     if (t) playQueue([t], 0);
