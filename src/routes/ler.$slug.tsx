@@ -11,7 +11,9 @@ import {
   Headphones,
   List,
   Loader2,
+  Music2,
   Pause,
+  Play,
   RectangleVertical,
   X,
 } from "lucide-react";
@@ -22,6 +24,8 @@ import { fileUrl } from "@/lib/db";
 import { coverPath } from "@/lib/books";
 import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookReader";
 import { useNarration } from "@/components/book/useNarration";
+import { listSongs, toTrack, type Song } from "@/lib/api";
+import { usePlayer } from "@/components/player/PlayerProvider";
 import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
@@ -58,6 +62,13 @@ function Ler() {
   const [mode, setMode] = useDefaultMode();
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
+  const songsQ = useQuery({ queryKey: ["songs"], queryFn: listSongs, staleTime: 5 * 60 * 1000 });
+  // reserva a faixa da música só se algum capítulo tem música no site (o livro não "pula" de tamanho)
+  const hasChapterSongs = useMemo(
+    () =>
+      (book?.toc ?? []).some((e) => e.label && chapterSong(book?.toc ?? [], songsQ.data ?? [], e.page)),
+    [book?.toc, songsQ.data],
+  );
   const textsQ = useQuery({
     queryKey: ["book-texts", book?.id, book?.text_path],
     queryFn: () => loadTexts(book!),
@@ -127,6 +138,11 @@ function Ler() {
       </header>
 
       {/* livro */}
+      {total > 0 && hasChapterSongs && (
+        <div className="flex h-14 shrink-0 items-center justify-center px-4">
+          <ChapterSong song={chapterSong(book?.toc ?? [], songsQ.data ?? [], Math.max(...visible, 0) + 1)} />
+        </div>
+      )}
       <main className="relative min-h-0 flex-1">
         {bookQ.isLoading || (book?.pages_dir && urlsQ.isLoading) ? (
           <div className="flex h-full items-center justify-center">
@@ -239,6 +255,61 @@ function Ler() {
         />
       )}
     </div>
+  );
+}
+
+const norm = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Música do capítulo em que a página está (pelo número do capítulo ou pelo nome da música). */
+function chapterSong(toc: TocEntry[], songs: Song[], page: number): Song | null {
+  let entry: TocEntry | null = null;
+  for (const e of toc) if (e.page <= page) entry = e;
+  if (!entry?.label) return null;
+  const n = Number(entry.label.match(/\d+/)?.[0]);
+  const t = norm(entry.title);
+  const withAudio = songs.filter((s) => s.audio_path);
+  return (
+    withAudio.find((s) => t && norm(s.title) === t) ??
+    withAudio.find((s) => t && (norm(s.title).includes(t) || t.includes(norm(s.title)))) ??
+    withAudio.find((s) => !!n && s.chapter_number === n) ??
+    null
+  );
+}
+
+/** Botão para ouvir a música do capítulo de fundo, enquanto lê. */
+function ChapterSong({ song }: { song: Song | null }) {
+  const { current, isPlaying, playQueue, toggle } = usePlayer();
+  if (!song) return null;
+  const mine = current?.id === song.id;
+  const playing = mine && isPlaying;
+  const play = () => {
+    if (mine) return toggle();
+    const t = toTrack(song);
+    if (t) playQueue([t], 0);
+  };
+  return (
+    <button
+      type="button"
+      onClick={play}
+      className="flex max-w-full items-center gap-2 rounded-full bg-[var(--surface-2)]/95 py-1.5 pl-1.5 pr-4 text-left shadow-lg ring-1 ring-white/10 backdrop-blur"
+      aria-label={playing ? `Pausar ${song.title}` : `Ouvir ${song.title}`}
+    >
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
+        {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
+      </span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[var(--brand)]">
+          <Music2 size={11} /> {playing ? "Tocando" : "Ouvir a música"}
+        </span>
+        <span className="block truncate text-sm font-semibold leading-tight">{song.title}</span>
+      </span>
+    </button>
   );
 }
 
