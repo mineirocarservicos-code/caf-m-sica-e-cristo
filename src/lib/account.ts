@@ -26,7 +26,7 @@ export async function signUpWithEmail(
     password,
     options: {
       data: { name: name.trim() },
-      emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/conta` : undefined,
+      ...(typeof window !== "undefined" ? { emailRedirectTo: `${window.location.origin}/conta` } : {}),
     },
   });
   if (error) throw new Error(friendlyAuthError(error.message));
