@@ -1,21 +1,17 @@
 name: Diagnóstico do livro
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Texto das páginas
+      - name: Copiar o texto do livro
         run: |
           set -a; . ./.env; set +a
-          curl -s "$VITE_SUPABASE_URL/rest/v1/books?select=title,page_count,text_path,toc" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" > b.json
-          tp=$(python3 -c "import json;print(json.load(open('b.json'))[0]['text_path'])")
-          curl -sL -A "Mozilla/5.0" "https://cafemusicaecristo.com.br/f/covers/$tp" -o t.json
-          python3 - <<'PY'
-          import json
-          b=json.load(open('b.json'))[0]; t=json.load(open('t.json'))
-          print("PAGINAS", b["page_count"], "TOC ATUAL:", json.dumps(b["toc"], ensure_ascii=False))
-          print("=== SUMARIO COMPLETO:", json.dumps(t[3], ensure_ascii=False))
-          for i in [137,138,139,140,153,160,161,162,163,164]:
-            print(f"=== p{i+1}:", json.dumps(t[i][-300:], ensure_ascii=False))
-          PY
+          tp=$(curl -s "$VITE_SUPABASE_URL/rest/v1/books?select=text_path" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" | python3 -c "import sys,json;print(json.load(sys.stdin)[0]['text_path'])")
+          curl -sL -A "Mozilla/5.0" "https://cafemusicaecristo.com.br/f/covers/$tp" -o texto-livro.json
+          git config --global user.email "acoes@github.com"; git config --global user.name "GitHub Actions"
+          git clone -q --depth 1 -b teste-prints "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" tp
+          cp texto-livro.json tp/ && cd tp && git add texto-livro.json && git commit -qm "texto do livro" && git push -q

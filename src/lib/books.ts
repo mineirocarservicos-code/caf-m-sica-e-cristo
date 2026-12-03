@@ -130,6 +130,82 @@ const FRONT = [
  * e páginas de abertura como Introdução e Agradecimentos.
  */
 export function detectToc(texts: string[]): TocEntry[] {
+  // 1º: o sumário impresso no próprio livro (fica igual ao do livro)
+  const fromSummary = tocFromSummary(texts);
+  if (fromSummary) return fromSummary;
+  return tocFromChapters(texts);
+}
+
+const lines = (t: string) =>
+  t
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+const plain = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * Lê a página "SUMÁRIO" do livro: os títulos, na ordem, e os números de página impressos.
+ * Depois descobre quantas páginas do PDF vêm antes do miolo (capa, orelha, folha de rosto…)
+ * comparando o número impresso com a página onde o título aparece.
+ */
+function tocFromSummary(texts: string[]): TocEntry[] | null {
+  const si = texts.findIndex((t) => lines(t).some((l) => /^sum[aá]rio$/i.test(l)));
+  if (si < 0) return null;
+  const ls = lines(texts[si]!);
+  const brand = (l: string) => /^caf[eé],?\s+m[uú]sica\s+e\s+cristo$/i.test(l);
+  const titles = ls.filter((l) => !/^\d{1,4}$/.test(l) && !/^sum[aá]rio$/i.test(l) && !brand(l) && l.length > 1);
+  // números de página: a sequência crescente no fim (ignora "00" e os números dos capítulos)
+  const nums = ls.filter((l) => /^\d{1,4}$/.test(l) && !/^0\d*$/.test(l)).map(Number);
+  const pages: number[] = [];
+  for (let k = nums.length - 1; k >= 0; k--) {
+    if (pages.length && nums[k]! >= pages[0]!) break;
+    pages.unshift(nums[k]!);
+  }
+  if (titles.length < 2 || pages.length < 2 || pages.length > titles.length) return null;
+  // títulos sem número (no começo, ex.: Prefácio) ficam logo depois do sumário
+  const lead = titles.length - pages.length;
+
+  // diferença entre a página do PDF e o número impresso (a mais comum)
+  const votes = new Map<number, number>();
+  titles.slice(lead).forEach((title, k) => {
+    const want = plain(title);
+    const printed = String(pages[k]);
+    for (let i = si + 1; i < texts.length; i++) {
+      const pl = lines(texts[i]!);
+      if (pl.some((l) => plain(l) === want) && pl.includes(printed)) {
+        const off = i + 1 - pages[k]!;
+        votes.set(off, (votes.get(off) ?? 0) + 1);
+        break;
+      }
+    }
+  });
+  const best = [...votes.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (!best || best[1] < 2) return null;
+  const offset = best[0];
+
+  // rótulos "Capítulo N" vêm das páginas de abertura dos capítulos
+  const chapters = tocFromChapters(texts);
+  const labelAt = (page: number) => chapters.find((c) => c.page === page && c.label)?.label ?? null;
+
+  const out: TocEntry[] = [];
+  titles.forEach((title, k) => {
+    const page = k < lead ? si + 2 + k : pages[k - lead]! + offset;
+    if (page < 1 || page > texts.length) return;
+    const zero = /cap[ií]tulo\s+zero/i.test(texts[page - 1] ?? "");
+    out.push({ page, label: labelAt(page) ?? (zero ? "Capítulo 00" : null), title });
+  });
+  return out.length ? out : null;
+}
+
+/** Plano B: páginas que começam com "Capítulo N" e páginas de abertura (Introdução etc.). */
+function tocFromChapters(texts: string[]): TocEntry[] {
   const out: TocEntry[] = [];
   texts.forEach((t, i) => {
     const lines = t
