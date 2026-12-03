@@ -12,22 +12,39 @@ function isPro(a: AccountRow): boolean {
   return a.plan === "pro" && (!a.plan_until || new Date(a.plan_until) > new Date());
 }
 
+/** Data (AAAA-MM-DD) no horário de Brasília, para o campo de data. */
+function dateInput(iso: string | null): string {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
 function AdminContas() {
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["admin-accounts"], queryFn: adminListAccounts });
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  // o que você está mexendo em cada conta antes de salvar
+  const [drafts, setDrafts] = useState<Record<string, { pro: boolean; until: string }>>({});
+  const draftOf = (a: AccountRow) => drafts[a.user_id] ?? { pro: isPro(a), until: dateInput(a.plan_until) };
+  const setDraft = (a: AccountRow, v: Partial<{ pro: boolean; until: string }>) =>
+    setDrafts((d) => ({ ...d, [a.user_id]: { ...draftOf(a), ...v } }));
 
-  const change = async (a: AccountRow, plan: "free" | "pro", days: number | null) => {
+  const saveDraft = async (a: AccountRow) => {
+    const d = draftOf(a);
     setBusy(a.user_id);
     setMsg(null);
     try {
-      const until = plan === "pro" && days ? new Date(Date.now() + days * 86400000).toISOString() : null;
-      await adminSetPlan(a.user_id, plan, until);
+      // vence no fim do dia escolhido (Brasília); sem data = sem vencimento
+      const until = d.pro && d.until ? new Date(`${d.until}T23:59:59-03:00`).toISOString() : null;
+      await adminSetPlan(a.user_id, d.pro ? "pro" : "free", until);
       await queryClient.invalidateQueries({ queryKey: ["admin-accounts"] });
+      setDrafts((all) => {
+        const { [a.user_id]: _drop, ...rest } = all;
+        return rest;
+      });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : "Não foi possível alterar.");
+      setMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
     } finally {
       setBusy(null);
     }
@@ -87,19 +104,62 @@ function AdminContas() {
                   </p>
                 </div>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button type="button" disabled={busy === a.user_id} onClick={() => void change(a, "pro", 30)} className="rounded-full bg-[var(--coffee)] px-4 py-1.5 text-sm font-semibold text-[var(--cream)] disabled:opacity-50">
-                  Pro por 30 dias
-                </button>
-                <button type="button" disabled={busy === a.user_id} onClick={() => void change(a, "pro", null)} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-50">
-                  Pro sem fim
-                </button>
-                {isPro(a) && (
-                  <button type="button" disabled={busy === a.user_id} onClick={() => void change(a, "free", null)} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-red-700 ring-1 ring-black/10 disabled:opacity-50">
-                    Voltar para grátis
-                  </button>
-                )}
-              </div>
+              {(() => {
+                const d = draftOf(a);
+                const dirty = d.pro !== isPro(a) || (d.pro && d.until !== dateInput(a.plan_until));
+                const expired = a.plan === "pro" && !!a.plan_until && new Date(a.plan_until) <= new Date();
+                return (
+                  <div className="mt-3 space-y-3 rounded-xl bg-[var(--sand)]/50 p-3">
+                    <label className="flex items-center gap-3 text-sm font-semibold">
+                      <input
+                        type="checkbox"
+                        checked={d.pro}
+                        onChange={(e) => setDraft(a, { pro: e.target.checked })}
+                        className="h-5 w-5 accent-[var(--coffee)]"
+                      />
+                      Plano Pro ativo
+                    </label>
+                    {d.pro && (
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        <label className="font-semibold" htmlFor={`ate-${a.user_id}`}>
+                          Ativo até
+                        </label>
+                        <input
+                          id={`ate-${a.user_id}`}
+                          type="date"
+                          value={d.until}
+                          onChange={(e) => setDraft(a, { until: e.target.value })}
+                          className="rounded-lg border border-black/10 bg-white px-3 py-2"
+                        />
+                        {d.until && (
+                          <button type="button" onClick={() => setDraft(a, { until: "" })} className="underline">
+                            Sem data de fim
+                          </button>
+                        )}
+                        {[30, 90, 365].map((days) => (
+                          <button
+                            key={days}
+                            type="button"
+                            onClick={() => setDraft(a, { until: dateInput(new Date(Date.now() + days * 86400000).toISOString()) })}
+                            className="rounded-full bg-white px-3 py-1 text-xs font-semibold ring-1 ring-black/10"
+                          >
+                            +{days === 365 ? "1 ano" : `${days} dias`}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {expired && <p className="text-xs font-semibold text-red-700">Venceu em {new Date(a.plan_until!).toLocaleDateString("pt-BR")} (voltou a ser grátis)</p>}
+                    <button
+                      type="button"
+                      disabled={busy === a.user_id || !dirty}
+                      onClick={() => void saveDraft(a)}
+                      className="rounded-full bg-[var(--coffee)] px-5 py-2 text-sm font-semibold text-[var(--cream)] disabled:opacity-40"
+                    >
+                      {busy === a.user_id ? "Salvando…" : "Salvar"}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           ))
         )}
