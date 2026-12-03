@@ -15,8 +15,7 @@ jobs:
           import json
           b=json.load(open('b.json'))[0]; t=json.load(open('t.json'))
           print("PAGINAS", b["page_count"], "TOC ATUAL:", json.dumps(b["toc"], ensure_ascii=False))
-          for i,x in enumerate(t):
-            low=x.lower()
-            if i<8 or 'sumário' in low or 'sumario' in low or 'testemunho' in low or 'um café' in low or 'prefácio' in low or 'capítulo' in low[:40] or 'capitulo' in low[:40]:
-              print(f"=== p{i+1}: {json.dumps(x[:700], ensure_ascii=False)}")
+          print("=== SUMARIO COMPLETO:", json.dumps(t[3], ensure_ascii=False))
+          for i in [137,138,139,140,153,160,161,162,163,164]:
+            print(f"=== p{i+1}:", json.dumps(t[i][-300:], ensure_ascii=False))
           PY
