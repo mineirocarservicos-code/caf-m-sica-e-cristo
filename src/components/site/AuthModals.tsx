@@ -207,7 +207,7 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
         <BenefitList items={PRO_BENEFITS} />
         {!isPro && (
           <>
-            <p className="mt-5 text-sm text-[var(--text-muted)]">Assinatura mensal, paga por Pix.</p>
+            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 a cada 30 dias, pago por Pix.</p>
             <button type="button" disabled className="btn btn-primary mt-3 w-full justify-center opacity-60">
               Quero ser Pro
             </button>

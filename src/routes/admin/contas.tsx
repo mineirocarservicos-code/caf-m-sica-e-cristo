@@ -30,6 +30,40 @@ function AdminContas() {
   const setDraft = (a: AccountRow, v: Partial<{ pro: boolean; until: string }>) =>
     setDrafts((d) => ({ ...d, [a.user_id]: { ...draftOf(a), ...v } }));
 
+  /** Ativa ou renova por 30 dias: soma ao que ainda resta; se já venceu, conta a partir de hoje. */
+  const activate30 = async (a: AccountRow) => {
+    const base = isPro(a) && a.plan_until ? Math.max(Date.now(), new Date(a.plan_until).getTime()) : Date.now();
+    const day = dateInput(new Date(base + 30 * 86400000).toISOString());
+    setBusy(a.user_id);
+    setMsg(null);
+    try {
+      await adminSetPlan(a.user_id, "pro", new Date(`${day}T23:59:59-03:00`).toISOString());
+      await queryClient.invalidateQueries({ queryKey: ["admin-accounts"] });
+      setDrafts((all) => {
+        const { [a.user_id]: _drop, ...rest } = all;
+        return rest;
+      });
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const deactivate = async (a: AccountRow) => {
+    if (!window.confirm(`Desativar o Pro de ${a.name || a.email}?`)) return;
+    setBusy(a.user_id);
+    setMsg(null);
+    try {
+      await adminSetPlan(a.user_id, "free", null);
+      await queryClient.invalidateQueries({ queryKey: ["admin-accounts"] });
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const saveDraft = async (a: AccountRow) => {
     const d = draftOf(a);
     setBusy(a.user_id);
@@ -61,7 +95,7 @@ function AdminContas() {
       <h1 className="font-hand text-4xl text-[var(--coffee)]">Contas e planos</h1>
       <p className="mt-2 text-sm text-[var(--muted-ink)]">
         {data ? `${data.length} contas · ${pros} no plano Pro. ` : ""}
-        Enquanto o pagamento por Pix não está ligado, você libera o Pro aqui, na mão.
+        O Pro vale 30 dias (R$ 9,90). Quando a pessoa pagar, toque em "Renovar +30 dias". Se vencer sem renovar, o Pro bloqueia sozinho.
       </p>
       <input
         value={search}
@@ -106,57 +140,92 @@ function AdminContas() {
               </div>
               {(() => {
                 const d = draftOf(a);
-                const dirty = d.pro !== isPro(a) || (d.pro && d.until !== dateInput(a.plan_until));
+                const active = isPro(a);
+                const dirty = d.pro !== active || (d.pro && d.until !== dateInput(a.plan_until));
                 const expired = a.plan === "pro" && !!a.plan_until && new Date(a.plan_until) <= new Date();
+                const left = a.plan_until ? Math.ceil((new Date(a.plan_until).getTime() - Date.now()) / 86400000) : null;
+                const phone = (a.whatsapp ?? "").replace(/\D/g, "");
+                const first = (a.name || "").trim().split(/\s+/)[0] || "";
+                const text = active
+                  ? `Olá${first ? `, ${first}` : ""}! Seu plano Pro do Café, Música e Cristo vence em ${new Date(a.plan_until!).toLocaleDateString("pt-BR")}. Vamos renovar?`
+                  : `Olá${first ? `, ${first}` : ""}! Vamos retomar seu plano Pro do Café, Música e Cristo? É só renovar para voltar a ter tudo liberado.`;
                 return (
                   <div className="mt-3 space-y-3 rounded-xl bg-[var(--sand)]/50 p-3">
-                    <label className="flex items-center gap-3 text-sm font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={d.pro}
-                        onChange={(e) => setDraft(a, { pro: e.target.checked })}
-                        className="h-5 w-5 accent-[var(--coffee)]"
-                      />
-                      Plano Pro ativo
-                    </label>
-                    {d.pro && (
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <label className="font-semibold" htmlFor={`ate-${a.user_id}`}>
-                          Ativo até
-                        </label>
-                        <input
-                          id={`ate-${a.user_id}`}
-                          type="date"
-                          value={d.until}
-                          onChange={(e) => setDraft(a, { until: e.target.value })}
-                          className="rounded-lg border border-black/10 bg-white px-3 py-2"
-                        />
-                        {d.until && (
-                          <button type="button" onClick={() => setDraft(a, { until: "" })} className="underline">
-                            Sem data de fim
-                          </button>
-                        )}
-                        {[30, 90, 365].map((days) => (
-                          <button
-                            key={days}
-                            type="button"
-                            onClick={() => setDraft(a, { until: dateInput(new Date(Date.now() + days * 86400000).toISOString()) })}
-                            className="rounded-full bg-white px-3 py-1 text-xs font-semibold ring-1 ring-black/10"
-                          >
-                            +{days === 365 ? "1 ano" : `${days} dias`}
-                          </button>
-                        ))}
-                      </div>
+                    {expired && (
+                      <p className="text-xs font-semibold text-red-700">
+                        Venceu em {new Date(a.plan_until!).toLocaleDateString("pt-BR")}: o Pro foi bloqueado sozinho.
+                      </p>
                     )}
-                    {expired && <p className="text-xs font-semibold text-red-700">Venceu em {new Date(a.plan_until!).toLocaleDateString("pt-BR")} (voltou a ser grátis)</p>}
-                    <button
-                      type="button"
-                      disabled={busy === a.user_id || !dirty}
-                      onClick={() => void saveDraft(a)}
-                      className="rounded-full bg-[var(--coffee)] px-5 py-2 text-sm font-semibold text-[var(--cream)] disabled:opacity-40"
-                    >
-                      {busy === a.user_id ? "Salvando…" : "Salvar"}
-                    </button>
+                    {active && left !== null && (
+                      <p className="text-xs font-semibold text-[var(--muted-ink)]">
+                        {left <= 0 ? "Vence hoje" : left === 1 ? "Falta 1 dia para vencer" : `Faltam ${left} dias para vencer`}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={busy === a.user_id}
+                        onClick={() => void activate30(a)}
+                        className="rounded-full bg-[var(--coffee)] px-5 py-2 text-sm font-semibold text-[var(--cream)] disabled:opacity-50"
+                      >
+                        {active ? "Renovar +30 dias" : "Ativar Pro por 30 dias"}
+                      </button>
+                      {active && (
+                        <button
+                          type="button"
+                          disabled={busy === a.user_id}
+                          onClick={() => void deactivate(a)}
+                          className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-red-700 ring-1 ring-black/10 disabled:opacity-50"
+                        >
+                          Desativar Pro
+                        </button>
+                      )}
+                      {phone.length >= 10 && (
+                        <a
+                          href={`https://wa.me/${phone.length <= 11 ? `55${phone}` : phone}?text=${encodeURIComponent(text)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="rounded-full bg-[#25D366] px-5 py-2 text-sm font-semibold text-white"
+                        >
+                          Avisar no WhatsApp
+                        </a>
+                      )}
+                    </div>
+                    <details>
+                      <summary className="cursor-pointer text-xs font-semibold text-[var(--muted-ink)]">
+                        Ajustar a data na mão
+                      </summary>
+                      <div className="mt-2 space-y-2">
+                        <label className="flex items-center gap-2 text-sm font-semibold">
+                          <input
+                            type="checkbox"
+                            checked={d.pro}
+                            onChange={(e) => setDraft(a, { pro: e.target.checked })}
+                            className="h-5 w-5 accent-[var(--coffee)]"
+                          />
+                          Plano Pro ativo
+                        </label>
+                        {d.pro && (
+                          <label className="flex flex-wrap items-center gap-2 text-sm">
+                            Ativo até
+                            <input
+                              type="date"
+                              value={d.until}
+                              onChange={(e) => setDraft(a, { until: e.target.value })}
+                              className="rounded-lg border border-black/10 bg-white px-3 py-2"
+                            />
+                          </label>
+                        )}
+                        <button
+                          type="button"
+                          disabled={busy === a.user_id || !dirty}
+                          onClick={() => void saveDraft(a)}
+                          className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold ring-1 ring-black/10 disabled:opacity-40"
+                        >
+                          Salvar data
+                        </button>
+                      </div>
+                    </details>
                   </div>
                 );
               })()}
