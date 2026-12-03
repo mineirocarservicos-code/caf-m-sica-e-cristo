@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, CalendarClock, Loader2, Send, Users } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
-import { adminListSongs } from "@/lib/api";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { adminListSongs, listPlaylists } from "@/lib/api";
+import { listBooks, listSections } from "@/lib/books";
 import { getSettings, saveSettings } from "@/lib/content";
 import { db } from "@/lib/db";
 
@@ -54,6 +55,14 @@ const LINKS = [
   { value: "/loja", label: "Loja" },
 ];
 
+type ContentKind = "page" | "song" | "book" | "playlist";
+const KIND_LABEL: Record<ContentKind, string> = {
+  page: "Uma página do site",
+  song: "Música",
+  book: "Livro ou atividade",
+  playlist: "Playlist",
+};
+
 const STATUS: Record<Message["status"], string> = {
   scheduled: "Agendada",
   sending: "Enviando",
@@ -67,6 +76,13 @@ function Notificacoes() {
   const overview = useQuery({ queryKey: ["push-admin"], queryFn: () => api("GET") });
   const settings = useQuery({ queryKey: ["site-settings"], queryFn: getSettings });
   const songs = useQuery({ queryKey: ["admin-songs"], queryFn: adminListSongs });
+  const books = useQuery({ queryKey: ["books"], queryFn: () => listBooks() });
+  const sections = useQuery({ queryKey: ["book-sections"], queryFn: listSections });
+  const playlists = useQuery({ queryKey: ["playlists"], queryFn: listPlaylists });
+  const [kind, setKind] = useState<ContentKind>("page");
+  const [itemId, setItemId] = useState("");
+  // sugestão de texto: só troca o que ainda não foi editado por você
+  const auto = useRef({ title: "", body: "" });
 
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -78,14 +94,55 @@ function Notificacoes() {
 
   const [dailyOn, setDailyOn] = useState(true);
   const [dailyHour, setDailyHour] = useState(7);
+  const [dailyMinute, setDailyMinute] = useState(0);
   const [savingDaily, setSavingDaily] = useState(false);
 
   useEffect(() => {
     if (settings.data) {
       setDailyOn(settings.data.push_daily_enabled !== false);
       setDailyHour(Number.isFinite(settings.data.push_daily_hour) ? settings.data.push_daily_hour : 7);
+      setDailyMinute(Number.isFinite(settings.data.push_daily_minute) ? settings.data.push_daily_minute : 0);
     }
   }, [settings.data]);
+
+  /** Escolhe o que a notificação abre e já sugere o texto (você pode mudar). */
+  const choose = (nextKind: ContentKind, nextId: string) => {
+    setKind(nextKind);
+    setItemId(nextId);
+    let nextUrl = "/";
+    let sug = { title: "", body: "" };
+    if (nextKind === "page") {
+      nextUrl = nextId || "/";
+    } else if (nextKind === "song") {
+      const s = (songs.data ?? []).find((x) => x.id === nextId);
+      if (s) {
+        nextUrl = `/m/${s.slug}`;
+        sug = { title: "🎧 Escute essa canção", body: `Olha só, essa é para você: ${s.title}` };
+      }
+    } else if (nextKind === "book") {
+      const b = (books.data ?? []).find((x) => x.id === nextId);
+      if (b) {
+        nextUrl = `/ler/${b.slug}`;
+        const sec = (sections.data ?? []).find((x) => x.id === b.section_id);
+        const activity = sec?.slug === "kids" || sec?.slug === "atividades-para-imprimir";
+        sug = activity
+          ? { title: "🎨 Atividade para você", body: `Olha só essa atividade: ${b.title}` }
+          : { title: "📖 Leia no Café", body: `Olha só esse livro: ${b.title}` };
+      }
+    } else {
+      const p = (playlists.data ?? []).find((x) => x.id === nextId);
+      if (p) {
+        nextUrl = `/p/${p.slug}`;
+        sug = { title: "🎶 Playlist para você", body: `Olha só essa playlist: ${p.title}` };
+      }
+    }
+    setUrl(nextUrl);
+    if (sug.title) {
+      if (!title.trim() || title === auto.current.title) setTitle(sug.title);
+      if (!body.trim() || body === auto.current.body) setBody(sug.body);
+      auto.current = sug;
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -115,7 +172,7 @@ function Notificacoes() {
   const saveDaily = async () => {
     if (!settings.data) return;
     setSavingDaily(true);
-    await saveSettings({ ...settings.data, push_daily_enabled: dailyOn, push_daily_hour: dailyHour });
+    await saveSettings({ ...settings.data, push_daily_enabled: dailyOn, push_daily_hour: dailyHour, push_daily_minute: dailyMinute });
     await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
     setSavingDaily(false);
   };
@@ -159,22 +216,55 @@ function Notificacoes() {
           />
           <p className="mt-1 text-right text-xs text-[var(--muted-ink)]">{body.length}/240</p>
         </div>
-        <div>
-          <label className="mb-1 block text-sm font-semibold">Ao tocar, abrir</label>
-          <select value={url} onChange={(e) => setUrl(e.target.value)} className="input">
-            {LINKS.map((l) => (
-              <option key={l.value} value={l.value}>
-                {l.label}
+        <div className="space-y-2">
+          <label className="block text-sm font-semibold">Conteúdo que a notificação abre</label>
+          <select value={kind} onChange={(e) => choose(e.target.value as ContentKind, "")} className="input">
+            {(Object.keys(KIND_LABEL) as ContentKind[]).map((k) => (
+              <option key={k} value={k}>
+                {KIND_LABEL[k]}
               </option>
             ))}
-            {(songs.data ?? [])
-              .filter((s) => s.is_published)
-              .map((s) => (
-                <option key={s.id} value={`/m/${s.slug}`}>
-                  Música: {s.title}
-                </option>
-              ))}
           </select>
+          <select value={itemId} onChange={(e) => choose(kind, e.target.value)} className="input">
+            {kind === "page" ? (
+              LINKS.map((l) => (
+                <option key={l.value} value={l.value}>
+                  {l.label}
+                </option>
+              ))
+            ) : (
+              <>
+                <option value="">Escolha…</option>
+                {kind === "song" &&
+                  (songs.data ?? [])
+                    .filter((s) => s.is_published)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.title}
+                      </option>
+                    ))}
+                {kind === "book" &&
+                  (books.data ?? []).map((b) => {
+                    const sec = (sections.data ?? []).find((x) => x.id === b.section_id);
+                    return (
+                      <option key={b.id} value={b.id}>
+                        {b.title}
+                        {sec ? ` (${sec.title})` : ""}
+                      </option>
+                    );
+                  })}
+                {kind === "playlist" &&
+                  (playlists.data ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+              </>
+            )}
+          </select>
+          <p className="text-xs text-[var(--muted-ink)]">
+            Ao escolher, o título e a mensagem já vêm sugeridos. Você pode mudar o texto como quiser.
+          </p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2">
@@ -237,18 +327,25 @@ function Notificacoes() {
         </label>
         <label className="flex items-center gap-2 text-sm">
           Horário (Brasília):
-          <select
-            value={dailyHour}
-            onChange={(e) => setDailyHour(Number(e.target.value))}
-            className="input w-28"
-          >
+          <select value={dailyHour} onChange={(e) => setDailyHour(Number(e.target.value))} className="input w-24">
             {Array.from({ length: 24 }, (_, h) => (
               <option key={h} value={h}>
-                {String(h).padStart(2, "0")}:00
+                {String(h).padStart(2, "0")}
+              </option>
+            ))}
+          </select>
+          :
+          <select value={dailyMinute} onChange={(e) => setDailyMinute(Number(e.target.value))} className="input w-24">
+            {[0, 15, 30, 45].map((m) => (
+              <option key={m} value={m}>
+                {String(m).padStart(2, "0")}
               </option>
             ))}
           </select>
         </label>
+        <p className="text-xs text-[var(--muted-ink)]">
+          O envio é conferido a cada 15 minutos, então a notificação chega no horário escolhido ou poucos minutos depois.
+        </p>
         <button
           type="button"
           onClick={saveDaily}

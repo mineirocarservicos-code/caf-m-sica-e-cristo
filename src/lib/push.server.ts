@@ -123,7 +123,7 @@ export async function removeSubscription(endpoint: string) {
 
 // ---------------- agendadas e automáticas ----------------
 
-type Settings = { push_daily_enabled?: boolean; push_daily_hour?: number };
+type Settings = { push_daily_enabled?: boolean; push_daily_hour?: number; push_daily_minute?: number };
 
 function brazilNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -132,10 +132,11 @@ function brazilNow() {
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
+    minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  return { dateKey: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")) };
+  return { dateKey: `${get("year")}-${get("month")}-${get("day")}`, hour: Number(get("hour")), minute: Number(get("minute")) };
 }
 
 async function dailyContent(dateKey: string): Promise<PushContent> {
@@ -174,8 +175,9 @@ export async function runDue(): Promise<{ processed: number; daily: boolean }> {
   const settings = (settingsRow?.value ?? {}) as Settings;
   const enabled = settings.push_daily_enabled !== false;
   const hour = Number.isFinite(settings.push_daily_hour) ? Number(settings.push_daily_hour) : 7;
+  const minute = Number.isFinite(settings.push_daily_minute) ? Number(settings.push_daily_minute) : 0;
   const now = brazilNow();
-  if (enabled && now.hour >= hour) {
+  if (enabled && now.hour * 60 + now.minute >= hour * 60 + minute) {
     const content = await dailyContent(now.dateKey);
     // daily_key único: só um envio por dia, mesmo com chamadas repetidas
     const { data: created } = await db

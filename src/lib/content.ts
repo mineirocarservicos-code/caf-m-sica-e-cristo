@@ -169,6 +169,8 @@ export type SiteSettings = {
   push_daily_enabled: boolean;
   /** Hora (Brasília) do envio automático. */
   push_daily_hour: number;
+  /** Minuto do envio automático (0, 15, 30 ou 45). */
+  push_daily_minute: number;
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -186,6 +188,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   email: "",
   push_daily_enabled: true,
   push_daily_hour: 7,
+  push_daily_minute: 0,
 };
 
 export async function getSettings(): Promise<SiteSettings> {

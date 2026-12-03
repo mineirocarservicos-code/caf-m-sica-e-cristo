@@ -8,7 +8,7 @@ export const Route = createFileRoute("/admin/configuracoes")({
   component: Settings,
 });
 
-type TextKey = Exclude<keyof SiteSettings, "push_daily_enabled" | "push_daily_hour">;
+type TextKey = Exclude<keyof SiteSettings, "push_daily_enabled" | "push_daily_hour" | "push_daily_minute">;
 
 const GROUPS: { title: string; fields: { key: TextKey; label: string; help?: string; long?: boolean; placeholder?: string }[] }[] = [
   {
