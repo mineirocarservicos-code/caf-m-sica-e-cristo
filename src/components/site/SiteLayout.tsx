@@ -17,7 +17,9 @@ import {
   Mic,
   Music2,
   Newspaper,
+  LogOut,
   Search,
+  Share2,
   ShoppingBag,
   Sun,
   Tv,
@@ -31,6 +33,7 @@ import { useInstall } from "@/components/InstallApp";
 import { PushToggle } from "@/components/PushNotifications";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
+import { shareSite } from "@/lib/shareSite";
 import { SoundBars } from "./Decor";
 
 // ---------------------------------------------------------------------------
@@ -90,25 +93,41 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 ];
 
 export function Logo({ compact = false }: { compact?: boolean }) {
+  const { session, profile, plan } = useAuth();
+  const photo = session ? profile?.photo : null;
   return (
     <Link to="/" aria-label="Café, Música e Cristo — início" className="flex min-w-0 items-center gap-2.5">
       <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
-        <svg
-          viewBox="0 0 24 24"
-          width="19"
-          height="19"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
-        </svg>
-        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]">
-          <Music2 size={10} strokeWidth={3} />
-        </span>
+        {photo ? (
+          <img src={photo} alt="Sua foto" className="h-full w-full rounded-full object-cover" />
+        ) : (
+          <>
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]">
+              <Music2 size={10} strokeWidth={3} />
+            </span>
+          </>
+        )}
+        {plan === "pro" && (
+          <span
+            title="Plano Pro"
+            className="absolute -right-1.5 -top-2 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow ring-2 ring-[var(--bg)]"
+          >
+            <Crown size={11} strokeWidth={2.6} />
+          </span>
+        )}
       </span>
       {!compact && (
         <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]">
@@ -180,6 +199,41 @@ function AccountItems({ className, onDone }: { className: string; onDone?: () =>
   );
 }
 
+/** Compartilhar o site e sair da conta (final do menu). */
+function MenuEnd({ className, onDone }: { className: string; onDone?: () => void }) {
+  const { session, signOut } = useAuth();
+  const [copied, setCopied] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={async () => {
+          const r = await shareSite();
+          if (r === "copied") {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2500);
+          } else onDone?.();
+        }}
+        className={`${className} text-left`}
+      >
+        <Share2 size={17} className="shrink-0 opacity-70" /> {copied ? "Link copiado!" : "Compartilhar o site"}
+      </button>
+      {session && (
+        <button
+          type="button"
+          onClick={() => {
+            onDone?.();
+            void signOut();
+          }}
+          className={`${className} text-left`}
+        >
+          <LogOut size={17} className="shrink-0 opacity-70" /> Sair da conta
+        </button>
+      )}
+    </>
+  );
+}
+
 const sideLink =
   "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium text-[var(--text-muted)] transition hover:bg-white/[0.04] hover:text-[var(--text)]";
 const sideActive = { className: "!text-[var(--text)] bg-white/[0.06]" };
@@ -218,6 +272,7 @@ function Sidebar() {
         <AccountItems className={`${sideLink} w-full`} />
         <PushToggle className={`${sideLink} w-full text-left`} />
         <InstallItem className={`${sideLink} w-full`} />
+        <MenuEnd className={`${sideLink} w-full`} />
       </div>
     </aside>
   );
@@ -307,6 +362,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <div className="mt-1">
               <PushToggle className={`${row} text-left`} />
               <InstallItem onDone={onClose} className={row} />
+              <MenuEnd className={row} onDone={onClose} />
             </div>
           </section>
         </nav>

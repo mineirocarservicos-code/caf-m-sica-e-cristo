@@ -61,6 +61,9 @@ function Conta() {
           </Link>
         )}
         <span className="text-[var(--text-muted)]">{session.user.email}</span>
+        <button type="button" onClick={() => void signOut()} className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 py-1 font-semibold">
+          <LogOut size={14} /> Sair
+        </button>
       </div>
 
       {recovery && <NewPassword onDone={() => setRecovery(false)} />}

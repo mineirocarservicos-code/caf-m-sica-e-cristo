@@ -17,9 +17,9 @@ function Planos() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
       <p className="kicker">Planos</p>
-      <h1 className="page-title">Escolha como quer tomar seu café</h1>
+      <h1 className="page-title">Seja Pro</h1>
       <p className="mt-2 max-w-xl text-[var(--text-muted)]">
-        Ouvir as músicas e a Palavra é livre para todos. A conta grátis e o plano Pro liberam mais.
+        Ouvir as músicas e a Palavra é livre para todos. Crie sua conta grátis ou vá além com o Pro.
       </p>
       <div className="mt-8">
         <PlansView />

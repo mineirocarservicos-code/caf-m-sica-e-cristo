@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { BookOpenText, Check, Crown, Heart, ListMusic, Loader2, MessageCircle, Bookmark, Palette, X } from "lucide-react";
+import { Bookmark, BookOpenText, Crown, ListMusic, Loader2, MessageCircle, Music2, Palette, Share2, Star, X, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useAuth, type GateReason } from "@/lib/authContext";
+import { shareSite } from "@/lib/shareSite";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
 import { CoffeeCup } from "./Decor";
 
@@ -134,97 +135,124 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
   );
 }
 
-const FREE_ITEMS = [
-  "Ouvir todas as músicas e ministrações",
-  "Bíblia, devocional, blog e podcast",
-  "Ler os livros liberados",
-  "Marcar a página em que parou",
-  "Favoritar músicas e ministrações",
-  "Comentar com seu nome e foto",
-  "Baixar algumas atividades Kids",
+type Benefit = { icon: LucideIcon; text: string };
+
+const FREE_BENEFITS: Benefit[] = [
+  { icon: Music2, text: "Ouça todas as músicas e ministrações" },
+  { icon: BookOpenText, text: "Leia os livros liberados" },
+  { icon: Bookmark, text: "Marque a página onde parou" },
+  { icon: Star, text: "Favorite músicas e ministrações" },
+  { icon: MessageCircle, text: "Comente com seu nome e foto" },
+  { icon: Palette, text: "Baixe algumas atividades Kids" },
 ];
-const PRO_ITEMS = [
-  "Tudo do plano grátis",
-  "Biblioteca completa: todos os livros",
-  "Criar suas próprias playlists",
-  "Centenas de atividades Kids para baixar, colorir e pintar",
+const PRO_BENEFITS: Benefit[] = [
+  { icon: BookOpenText, text: "Biblioteca completa: todos os livros" },
+  { icon: ListMusic, text: "Crie suas próprias playlists" },
+  { icon: Palette, text: "Centenas de atividades Kids para baixar, colorir e pintar" },
 ];
 
-/** Planos e o que cada um libera. */
+function BenefitList({ items }: { items: Benefit[] }) {
+  return (
+    <ul className="mt-4 space-y-3">
+      {items.map((b) => (
+        <li key={b.text} className="flex items-center gap-3 text-[15px] leading-snug">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--brand)]/15 text-[var(--brand)]">
+            <b.icon size={16} />
+          </span>
+          {b.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Planos: Grátis e Pro, cada um no seu cartão. */
 export function PlansView({ reason = "generic", compact = false }: { reason?: GateReason; compact?: boolean }) {
   const { plan, openAuth, closeGate } = useAuth();
+  const [copied, setCopied] = useState(false);
   const note = PLANS_TEXT[reason];
+  const isPro = plan === "pro";
   return (
     <div className="space-y-4">
-      {note && <p className="rounded-lg bg-[var(--brand)]/15 px-3 py-2 text-sm font-semibold text-[var(--brand)]">{note}</p>}
-      <div className={`grid gap-3 ${compact ? "" : "sm:grid-cols-2"}`}>
-        <section className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface-2)] p-4">
-          <p className="text-lg font-extrabold">Conta grátis</p>
-          <p className="text-sm text-[var(--text-muted)]">R$ 0, para sempre</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {FREE_ITEMS.map((t) => (
-              <li key={t} className="flex gap-2">
-                <Check size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" /> {t}
-              </li>
-            ))}
-          </ul>
-          {plan === "visitor" ? (
-            <button type="button" onClick={() => openAuth(reason, "signup")} className="btn btn-outline mt-4 w-full justify-center">
-              Criar conta grátis
-            </button>
-          ) : (
-            <p className="mt-4 text-center text-sm font-semibold text-[var(--brand)]">{plan === "free" ? "Seu plano atual" : "Incluído no Pro"}</p>
-          )}
-        </section>
-        <section className="relative rounded-2xl border-2 border-[var(--brand)] bg-[var(--surface-2)] p-4">
-          <span className="absolute -top-3 right-4 inline-flex items-center gap-1 rounded-full bg-[var(--brand)] px-3 py-1 text-xs font-bold text-[var(--brand-ink)]">
-            <Crown size={12} /> Pro
+      {isPro && (
+        <div className="flex items-center gap-3 rounded-2xl bg-amber-400/15 p-4 ring-1 ring-amber-400/40">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950">
+            <Crown size={20} />
           </span>
-          <p className="text-lg font-extrabold">Plano Pro</p>
-          <p className="text-sm text-[var(--text-muted)]">Assinatura mensal por Pix</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {PRO_ITEMS.map((t) => (
-              <li key={t} className="flex gap-2">
-                <Check size={16} className="mt-0.5 shrink-0 text-[var(--brand)]" /> {t}
-              </li>
-            ))}
-          </ul>
-          {plan === "pro" ? (
-            <p className="mt-4 text-center text-sm font-semibold text-[var(--brand)]">Seu plano atual ☕</p>
+          <div>
+            <p className="font-extrabold">Você é Pro ☕</p>
+            <p className="text-sm text-[var(--text-muted)]">Tudo está liberado para você. Obrigado por fazer parte!</p>
+          </div>
+        </div>
+      )}
+      {note && !isPro && (
+        <p className="rounded-xl bg-[var(--brand)]/15 px-4 py-3 text-sm font-semibold text-[var(--brand)]">{note}</p>
+      )}
+
+      {/* PRO */}
+      <section className="relative overflow-hidden rounded-3xl border border-amber-400/50 bg-gradient-to-b from-amber-400/10 to-transparent p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="flex items-center gap-2 text-2xl font-extrabold">
+              <Crown size={22} className="text-amber-400" /> Pro
+            </p>
+            <p className="mt-0.5 text-sm text-[var(--text-muted)]">Tudo do Grátis, e mais:</p>
+          </div>
+          {isPro ? (
+            <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">Ativo</span>
           ) : (
-            <>
-              <button type="button" disabled className="btn btn-primary mt-4 w-full justify-center opacity-70">
-                Assinar o Pro — em breve
-              </button>
-              <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
-                Estamos preparando o pagamento por Pix. Crie sua conta grátis agora e você será avisado.
-              </p>
-            </>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">Em breve</span>
           )}
-        </section>
-      </div>
+        </div>
+        <BenefitList items={PRO_BENEFITS} />
+        {!isPro && (
+          <>
+            <p className="mt-5 text-sm text-[var(--text-muted)]">Assinatura mensal, paga por Pix.</p>
+            <button type="button" disabled className="btn btn-primary mt-3 w-full justify-center opacity-60">
+              Quero ser Pro
+            </button>
+            <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
+              Estamos preparando o pagamento. Crie sua conta grátis e entre na fila.
+            </p>
+          </>
+        )}
+      </section>
+
+      {/* GRÁTIS */}
+      <section className="rounded-3xl border border-[var(--stroke)] bg-[var(--surface-2)] p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-2xl font-extrabold">Grátis</p>
+            <p className="mt-0.5 text-sm text-[var(--text-muted)]">Só criar a conta, sem pagar nada.</p>
+          </div>
+          {plan === "free" && <span className="rounded-full bg-[var(--brand)] px-3 py-1 text-xs font-bold text-[var(--brand-ink)]">Seu plano</span>}
+        </div>
+        <BenefitList items={FREE_BENEFITS} />
+        {plan === "visitor" && (
+          <button type="button" onClick={() => openAuth(reason, "signup")} className="btn btn-primary mt-5 w-full justify-center">
+            Criar conta grátis
+          </button>
+        )}
+      </section>
+
       {!compact && (
-        <ul className="grid grid-cols-2 gap-2 text-xs text-[var(--text-muted)] sm:grid-cols-5">
-          {[
-            [BookOpenText, "Livros"],
-            [Bookmark, "Marcador"],
-            [Heart, "Favoritos"],
-            [MessageCircle, "Comentários"],
-            [ListMusic, "Playlists"],
-            [Palette, "Kids"],
-          ].map(([Icon, label]) => {
-            const I = Icon as typeof Heart;
-            return (
-              <li key={label as string} className="flex items-center gap-1.5">
-                <I size={14} className="text-[var(--brand)]" /> {label as string}
-              </li>
-            );
-          })}
-        </ul>
+        <button
+          type="button"
+          onClick={async () => {
+            const r = await shareSite();
+            if (r === "copied") {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2500);
+            }
+          }}
+          className="btn btn-outline w-full justify-center gap-2"
+        >
+          <Share2 size={16} /> {copied ? "Link copiado!" : "Compartilhar o site com um amigo"}
+        </button>
       )}
       {compact && (
-        <Link to="/planos" onClick={closeGate} className="block text-center text-sm underline text-[var(--text-muted)]">
-          Ver todos os detalhes dos planos
+        <Link to="/planos" onClick={closeGate} className="block text-center text-sm text-[var(--text-muted)] underline">
+          Ver a página completa dos planos
         </Link>
       )}
     </div>
