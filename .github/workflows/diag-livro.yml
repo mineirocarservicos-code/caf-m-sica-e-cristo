@@ -1,0 +1,22 @@
+name: Diagnóstico do livro
+on: workflow_dispatch
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Texto das páginas
+        run: |
+          set -a; . ./.env; set +a
+          curl -s "$VITE_SUPABASE_URL/rest/v1/books?select=title,page_count,text_path,toc" -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" > b.json
+          tp=$(python3 -c "import json;print(json.load(open('b.json'))[0]['text_path'])")
+          curl -sL -A "Mozilla/5.0" "https://cafemusicaecristo.com.br/f/covers/$tp" -o t.json
+          python3 - <<'PY'
+          import json
+          b=json.load(open('b.json'))[0]; t=json.load(open('t.json'))
+          print("PAGINAS", b["page_count"], "TOC ATUAL:", json.dumps(b["toc"], ensure_ascii=False))
+          for i,x in enumerate(t):
+            low=x.lower()
+            if i<8 or 'sumário' in low or 'sumario' in low or 'testemunho' in low or 'um café' in low or 'prefácio' in low or 'capítulo' in low[:40] or 'capitulo' in low[:40]:
+              print(f"=== p{i+1}: {json.dumps(x[:700], ensure_ascii=False)}")
+          PY
