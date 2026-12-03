@@ -107,6 +107,6 @@ export async function downloadSongMp3(info: SongFileInfo): Promise<void> {
   const cover = await fetchCover(info.coverUrl);
   const tag = buildId3(info, cover);
   const body = audio.subarray(existingTagSize(audio));
-  const blob = new Blob([tag, body], { type: "audio/mpeg" });
+  const blob = new Blob([tag.slice().buffer, body.slice().buffer], { type: "audio/mpeg" });
   downloadBlob(blob, songFileName(info));
 }
