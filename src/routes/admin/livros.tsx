@@ -18,6 +18,8 @@ import {
 } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pdfToImages } from "@/lib/pdfPages";
+import { BookSections } from "@/components/admin/BookSections";
+import { listSections } from "@/lib/books";
 
 export const Route = createFileRoute("/admin/livros")({
   component: AdminLivros,
@@ -44,6 +46,8 @@ function AdminLivros() {
         Envie o PDF do livro e o painel transforma cada página em imagem. No site, o livro abre fechado e se folheia
         como um livro de verdade. Dá para enviar um PDF novo quantas vezes quiser: as páginas antigas são trocadas.
       </p>
+
+      <BookSections />
 
       {editing && (
         <BookForm
@@ -91,6 +95,7 @@ function AdminLivros() {
                     <p className="mt-2 font-semibold leading-tight">{b.title}</p>
                     <p className="text-xs text-[var(--muted-ink)]">
                       {b.page_count} páginas · {b.is_published ? "Publicado" : "Rascunho"}
+                      {b.access === "pro" ? " · Pro" : ""}
                     </p>
                   </button>
                 </li>
@@ -118,6 +123,8 @@ function BookForm({
   const [subtitle, setSubtitle] = useState(book?.subtitle ?? "Para ler, ouvir e se apaixonar… por Jesus.");
   const [description, setDescription] = useState(book?.description ?? "");
   const [published, setPublished] = useState(book?.is_published ?? false);
+  const sectionsQ = useQuery({ queryKey: ["book-sections"], queryFn: listSections });
+  const [sectionId, setSectionId] = useState<string>(book?.section_id ?? "");
   const [access, setAccess] = useState<"free" | "pro">(book?.access === "pro" ? "pro" : "free");
   const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
@@ -138,6 +145,7 @@ function BookForm({
         description: description.trim() || null,
         is_published: published,
         access,
+        section_id: sectionId || (sectionsQ.data?.[0]?.id ?? null),
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
         ...(book && !file ? { toc: textToToc(tocText) } : {}),
       });
@@ -267,6 +275,21 @@ function BookForm({
           Envie o PDF de novo para ativar o sumário automático.
         </p>
       )}
+
+      <label className="block text-sm font-semibold">
+        Seção do livro
+        <select
+          value={sectionId || (sectionsQ.data?.[0]?.id ?? "")}
+          onChange={(e) => setSectionId(e.target.value)}
+          className="mt-1 block w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 font-normal"
+        >
+          {(sectionsQ.data ?? []).map((sec) => (
+            <option key={sec.id} value={sec.id}>
+              {sec.title}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <label className="block text-sm font-semibold">
         Quem pode ler

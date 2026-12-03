@@ -126,8 +126,11 @@ function SongPage() {
               coverUrl: track?.coverUrl ?? null,
               audioUrl: track?.audioUrl,
               artist: artistOf(song),
+              composer: song.composer ?? undefined,
+              chapter: song.chapter_number,
               duration: song.duration_seconds,
             }}
+            showDownload
             onComment={() =>
               document.getElementById("comentarios")?.scrollIntoView({ behavior: "smooth", block: "start" })
             }

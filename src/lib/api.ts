@@ -56,6 +56,8 @@ export type Track = {
   subtitle?: string;
   /** Cantor / intérprete. */
   artist?: string;
+  /** Compositor(es). */
+  composer?: string;
 };
 
 export function toTrack(song: Song): Track | null {
@@ -70,6 +72,7 @@ export function toTrack(song: Song): Track | null {
     chapter: song.chapter_number,
     duration: song.duration_seconds,
     ...(song.artist ? { artist: song.artist, subtitle: song.artist } : {}),
+    ...(song.composer ? { composer: song.composer } : {}),
   };
 }
 

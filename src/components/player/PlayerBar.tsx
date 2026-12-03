@@ -455,7 +455,15 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                 songId={current.id}
                 title={current.title}
                 slug={current.slug}
-                media={{ coverUrl: current.coverUrl, audioUrl: current.audioUrl, artist: current.artist, duration: current.duration }}
+                media={{
+                  coverUrl: current.coverUrl,
+                  audioUrl: current.audioUrl,
+                  artist: current.artist,
+                  composer: current.composer,
+                  chapter: current.chapter,
+                  duration: current.duration,
+                }}
+                showDownload
                 onComment={onComment}
                 size={26}
                 className="-ml-2 mt-4 [&_button:not([aria-pressed=true])]:!text-[var(--text)]"

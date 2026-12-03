@@ -18,6 +18,8 @@ export type Book = {
   text_path?: string | null;
   /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */
   access?: "free" | "pro" | null;
+  /** seção da tela Livros (Biblioteca, Kids…) */
+  section_id?: string | null;
   is_published: boolean;
   sort_order: number;
   created_at: string;
@@ -34,6 +36,54 @@ export async function listBooks(admin = false): Promise<Book[]> {
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return (data ?? []) as Book[];
+}
+
+/** Os livros mais novos (carrossel da tela inicial). */
+export async function listLatestBooks(limit = 10): Promise<Book[]> {
+  const { data, error } = await db()
+    .from("books")
+    .select("*")
+    .eq("is_published", true)
+    .gt("page_count", 0)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Book[];
+}
+
+// ---------------- Seções da tela Livros ----------------
+
+export type BookSection = { id: string; slug: string; title: string; sort_order: number };
+
+export async function listSections(): Promise<BookSection[]> {
+  const { data, error } = await db().from("book_sections").select("*").order("sort_order").order("created_at");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as BookSection[];
+}
+
+export async function addSection(title: string, order: number): Promise<void> {
+  const base = slugify(title) || "secao";
+  const { error } = await db()
+    .from("book_sections")
+    .insert({ title: title.trim(), slug: `${base}-${Date.now().toString(36)}`, sort_order: order });
+  if (error) throw new Error(error.message);
+}
+
+export async function renameSection(id: string, title: string): Promise<void> {
+  const { error } = await db().from("book_sections").update({ title: title.trim() }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function saveSectionOrder(ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i++) {
+    const { error } = await db().from("book_sections").update({ sort_order: i + 1 }).eq("id", ids[i]!);
+    if (error) throw new Error(error.message);
+  }
+}
+
+export async function deleteSection(id: string): Promise<void> {
+  const { error } = await db().from("book_sections").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 export async function getBookBySlug(slug: string): Promise<Book | null> {

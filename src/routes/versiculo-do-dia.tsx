@@ -44,7 +44,7 @@ function VersiculoDoDia() {
     "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-white/10";
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]">
       {/* barra do topo: voltar + ícones */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-[var(--bg)]/90 px-2 py-2 backdrop-blur">
         <button type="button" onClick={back} aria-label="Voltar" className={iconBtn}>
@@ -82,10 +82,10 @@ function VersiculoDoDia() {
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--brand)]">
             {dateLabel(data.dateKey)}
           </p>
-          <h1 className="mt-2 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{data.title}</h1>
+          <h1 className="mt-2 break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{data.title}</h1>
 
           {/* versículo */}
-          <blockquote className="mt-8 border-l-4 border-[var(--brand)] pl-5">
+          <blockquote className="mt-8 break-words border-l-4 border-[var(--brand)] pl-5">
             <p className="text-xl font-semibold leading-relaxed sm:text-2xl">“{verseText(data.verses)}”</p>
             <footer className="mt-3 font-extrabold text-[var(--brand)]">{data.verseRef}</footer>
           </blockquote>

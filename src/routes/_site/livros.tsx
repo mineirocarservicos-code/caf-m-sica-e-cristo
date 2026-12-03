@@ -2,13 +2,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, BookOpenText, Crown, Lock } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
-import { coverPath, listBooks } from "@/lib/books";
+import { useState } from "react";
+import { coverPath, listBooks, listSections } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pageMeta, safe } from "@/lib/ssr";
 import { ErrorState } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/livros")({
-  loader: async () => ({ books: await safe(listBooks()) }),
+  loader: async () => ({ books: await safe(listBooks()), sections: await safe(listSections()) }),
   head: () => ({
     meta: pageMeta({
       title: "Biblioteca",
@@ -23,6 +24,23 @@ function Livros() {
   const initial = Route.useLoaderData();
   const { session, plan } = useAuth();
   const q = useQuery({ queryKey: ["books"], queryFn: () => listBooks(), initialData: initial.books ?? undefined });
+  const sectionsQ = useQuery({
+    queryKey: ["book-sections"],
+    queryFn: listSections,
+    initialData: initial.sections ?? undefined,
+  });
+  const [picked, setPicked] = useState<string | null>(null);
+  const sections = sectionsQ.data ?? [];
+  const all = q.data ?? [];
+  const sectionIds = new Set(sections.map((x) => x.id));
+  const orphans = all.filter((b) => !b.section_id || !sectionIds.has(b.section_id));
+  // abas: as seções do painel (+ "Outros" se sobrar livro sem seção)
+  const tabs = [
+    ...sections.map((x) => ({ id: x.id, title: x.title })),
+    ...(orphans.length ? [{ id: "outros", title: "Outros" }] : []),
+  ];
+  const activeId = tabs.some((t) => t.id === picked) ? picked : (tabs.find((t) => all.some((b) => (t.id === "outros" ? orphans.includes(b) : b.section_id === t.id)))?.id ?? tabs[0]?.id ?? null);
+  const shown = all.filter((b) => (activeId === "outros" ? orphans.includes(b) : b.section_id === activeId));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8">
@@ -32,6 +50,23 @@ function Livros() {
         Pegue seu café e folheie o livro página por página, como se estivesse com ele nas mãos.
       </p>
 
+      {tabs.length > 1 && (
+        <div role="tablist" aria-label="Seções" className="scrollbar-none -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={t.id === activeId}
+              onClick={() => setPicked(t.id)}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${t.id === activeId ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+            >
+              {t.title}
+            </button>
+          ))}
+        </div>
+      )}
+
       {q.isError ? (
         <ErrorState onRetry={() => void q.refetch()} />
       ) : q.isLoading ? (
@@ -40,14 +75,14 @@ function Livros() {
             <div key={i} className="aspect-[3/4] animate-pulse rounded-lg bg-[var(--surface-2)]" />
           ))}
         </div>
-      ) : !q.data?.length ? (
+      ) : !shown.length ? (
         <div className="mt-10 flex flex-col items-center gap-3 text-center text-[var(--text-muted)]">
           <BookOpen size={40} className="text-[var(--brand)]" />
-          <p>Em breve o livro estará disponível para folhear aqui.</p>
+          <p>{all.length ? "Em breve vai ter novidades nesta seção." : "Em breve o livro estará disponível para folhear aqui."}</p>
         </div>
       ) : (
         <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3">
-          {q.data.map((b) => {
+          {shown.map((b) => {
             const cover = fileUrl("covers", coverPath(b));
             return (
               <li key={b.id}>

@@ -6,6 +6,7 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { MediaCard } from "@/components/site/MediaCard";
 import { CardGridSkeleton, EmptyState, ErrorState } from "@/components/site/States";
 import { pageMeta, safe } from "@/lib/ssr";
+import { MyPlaylists } from "@/components/site/MyPlaylists";
 
 export const Route = createFileRoute("/_site/playlists/")({
   loader: async () => ({ playlists: await safe(listPlaylists()) }),
@@ -32,6 +33,8 @@ function Playlists() {
       <p className="kicker">Música</p>
       <h1 className="page-title mt-1">Playlists</h1>
       <p className="mt-2 text-[var(--text-muted)]">Músicas reunidas para cada momento com Deus.</p>
+      <MyPlaylists />
+      <h2 className="section-title mt-10">Playlists do Café</h2>
       {isError && !data ? (
         <div className="mt-8">
           <ErrorState onRetry={() => void refetch()} />

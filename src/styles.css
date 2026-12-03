@@ -420,3 +420,31 @@ body {
     font-size: 2.5rem;
   }
 }
+
+/* Carrossel de livros da tela inicial: corre sozinho da direita para a esquerda */
+@keyframes books-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.books-marquee {
+  display: flex;
+  width: max-content;
+  animation: books-marquee linear infinite;
+}
+.books-marquee-wrap:hover .books-marquee,
+.books-marquee-wrap:active .books-marquee,
+.books-marquee-wrap:focus-within .books-marquee {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .books-marquee {
+    animation: none;
+  }
+  .books-marquee-wrap {
+    overflow-x: auto;
+  }
+}

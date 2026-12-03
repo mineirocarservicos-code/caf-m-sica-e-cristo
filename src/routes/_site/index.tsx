@@ -12,6 +12,8 @@ import {
   type Song,
 } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
+import { listLatestBooks } from "@/lib/books";
+import { BooksCarousel } from "@/components/site/BooksCarousel";
 import { DEFAULT_TINT } from "@/lib/color";
 import { pageMeta, safe } from "@/lib/ssr";
 import { usePlayer } from "@/components/player/PlayerProvider";
@@ -24,13 +26,14 @@ import { CardRowSkeleton, ErrorState, SongListSkeleton } from "@/components/site
 export const Route = createFileRoute("/_site/")({
   // dados já vêm prontos do servidor (primeira tela rápida e boa para o Google)
   loader: async () => {
-    const [banners, featured, recent, songs] = await Promise.all([
+    const [banners, featured, recent, songs, books] = await Promise.all([
       safe(listBanners()),
       safe(listFeatured()),
       safe(listRecent(6)),
       safe(listSongs()),
+      safe(listLatestBooks(10)),
     ]);
-    return { banners, featured, recent, songs };
+    return { banners, featured, recent, songs, books };
   },
   head: () => ({ meta: pageMeta({ path: "/" }) }),
   component: Home,
@@ -42,6 +45,11 @@ function Home() {
   const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners, initialData: initial.banners ?? undefined });
   const featured = useQuery({ queryKey: ["featured"], queryFn: listFeatured, initialData: initial.featured ?? undefined });
   const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6), initialData: initial.recent ?? undefined });
+  const books = useQuery({
+    queryKey: ["latest-books"],
+    queryFn: () => listLatestBooks(10),
+    initialData: initial.books ?? undefined,
+  });
   const all = useQuery({ queryKey: ["songs"], queryFn: listSongs, initialData: initial.songs ?? undefined });
   // "Comece a ouvir": destaques do painel ou, se não houver, todas as músicas
   const highlight: Song[] = (featured.data?.length ? featured.data : all.data) ?? [];
@@ -121,6 +129,20 @@ function Home() {
             </div>
           )}
         </Section>
+        )}
+
+        {/* 4b. Livros (carrossel que corre sozinho) */}
+        {!!books.data?.length && (
+          <Section
+            title="Livros"
+            action={
+              <Link to="/livros" className="section-link">
+                Ver todos
+              </Link>
+            }
+          >
+            <BooksCarousel books={books.data} />
+          </Section>
         )}
 
         {/* 5. O livro */}

@@ -1,12 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Send, Star, X } from "lucide-react";
+import { Download, Loader2, MessageCircle, Send, Star, X } from "lucide-react";
 import { ShareButton } from "./ShareSheet";
 import { CoffeeHeart } from "./Decor";
+import { Portal } from "@/components/Portal";
+import { AddToPlaylistButton } from "./MyPlaylists";
 import { useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
 import { useFavorite } from "@/lib/account";
+import { downloadSongMp3 } from "@/lib/downloadSong";
 import {
   postComment,
   timeAgo,
@@ -85,6 +88,51 @@ export function FavoriteButton({ songId, size = 22 }: { songId: string; size?: n
   );
 }
 
+/** Baixar a música em MP3 (com nome, cantor e compositor gravados no arquivo). */
+export function DownloadButton({
+  title,
+  artist,
+  composer,
+  chapter,
+  audioUrl,
+  coverUrl,
+  size = 22,
+}: {
+  title: string;
+  artist?: string | undefined;
+  composer?: string | undefined;
+  chapter?: number | null | undefined;
+  audioUrl: string;
+  coverUrl?: string | null | undefined;
+  size?: number;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        setFailed(false);
+        try {
+          await downloadSongMp3({ title, artist, composer, chapter, audioUrl, coverUrl });
+        } catch {
+          setFailed(true);
+          setTimeout(() => setFailed(false), 3000);
+        } finally {
+          setBusy(false);
+        }
+      }}
+      aria-label="Baixar música em MP3"
+      title={failed ? "Não foi possível baixar. Tente de novo." : "Baixar música em MP3"}
+      className={`inline-flex items-center rounded-full p-2 transition hover:text-[var(--text)] ${failed ? "text-red-400" : "text-[var(--text-muted)]"}`}
+    >
+      {busy ? <Loader2 size={size} className="animate-spin" /> : <Download size={size} />}
+    </button>
+  );
+}
+
 /** Linha de ações: curtir, favoritar, comentar, compartilhar. */
 export function SocialActions({
   songId,
@@ -92,6 +140,7 @@ export function SocialActions({
   slug,
   onComment,
   media,
+  showDownload = false,
   size = 24,
   className = "",
 }: {
@@ -104,8 +153,12 @@ export function SocialActions({
     coverUrl: string | null;
     audioUrl?: string | undefined;
     artist?: string | undefined;
+    composer?: string | undefined;
+    chapter?: number | null | undefined;
     duration?: number | null | undefined;
   };
+  /** mostra o botão de baixar MP3 */
+  showDownload?: boolean;
   size?: number;
   className?: string;
 }) {
@@ -117,6 +170,7 @@ export function SocialActions({
     <div className={`flex items-center gap-1 ${className}`}>
       <LikeButton songId={songId} size={size} />
       <FavoriteButton songId={songId} size={size} />
+      <AddToPlaylistButton songId={songId} size={size} />
       <button
         type="button"
         onClick={onComment}
@@ -129,6 +183,17 @@ export function SocialActions({
           <span className="text-sm font-semibold tabular-nums">{compact(count.data ?? 0)}</span>
         )}
       </button>
+      {showDownload && media?.audioUrl && (
+        <DownloadButton
+          title={title}
+          artist={media.artist}
+          composer={media.composer}
+          chapter={media.chapter}
+          audioUrl={media.audioUrl}
+          coverUrl={media.coverUrl}
+          size={size}
+        />
+      )}
       <ShareButton
         payload={{
           title,
@@ -292,6 +357,7 @@ export function CommentsSheet({
 }) {
   if (!open) return null;
   return (
+    <Portal>
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div className="relative flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--surface-2)] text-[var(--text)] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
@@ -312,6 +378,7 @@ export function CommentsSheet({
         </div>
       </div>
     </div>
+    </Portal>
   );
 }
 

@@ -2,6 +2,7 @@ import { Check, Download, Link2, Loader2, MessageCircle, Share2, Smartphone, X }
 import { useEffect, useState, type ReactNode } from "react";
 import { downloadBlob } from "@/lib/verseImage";
 import type { SongStoryData } from "@/lib/songStory";
+import { Portal } from "@/components/Portal";
 import { StoryEditor } from "./StoryEditor";
 
 export type SharePayload = {
@@ -49,7 +50,11 @@ export function ShareSheet({
   if (!open) return null;
   const message = `${payload.text}\n\n${payload.url}`;
   if (payload.story?.audioUrl) {
-    return <StoryEditor story={payload.story} message={message} onClose={onClose} />;
+    return (
+      <Portal>
+        <StoryEditor story={payload.story} message={message} onClose={onClose} />
+      </Portal>
+    );
   }
 
   const native = async () => {
@@ -133,12 +138,13 @@ export function ShareSheet({
   );
 
   return (
+    <Portal>
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center"
       onClick={(e) => e.stopPropagation()}
     >
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
-      <div className="relative w-full max-w-md rounded-t-2xl bg-[var(--surface-2)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-[var(--surface-2)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="text-lg font-bold">Compartilhar</p>
@@ -179,6 +185,7 @@ export function ShareSheet({
         )}
       </div>
     </div>
+    </Portal>
   );
 }
 
