@@ -1,0 +1,279 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Camera, Crown, Heart, Loader2, LogOut } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AuthForm } from "@/components/site/AuthModals";
+import { resizePhoto, saveProfile, setNewPassword, useMyFavorites } from "@/lib/account";
+import { INTERESTS, STATES, useAuth } from "@/lib/authContext";
+
+export const Route = createFileRoute("/_site/conta")({
+  head: () => ({ meta: [{ title: "Minha conta — Café, Música e Cristo" }, { name: "robots", content: "noindex" }] }),
+  component: Conta,
+});
+
+const field =
+  "w-full rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-3 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]";
+
+function Conta() {
+  const { ready, session, profile, plan, refreshProfile, signOut } = useAuth();
+  const [recovery, setRecovery] = useState(false);
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem("cmc-recovery")) setRecovery(true);
+    } catch {
+      /* sem armazenamento */
+    }
+  }, []);
+
+  if (!ready) {
+    return (
+      <div className="flex justify-center py-20">
+        <Loader2 className="animate-spin text-[var(--brand)]" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-8">
+        <p className="kicker">Minha conta</p>
+        <h1 className="page-title">Entre no Café</h1>
+        <p className="mt-2 text-[var(--text-muted)]">Crie sua conta grátis para favoritar, comentar e marcar onde parou nos livros.</p>
+        <div className="mt-6 rounded-2xl bg-[var(--surface-2)] p-5">
+          <AuthForm />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-xl px-4 py-6 md:px-8">
+      <p className="kicker">Minha conta</p>
+      <h1 className="page-title">Meu perfil</h1>
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${plan === "pro" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)]"}`}
+        >
+          {plan === "pro" && <Crown size={14} />} {plan === "pro" ? "Plano Pro" : "Conta grátis"}
+        </span>
+        {plan !== "pro" && (
+          <Link to="/planos" className="underline text-[var(--text-muted)]">
+            Ver planos
+          </Link>
+        )}
+        <span className="text-[var(--text-muted)]">{session.user.email}</span>
+      </div>
+
+      {recovery && <NewPassword onDone={() => setRecovery(false)} />}
+
+      {profile ? (
+        <ProfileForm key={profile.user_id} onSaved={refreshProfile} />
+      ) : (
+        <p className="mt-6 text-[var(--text-muted)]">Carregando seu perfil…</p>
+      )}
+
+      <Favorites />
+
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="btn btn-outline mt-10 inline-flex items-center gap-2"
+      >
+        <LogOut size={16} /> Sair da conta
+      </button>
+    </div>
+  );
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (pw.length < 6) return setMsg("A senha precisa ter pelo menos 6 caracteres.");
+    setBusy(true);
+    try {
+      await setNewPassword(pw);
+      try {
+        window.sessionStorage.removeItem("cmc-recovery");
+      } catch {
+        /* sem armazenamento */
+      }
+      onDone();
+    } catch (err) {
+      setMsg(err instanceof Error ? err.message : "Não foi possível agora.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="mt-5 space-y-2 rounded-2xl bg-[var(--surface-2)] p-4">
+      <p className="font-bold">Crie sua nova senha</p>
+      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
+      {msg && <p className="text-sm text-red-400">{msg}</p>}
+      <button type="submit" disabled={busy} className="btn btn-primary">
+        Salvar nova senha
+      </button>
+    </form>
+  );
+}
+
+function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
+  const { profile, session } = useAuth();
+  const p = profile!;
+  const [name, setName] = useState(p.name);
+  const [photo, setPhoto] = useState<string | null>(p.photo);
+  const [interests, setInterests] = useState<string[]>(p.interests ?? []);
+  const [city, setCity] = useState(p.city ?? "");
+  const [state, setState] = useState(p.state ?? "");
+  const [birthday, setBirthday] = useState(p.birthday ?? "");
+  const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      setPhoto(await resizePhoto(file));
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não consegui usar essa foto." });
+    }
+  };
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return setMsg({ ok: false, text: "Digite seu nome." });
+    setBusy(true);
+    setMsg(null);
+    try {
+      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp });
+      await onSaved();
+      setMsg({ ok: true, text: "Perfil salvo!" });
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (i: string) => setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
+
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-4">
+      <div className="flex items-center gap-4">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          aria-label="Trocar foto"
+          className="relative flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--surface-2)] text-3xl font-bold uppercase text-[var(--brand)]"
+        >
+          {photo ? <img src={photo} alt="Sua foto" className="h-full w-full object-cover" /> : (name.trim().charAt(0) || "☕")}
+          <span className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
+            <Camera size={16} />
+          </span>
+        </button>
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+        <div className="text-sm text-[var(--text-muted)]">
+          Sua foto aparece nos comentários.
+          {photo && (
+            <button type="button" onClick={() => setPhoto(null)} className="ml-2 underline">
+              Tirar foto
+            </button>
+          )}
+        </div>
+      </div>
+
+      <label className="block text-sm font-semibold">
+        Nome
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={`${field} mt-1 font-normal`} />
+      </label>
+
+      <fieldset>
+        <legend className="text-sm font-semibold">Seus interesses</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {INTERESTS.map((i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => toggle(i)}
+              aria-pressed={interests.includes(i)}
+              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${interests.includes(i) ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]"}`}
+            >
+              {i}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="grid grid-cols-[1fr_6rem] gap-3">
+        <label className="block text-sm font-semibold">
+          Cidade
+          <input value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} className={`${field} mt-1 font-normal`} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Estado
+          <select value={state} onChange={(e) => setState(e.target.value)} className={`${field} mt-1 font-normal`}>
+            <option value="">—</option>
+            {STATES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <label className="block text-sm font-semibold">
+        Aniversário
+        <input type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} className={`${field} mt-1 font-normal`} />
+      </label>
+
+      <label className="block text-sm font-semibold">
+        WhatsApp
+        <input
+          type="tel"
+          inputMode="tel"
+          value={whatsapp}
+          onChange={(e) => setWhatsapp(e.target.value)}
+          maxLength={30}
+          placeholder="(11) 90000-0000"
+          className={`${field} mt-1 font-normal`}
+        />
+      </label>
+
+      {msg && <p className={`text-sm ${msg.ok ? "text-[var(--brand)]" : "text-red-400"}`}>{msg.text}</p>}
+      <button type="submit" disabled={busy} className="btn btn-primary w-full justify-center disabled:opacity-60">
+        {busy && <Loader2 size={16} className="animate-spin" />} Salvar perfil
+      </button>
+    </form>
+  );
+}
+
+function Favorites() {
+  const q = useMyFavorites();
+  return (
+    <section className="mt-10">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold">
+        <Heart size={18} className="text-[var(--brand)]" /> Meus favoritos
+      </h2>
+      {q.isLoading ? (
+        <p className="mt-2 text-sm text-[var(--text-muted)]">Carregando…</p>
+      ) : !q.data?.length ? (
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Quando você favoritar uma música ou ministração, ela aparece aqui.
+        </p>
+      ) : (
+        <ul className="mt-2 divide-y divide-[var(--stroke)]">
+          {q.data.map((s) => (
+            <li key={s.id}>
+              <Link to="/m/$slug" params={{ slug: s.slug }} className="block py-3 font-medium hover:text-[var(--brand)]">
+                {s.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

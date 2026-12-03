@@ -16,6 +16,8 @@ export type Book = {
   pages_dir: string | null;
   toc?: TocEntry[] | null;
   text_path?: string | null;
+  /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */
+  access?: "free" | "pro" | null;
   is_published: boolean;
   sort_order: number;
   created_at: string;

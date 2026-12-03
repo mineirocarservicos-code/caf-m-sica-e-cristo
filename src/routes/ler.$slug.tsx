@@ -2,6 +2,7 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  Bookmark,
   BookOpen,
   ChevronLeft,
   ChevronRight,
@@ -10,6 +11,7 @@ import {
   Columns2,
   List,
   Loader2,
+  Lock,
   Music2,
   Pause,
   Play,
@@ -25,6 +27,8 @@ import { coverPath } from "@/lib/books";
 import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookReader";
 import { getSongBySlug, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
+import { useAuth } from "@/lib/authContext";
+import { useBookmark } from "@/lib/account";
 import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
@@ -52,10 +56,18 @@ function Ler() {
     initialData: initial.book ?? undefined,
   });
   const book = bookQ.data ?? null;
+  // quem pode ler: visitante não lê; conta grátis lê os livros liberados; Pro lê todos
+  const { ready, session, plan, openAuth, openPlans } = useAuth();
+  const need: "account" | "pro" | null = !ready || !book ? null : !session ? "account" : book.access === "pro" && plan !== "pro" ? "pro" : null;
+  useEffect(() => {
+    if (need === "account") openAuth("book");
+    else if (need === "pro") openPlans("book-pro");
+  }, [need, openAuth, openPlans]);
+  const bookmark = useBookmark(book?.id);
   const urlsQ = useQuery({
     queryKey: ["book-pages", book?.id, book?.pages_dir],
     queryFn: () => pageUrls(book!),
-    enabled: !!book?.pages_dir,
+    enabled: !!book?.pages_dir && ready && need === null,
     staleTime: 60 * 60 * 1000,
   });
   const [mode, setMode] = useDefaultMode();
@@ -177,10 +189,15 @@ function Ler() {
         </div>
       )}
       <main className="relative min-h-0 flex-1">
-        {bookQ.isLoading || (book?.pages_dir && urlsQ.isLoading) ? (
+        {bookQ.isLoading || !ready || (need === null && book?.pages_dir && urlsQ.isLoading) ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 size={30} className="animate-spin text-[var(--brand)]" />
           </div>
+        ) : book && need ? (
+          <BookLock
+            kind={need}
+            onAction={() => (need === "account" ? openAuth("book") : openPlans("book-pro"))}
+          />
         ) : !book || !total ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
             <BookOpen size={40} className="text-[var(--brand)]" />
@@ -252,6 +269,18 @@ function Ler() {
                     </button>
                   </div>
                   <div className="flex justify-end sm:flex-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const here = Math.min(page, total - 1) + 1;
+                        bookmark.save(bookmark.page === here ? null : here);
+                      }}
+                      aria-label={bookmark.page === Math.min(page, total - 1) + 1 ? "Tirar o marcador desta página" : "Marcar esta página"}
+                      aria-pressed={bookmark.page === Math.min(page, total - 1) + 1}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 ${bookmark.page === Math.min(page, total - 1) + 1 ? "text-[var(--brand)]" : ""}`}
+                    >
+                      <Bookmark size={22} fill={bookmark.page === Math.min(page, total - 1) + 1 ? "currentColor" : "none"} />
+                    </button>
                   </div>
                 </div>
               </footer>
@@ -264,6 +293,7 @@ function Ler() {
       {tocOpen && book && (
         <TocSheet
           toc={toc}
+          bookmark={bookmark.page}
           current={page + 1}
           onPick={(p) => {
             setPage(Math.max(0, Math.min(p - 1, totalPages - 1)));
@@ -311,11 +341,13 @@ function ChapterSong({ song, onPlay }: { song: Song | null; onPlay: (id: string)
 /** Janela do sumário: toca no capítulo e o livro abre nele. */
 function TocSheet({
   toc,
+  bookmark,
   current,
   onPick,
   onClose,
 }: {
   toc: TocEntry[];
+  bookmark: number | null;
   current: number;
   onPick: (page: number) => void;
   onClose: () => void;
@@ -341,6 +373,15 @@ function TocSheet({
             <X size={20} />
           </button>
         </div>
+        {bookmark !== null && (
+          <button
+            type="button"
+            onClick={() => onPick(bookmark)}
+            className="mx-4 mb-2 flex items-center gap-2 rounded-xl bg-[var(--brand)]/15 px-3 py-3 text-left font-semibold text-[var(--brand)]"
+          >
+            <Bookmark size={18} fill="currentColor" /> Ir para o meu marcador (página {bookmark})
+          </button>
+        )}
         {toc.length === 0 && (
           <p className="px-5 pb-2 text-sm text-[var(--text-muted)]">
             O sumário deste livro ainda não foi montado.
@@ -371,6 +412,29 @@ function TocSheet({
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+/** Tela que aparece no lugar do livro quando falta conta ou plano. */
+function BookLock({ kind, onAction }: { kind: "account" | "pro"; onAction: () => void }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+      <Lock size={40} className="text-[var(--brand)]" />
+      <p className="text-lg font-extrabold">
+        {kind === "account" ? "Crie sua conta grátis para ler" : "Este livro é do plano Pro"}
+      </p>
+      <p className="max-w-xs text-sm text-[var(--text-muted)]">
+        {kind === "account"
+          ? "Com a conta grátis você folheia os livros liberados e marca a página em que parou."
+          : "O plano Pro libera a biblioteca inteira, com todos os livros."}
+      </p>
+      <button type="button" onClick={onAction} className="btn btn-primary">
+        {kind === "account" ? "Criar conta grátis ou entrar" : "Ver planos"}
+      </button>
+      <Link to="/livros" className="text-sm underline text-[var(--text-muted)]">
+        Voltar à biblioteca
+      </Link>
     </div>
   );
 }

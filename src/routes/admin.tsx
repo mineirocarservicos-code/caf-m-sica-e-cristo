@@ -21,6 +21,7 @@ import {
   Settings,
   ShoppingBag,
   Tags,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -94,7 +95,8 @@ type AdminPath =
   | "/admin/comentarios"
   | "/admin/banco"
   | "/admin/notificacoes"
-  | "/admin/livros";
+  | "/admin/livros"
+  | "/admin/contas";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -110,6 +112,10 @@ const MENU: { group: string; items: MenuLink[] }[] = [
       { label: "Categorias de música", icon: Tags, resource: "categorias-musica" },
       { label: "Comentários", icon: MessageCircle, to: "/admin/comentarios" },
     ],
+  },
+  {
+    group: "Leitores",
+    items: [{ label: "Contas e planos", icon: Users, to: "/admin/contas" }],
   },
   {
     group: "Página inicial",

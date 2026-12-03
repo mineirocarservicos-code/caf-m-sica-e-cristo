@@ -1,0 +1,255 @@
+// Conta do leitor: cadastro, entrada, perfil, favoritos e marcador de página.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { db } from "./db";
+import { useAuth, type Profile } from "./authContext";
+
+export function friendlyAuthError(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login")) return "E-mail ou senha incorretos.";
+  if (m.includes("already registered") || m.includes("already been registered"))
+    return "Este e-mail já tem conta. Toque em “Entrar”.";
+  if (m.includes("password") && (m.includes("least") || m.includes("weak") || m.includes("short")))
+    return "A senha precisa ter pelo menos 6 caracteres.";
+  if (m.includes("email") && m.includes("invalid")) return "Confira o e-mail digitado.";
+  if (m.includes("not confirmed")) return "Confirme seu e-mail pelo link que enviamos e tente de novo.";
+  if (m.includes("rate") || m.includes("too many")) return "Muitas tentativas. Espere um minutinho.";
+  return "Não foi possível agora. Tente de novo.";
+}
+
+export async function signUpWithEmail(
+  name: string,
+  email: string,
+  password: string,
+): Promise<{ needsConfirm: boolean }> {
+  const { data, error } = await db().auth.signUp({
+    email: email.trim(),
+    password,
+    options: {
+      data: { name: name.trim() },
+      emailRedirectTo: typeof window !== "undefined" ? `${window.location.origin}/conta` : undefined,
+    },
+  });
+  if (error) throw new Error(friendlyAuthError(error.message));
+  // sem sessão = o e-mail precisa ser confirmado antes de entrar
+  return { needsConfirm: !data.session };
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<void> {
+  const { error } = await db().auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw new Error(friendlyAuthError(error.message));
+}
+
+export async function sendPasswordReset(email: string): Promise<void> {
+  const { error } = await db().auth.resetPasswordForEmail(email.trim(), {
+    redirectTo: `${window.location.origin}/conta`,
+  });
+  if (error) throw new Error(friendlyAuthError(error.message));
+}
+
+export async function setNewPassword(password: string): Promise<void> {
+  const { error } = await db().auth.updateUser({ password });
+  if (error) throw new Error(friendlyAuthError(error.message));
+}
+
+const PROFILE_COLS = "user_id,email,name,photo,interests,city,state,birthday,whatsapp,plan,plan_until";
+
+/** Busca o perfil; se for a primeira vez, cria um com o nome do cadastro. */
+export async function ensureProfile(user: {
+  id: string;
+  email?: string | undefined;
+  user_metadata?: Record<string, unknown> | undefined;
+}): Promise<Profile | null> {
+  const client = db();
+  const first = await client.from("profiles").select(PROFILE_COLS).eq("user_id", user.id).maybeSingle();
+  if (first.data) return first.data as Profile;
+  if (first.error) return null;
+  const metaName = typeof user.user_metadata?.["name"] === "string" ? (user.user_metadata["name"] as string) : "";
+  const name = (metaName || user.email?.split("@")[0] || "").slice(0, 60);
+  const ins = await client.from("profiles").upsert(
+    { user_id: user.id, email: user.email ?? null, name },
+    { onConflict: "user_id", ignoreDuplicates: true },
+  );
+  if (ins.error) return null;
+  const again = await client.from("profiles").select(PROFILE_COLS).eq("user_id", user.id).maybeSingle();
+  return (again.data as Profile) ?? null;
+}
+
+export type ProfileEdit = Pick<Profile, "name" | "photo" | "interests" | "city" | "state" | "birthday" | "whatsapp">;
+
+export async function saveProfile(userId: string, v: ProfileEdit): Promise<void> {
+  const { error } = await db()
+    .from("profiles")
+    .update({
+      name: v.name.trim().slice(0, 60),
+      photo: v.photo,
+      interests: v.interests,
+      city: v.city?.trim() || null,
+      state: v.state || null,
+      birthday: v.birthday || null,
+      whatsapp: v.whatsapp?.trim() || null,
+    })
+    .eq("user_id", userId);
+  if (error) throw new Error("Não foi possível salvar agora. Tente de novo.");
+}
+
+/** Reduz a foto para uma miniatura quadrada (fica guardada no perfil e aparece nos comentários). */
+export async function resizePhoto(file: File, size = 128): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("Não consegui abrir essa foto."));
+      i.src = url;
+    });
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Não consegui preparar a foto.");
+    ctx.drawImage(
+      img,
+      (img.naturalWidth - side) / 2,
+      (img.naturalHeight - side) / 2,
+      side,
+      side,
+      0,
+      0,
+      size,
+      size,
+    );
+    return canvas.toDataURL("image/jpeg", 0.78);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+// ---------------- Favoritos ----------------
+
+export function useFavorite(songId: string | null | undefined) {
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const queryClient = useQueryClient();
+  const key = ["favorite", uid, songId];
+  const query = useQuery({
+    queryKey: key,
+    enabled: !!uid && !!songId,
+    queryFn: async () => {
+      const { data } = await db()
+        .from("song_favorites")
+        .select("song_id")
+        .eq("user_id", uid!)
+        .eq("song_id", songId!)
+        .maybeSingle();
+      return !!data;
+    },
+  });
+  const mutation = useMutation({
+    mutationFn: async (next: boolean) => {
+      const t = db().from("song_favorites");
+      const { error } = next
+        ? await t.upsert({ user_id: uid!, song_id: songId! }, { onConflict: "user_id,song_id", ignoreDuplicates: true })
+        : await t.delete().eq("user_id", uid!).eq("song_id", songId!);
+      if (error) throw new Error(error.message);
+      return next;
+    },
+    onMutate: async (next) => {
+      const prev = queryClient.getQueryData<boolean>(key);
+      queryClient.setQueryData(key, next);
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => queryClient.setQueryData(key, ctx?.prev ?? false),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: ["my-favorites"] }),
+  });
+  return {
+    favorite: query.data ?? false,
+    toggle: () => mutation.mutate(!(query.data ?? false)),
+  };
+}
+
+export type FavoriteSong = { id: string; slug: string; title: string };
+
+export function useMyFavorites() {
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  return useQuery({
+    queryKey: ["my-favorites", uid],
+    enabled: !!uid,
+    queryFn: async (): Promise<FavoriteSong[]> => {
+      const { data, error } = await db()
+        .from("song_favorites")
+        .select("created_at, songs(id, slug, title)")
+        .eq("user_id", uid!)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) return [];
+      const rows = (data ?? []) as unknown as { songs: FavoriteSong | FavoriteSong[] | null }[];
+      return rows
+        .map((r) => (Array.isArray(r.songs) ? r.songs[0] : r.songs))
+        .filter((s): s is FavoriteSong => !!s);
+    },
+  });
+}
+
+// ---------------- Marcador de página ----------------
+
+export function useBookmark(bookId: string | null | undefined) {
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  const queryClient = useQueryClient();
+  const key = ["bookmark", uid, bookId];
+  const query = useQuery({
+    queryKey: key,
+    enabled: !!uid && !!bookId,
+    queryFn: async (): Promise<number | null> => {
+      const { data } = await db()
+        .from("book_bookmarks")
+        .select("page")
+        .eq("user_id", uid!)
+        .eq("book_id", bookId!)
+        .maybeSingle();
+      return (data as { page: number } | null)?.page ?? null;
+    },
+  });
+  const mutation = useMutation({
+    mutationFn: async (page: number | null) => {
+      const t = db().from("book_bookmarks");
+      const { error } =
+        page === null
+          ? await t.delete().eq("user_id", uid!).eq("book_id", bookId!)
+          : await t.upsert(
+              { user_id: uid!, book_id: bookId!, page, updated_at: new Date().toISOString() },
+              { onConflict: "user_id,book_id" },
+            );
+      if (error) throw new Error(error.message);
+      return page;
+    },
+    onMutate: async (page) => {
+      const prev = queryClient.getQueryData<number | null>(key);
+      queryClient.setQueryData(key, page);
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => queryClient.setQueryData(key, ctx?.prev ?? null),
+  });
+  return { page: query.data ?? null, save: (p: number | null) => mutation.mutate(p) };
+}
+
+// ---------------- Painel: contas ----------------
+
+export type AccountRow = Profile & { created_at: string };
+
+export async function adminListAccounts(): Promise<AccountRow[]> {
+  const { data, error } = await db()
+    .from("profiles")
+    .select(`${PROFILE_COLS},created_at`)
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AccountRow[];
+}
+
+export async function adminSetPlan(userId: string, plan: "free" | "pro", until: string | null) {
+  const { error } = await db().rpc("admin_set_plan", { p_user: userId, p_plan: plan, p_until: until });
+  if (error) throw new Error(error.message);
+}

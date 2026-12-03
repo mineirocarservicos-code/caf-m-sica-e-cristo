@@ -118,6 +118,7 @@ function BookForm({
   const [subtitle, setSubtitle] = useState(book?.subtitle ?? "Para ler, ouvir e se apaixonar… por Jesus.");
   const [description, setDescription] = useState(book?.description ?? "");
   const [published, setPublished] = useState(book?.is_published ?? false);
+  const [access, setAccess] = useState<"free" | "pro">(book?.access === "pro" ? "pro" : "free");
   const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -136,6 +137,7 @@ function BookForm({
         subtitle: subtitle.trim() || null,
         description: description.trim() || null,
         is_published: published,
+        access,
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
         ...(book && !file ? { toc: textToToc(tocText) } : {}),
       });
@@ -262,9 +264,21 @@ function BookForm({
 
       {book && book.page_count > 0 && !book.text_path && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          Envie o PDF de novo para ativar o sumário automático e a narração (leitura em voz alta).
+          Envie o PDF de novo para ativar o sumário automático.
         </p>
       )}
+
+      <label className="block text-sm font-semibold">
+        Quem pode ler
+        <select
+          value={access}
+          onChange={(e) => setAccess(e.target.value === "pro" ? "pro" : "free")}
+          className="mt-1 block w-full rounded-lg border border-black/10 bg-white px-3 py-2.5 font-normal"
+        >
+          <option value="free">Grátis — quem criou conta grátis já lê</option>
+          <option value="pro">Só plano Pro</option>
+        </select>
+      </label>
 
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-5 w-5" />

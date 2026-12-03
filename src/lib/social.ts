@@ -91,7 +91,9 @@ export type Comment = {
   id: string;
   song_id: string;
   visitor_id: string;
+  user_id?: string | null;
   author_name: string;
+  author_photo?: string | null;
   message: string;
   is_visible: boolean;
   created_at: string;
@@ -127,11 +129,17 @@ export function useCommentCount(songId: string | null | undefined) {
   });
 }
 
-export async function postComment(songId: string, name: string, message: string): Promise<void> {
+export async function postComment(
+  songId: string,
+  author: { userId: string; name: string; photo: string | null },
+  message: string,
+): Promise<void> {
   const { error } = await db().from("song_comments").insert({
     song_id: songId,
-    visitor_id: getVisitorId(),
-    author_name: name.trim().slice(0, 60),
+    visitor_id: author.userId,
+    user_id: author.userId,
+    author_name: author.name.trim().slice(0, 60),
+    author_photo: author.photo,
     message: message.trim().slice(0, 600),
   });
   if (error) throw new Error(error.message);

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, BookOpenText } from "lucide-react";
+import { BookOpen, BookOpenText, Crown, Lock } from "lucide-react";
+import { useAuth } from "@/lib/authContext";
 import { coverPath, listBooks } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pageMeta, safe } from "@/lib/ssr";
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/_site/livros")({
 
 function Livros() {
   const initial = Route.useLoaderData();
+  const { session, plan } = useAuth();
   const q = useQuery({ queryKey: ["books"], queryFn: () => listBooks(), initialData: initial.books ?? undefined });
 
   return (
@@ -65,7 +67,19 @@ function Livros() {
                   <p className="mt-5 font-bold leading-tight">{b.title}</p>
                   {b.subtitle && <p className="mt-0.5 text-sm text-[var(--text-muted)]">{b.subtitle}</p>}
                   <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--brand)]">
-                    <BookOpenText size={16} /> Folhear o livro
+                    {b.access === "pro" && plan !== "pro" ? (
+                      <>
+                        <Crown size={16} /> Livro do plano Pro
+                      </>
+                    ) : !session ? (
+                      <>
+                        <Lock size={16} /> Entre para ler
+                      </>
+                    ) : (
+                      <>
+                        <BookOpenText size={16} /> Folhear o livro
+                      </>
+                    )}
                   </span>
                 </Link>
               </li>

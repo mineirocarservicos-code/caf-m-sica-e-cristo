@@ -12,6 +12,7 @@ const STATIC = [
   "/biblia",
   "/versiculo-do-dia",
   "/livros",
+  "/planos",
   "/devocional",
   "/podcast",
   "/blog",

@@ -4,6 +4,7 @@ import {
   BookOpen,
   BookOpenText,
   Camera,
+  Crown,
   Disc3,
   Download,
   Home,
@@ -20,6 +21,7 @@ import {
   ShoppingBag,
   Sun,
   Tv,
+  User,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +30,7 @@ import { useSiteSettings } from "@/lib/content";
 import { useInstall } from "@/components/InstallApp";
 import { PushToggle } from "@/components/PushNotifications";
 import { usePlayer } from "@/components/player/PlayerProvider";
+import { useAuth } from "@/lib/authContext";
 import { SoundBars } from "./Decor";
 
 // ---------------------------------------------------------------------------
@@ -47,7 +50,9 @@ type Path =
   | "/podcast"
   | "/blog"
   | "/sobre"
-  | "/loja";
+  | "/loja"
+  | "/planos"
+  | "/conta";
 
 type NavItem = { to: Path; label: string; icon: LucideIcon };
 
@@ -139,6 +144,42 @@ function InstallItem({ onDone, className }: { onDone?: () => void; className: st
   );
 }
 
+
+/** Entrar / minha conta / planos (no menu do celular e na lateral). */
+function AccountItems({ className, onDone }: { className: string; onDone?: () => void }) {
+  const { session, profile, plan, openAuth } = useAuth();
+  const active = { className: "!text-[var(--brand)] font-semibold" };
+  return (
+    <>
+      {session ? (
+        <Link to="/conta" onClick={onDone} className={className} activeProps={active}>
+          {profile?.photo ? (
+            <img src={profile.photo} alt="" className="h-[17px] w-[17px] shrink-0 rounded-full object-cover" />
+          ) : (
+            <User size={17} className="shrink-0 opacity-70" />
+          )}
+          <span className="truncate">{profile?.name?.trim() ? `Olá, ${profile.name.trim().split(/\s+/)[0]}` : "Minha conta"}</span>
+          {plan === "pro" && <Crown size={14} className="shrink-0 text-[var(--brand)]" />}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            onDone?.();
+            openAuth("generic", "login");
+          }}
+          className={`${className} text-left`}
+        >
+          <User size={17} className="shrink-0 opacity-70" /> Entrar ou criar conta grátis
+        </button>
+      )}
+      <Link to="/planos" onClick={onDone} className={className} activeProps={active}>
+        <Crown size={17} className="shrink-0 opacity-70" /> Planos
+      </Link>
+    </>
+  );
+}
+
 const sideLink =
   "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium text-[var(--text-muted)] transition hover:bg-white/[0.04] hover:text-[var(--text)]";
 const sideActive = { className: "!text-[var(--text)] bg-white/[0.06]" };
@@ -174,6 +215,7 @@ function Sidebar() {
         ))}
       </nav>
       <div className="mt-auto space-y-1 border-t border-[var(--stroke)] pt-4">
+        <AccountItems className={`${sideLink} w-full`} />
         <PushToggle className={`${sideLink} w-full text-left`} />
         <InstallItem className={`${sideLink} w-full`} />
       </div>
@@ -235,6 +277,12 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           </button>
         </div>
         <nav className="mt-3 divide-y divide-[var(--stroke)]">
+          <section className="py-3">
+            <p className="text-base font-extrabold text-[var(--text)]">Minha conta</p>
+            <div className="mt-1">
+              <AccountItems className={row} onDone={onClose} />
+            </div>
+          </section>
           {NAV_GROUPS.map((g) => (
             <section key={g.title} className="py-3">
               <p className="text-base font-extrabold text-[var(--text)]">{g.title}</p>

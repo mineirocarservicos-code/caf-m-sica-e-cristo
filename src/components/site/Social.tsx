@@ -1,14 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, Send, Star, X } from "lucide-react";
 import { ShareButton } from "./ShareSheet";
 import { CoffeeHeart } from "./Decor";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
+import { useAuth } from "@/lib/authContext";
+import { useFavorite } from "@/lib/account";
 import {
-  getSavedName,
   postComment,
-  saveName,
   timeAgo,
   useCommentCount,
   useComments,
@@ -63,7 +63,29 @@ export function LikeButton({ songId, size = 22, showCount = true }: { songId: st
   );
 }
 
-/** Linha de ações: curtir, comentar, compartilhar. */
+/** Botão de favoritar (estrela): pede conta grátis. */
+export function FavoriteButton({ songId, size = 22 }: { songId: string; size?: number }) {
+  const { session, needAccount } = useAuth();
+  const { favorite, toggle } = useFavorite(songId);
+  const on = !!session && favorite;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!needAccount("favorite")) return;
+        toggle();
+      }}
+      aria-pressed={on}
+      aria-label={on ? "Tirar dos favoritos" : "Adicionar aos favoritos"}
+      title={on ? "Tirar dos favoritos" : "Adicionar aos favoritos"}
+      className={`inline-flex items-center rounded-full p-2 transition ${on ? "text-[var(--brand)]" : "text-[var(--text-muted)] hover:text-[var(--text)]"}`}
+    >
+      <Star size={size} fill={on ? "currentColor" : "none"} />
+    </button>
+  );
+}
+
+/** Linha de ações: curtir, favoritar, comentar, compartilhar. */
 export function SocialActions({
   songId,
   title,
@@ -94,6 +116,7 @@ export function SocialActions({
   return (
     <div className={`flex items-center gap-1 ${className}`}>
       <LikeButton songId={songId} size={size} />
+      <FavoriteButton songId={songId} size={size} />
       <button
         type="button"
         onClick={onComment}
@@ -134,24 +157,40 @@ export function SocialActions({
 
 function CommentForm({ songId, autoFocus = false }: { songId: string; autoFocus?: boolean }) {
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
+  const { session, profile, needAccount } = useAuth();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setName(getSavedName()), []);
+  // quem não tem conta vê o convite: "Quer comentar? Crie sua conta grátis"
+  if (!session) {
+    return (
+      <button
+        type="button"
+        onClick={() => needAccount("comment")}
+        className="flex w-full items-center justify-between gap-3 rounded-lg bg-[var(--surface-3)] px-3 py-3 text-left text-[var(--text-muted)] transition hover:text-[var(--text)]"
+      >
+        <span>Quer comentar? Crie sua conta grátis</span>
+        <MessageCircle size={20} className="shrink-0 text-[var(--brand)]" />
+      </button>
+    );
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !message.trim()) {
-      setError("Escreva seu nome e o comentário.");
+    if (!message.trim()) {
+      setError("Escreva o comentário.");
+      return;
+    }
+    const name = profile?.name?.trim() || session.user.email?.split("@")[0] || "";
+    if (!name) {
+      setError("Complete seu nome em Minha conta.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      await postComment(songId, name, message);
-      saveName(name.trim());
+      await postComment(songId, { userId: session.user.id, name, photo: profile?.photo ?? null }, message);
       setMessage("");
       await queryClient.invalidateQueries({ queryKey: ["song-comments", songId] });
       await queryClient.invalidateQueries({ queryKey: ["song-comment-count", songId] });
@@ -164,13 +203,6 @@ function CommentForm({ songId, autoFocus = false }: { songId: string; autoFocus?
 
   return (
     <form onSubmit={submit} className="space-y-2">
-      <input
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={60}
-        placeholder="Seu nome"
-        className="w-full rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-2.5 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]"
-      />
       <div className="flex items-end gap-2">
         <textarea
           value={message}
@@ -209,8 +241,12 @@ function CommentList({ songId }: { songId: string }) {
     <ul className="space-y-4">
       {data.map((c) => (
         <li key={c.id} className="flex gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/20 text-sm font-bold uppercase text-[var(--brand)]">
-            {c.author_name.trim().charAt(0)}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--brand)]/20 text-sm font-bold uppercase text-[var(--brand)]">
+            {c.author_photo ? (
+              <img src={c.author_photo} alt="" className="h-full w-full object-cover" loading="lazy" />
+            ) : (
+              c.author_name.trim().charAt(0)
+            )}
           </span>
           <div className="min-w-0">
             <p className="text-sm">
