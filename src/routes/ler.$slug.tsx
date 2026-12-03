@@ -59,15 +59,11 @@ function Ler() {
   // quem pode ler: visitante não lê; conta grátis lê os livros liberados; Pro lê todos
   const { ready, session, plan, openAuth, openPlans } = useAuth();
   const need: "account" | "pro" | null = !ready || !book ? null : !session ? "account" : book.access === "pro" && plan !== "pro" ? "pro" : null;
-  useEffect(() => {
-    if (need === "account") openAuth("book");
-    else if (need === "pro") openPlans("book-pro");
-  }, [need, openAuth, openPlans]);
   const bookmark = useBookmark(book?.id);
   const urlsQ = useQuery({
     queryKey: ["book-pages", book?.id, book?.pages_dir],
     queryFn: () => pageUrls(book!),
-    enabled: !!book?.pages_dir && ready && need === null,
+    enabled: !!book?.pages_dir && ready,
     staleTime: 60 * 60 * 1000,
   });
   const [mode, setMode] = useDefaultMode();
@@ -146,7 +142,10 @@ function Ler() {
     else void router.navigate({ to: "/livros" });
   };
 
-  const urls = urlsQ.data ?? [];
+  // sem permissão: só a capa aparece (o livro fica fechado e não folheia)
+  const locked = need !== null;
+  const urls = locked ? (urlsQ.data ?? []).slice(0, 1) : (urlsQ.data ?? []);
+  const askAccess = () => (need === "account" ? openAuth("book") : openPlans("book-pro"));
   const ratio = book?.page_width && book.page_height ? book.page_width / book.page_height : 148 / 210;
   const total = urls.length;
 
@@ -189,15 +188,10 @@ function Ler() {
         </div>
       )}
       <main className="relative min-h-0 flex-1">
-        {bookQ.isLoading || !ready || (need === null && book?.pages_dir && urlsQ.isLoading) ? (
+        {bookQ.isLoading || !ready || (book?.pages_dir && urlsQ.isLoading) ? (
           <div className="flex h-full items-center justify-center">
             <Loader2 size={30} className="animate-spin text-[var(--brand)]" />
           </div>
-        ) : book && need ? (
-          <BookLock
-            kind={need}
-            onAction={() => (need === "account" ? openAuth("book") : openPlans("book-pro"))}
-          />
         ) : !book || !total ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
             <BookOpen size={40} className="text-[var(--brand)]" />
@@ -213,7 +207,9 @@ function Ler() {
             mode={mode}
             page={Math.min(page, total - 1)}
             onPage={setPage}
+            {...(locked ? { onLockedTap: askAccess } : {})}
             footer={(c) => {
+              if (locked) return <LockFooter kind={need ?? "account"} onAction={askAccess} />;
               return (
               <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
                 {/* barra de progresso, como no player */}
@@ -416,25 +412,19 @@ function TocSheet({
   );
 }
 
-/** Tela que aparece no lugar do livro quando falta conta ou plano. */
-function BookLock({ kind, onAction }: { kind: "account" | "pro"; onAction: () => void }) {
+/** Barra no lugar dos controles quando a pessoa ainda não pode folhear o livro. */
+function LockFooter({ kind, onAction }: { kind: "account" | "pro"; onAction: () => void }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <Lock size={40} className="text-[var(--brand)]" />
-      <p className="text-lg font-extrabold">
-        {kind === "account" ? "Crie sua conta grátis para ler" : "Este livro é do plano Pro"}
-      </p>
-      <p className="max-w-xs text-sm text-[var(--text-muted)]">
-        {kind === "account"
-          ? "Com a conta grátis você folheia os livros liberados e marca a página em que parou."
-          : "O plano Pro libera a biblioteca inteira, com todos os livros."}
-      </p>
-      <button type="button" onClick={onAction} className="btn btn-primary">
-        {kind === "account" ? "Criar conta grátis ou entrar" : "Ver planos"}
-      </button>
-      <Link to="/livros" className="text-sm underline text-[var(--text-muted)]">
-        Voltar à biblioteca
-      </Link>
-    </div>
+    <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+      <div className="mx-auto flex max-w-md flex-col items-center gap-2 text-center">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Lock size={16} className="text-[var(--brand)]" />
+          {kind === "account" ? "Crie sua conta grátis para folhear este livro" : "Só quem é Pro folheia este livro"}
+        </p>
+        <button type="button" onClick={onAction} className="btn btn-primary w-full justify-center">
+          {kind === "account" ? "Criar conta grátis ou entrar" : "Ver o plano Pro"}
+        </button>
+      </div>
+    </footer>
   );
 }

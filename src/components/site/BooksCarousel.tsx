@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Crown } from "lucide-react";
 import { coverPath, type Book } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 
@@ -58,6 +58,11 @@ export function BooksCarousel({ books }: { books: Book[] }) {
                   <span className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/40 via-white/10 to-transparent" />
                 </div>
                 <p className="mt-2 line-clamp-2 text-xs font-semibold leading-tight">{b.title}</p>
+                {b.access === "pro" && (
+                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                    <Crown size={11} strokeWidth={2.6} /> Pro
+                  </span>
+                )}
               </Link>
             </li>
           );

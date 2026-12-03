@@ -36,6 +36,7 @@ export function BookReader({
   mode,
   page,
   onPage,
+  onLockedTap,
   footer,
 }: {
   urls: string[];
@@ -44,6 +45,8 @@ export function BookReader({
   mode: ReaderMode;
   page: number;
   onPage: (p: number) => void;
+  /** Sem permissão: qualquer toque ou arrasto chama isto em vez de abrir e virar páginas. */
+  onLockedTap?: () => void;
   footer: (ctl: {
     canPrev: boolean;
     canNext: boolean;
@@ -96,6 +99,10 @@ export function BookReader({
 
   const go = useCallback(
     (dir: "next" | "prev") => {
+      if (onLockedTap) {
+        onLockedTap();
+        return;
+      }
       if (flip || !total) return;
       if (mode === "spread") {
         const target = dir === "next" ? spread + 1 : spread - 1;
@@ -111,7 +118,7 @@ export function BookReader({
         else setFlip({ dir, target, under: [-1, page], front: target, back: -1 });
       }
     },
-    [flip, total, mode, spread, lastSpread, page],
+    [flip, total, mode, spread, lastSpread, page, onLockedTap],
   );
 
   const finish = () => {
