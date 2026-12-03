@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getBookBySlug, pageUrls, type TocEntry } from "@/lib/books";
+import { detectToc, getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
 import { songSlugFromPage } from "@/lib/qrScan";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
@@ -61,6 +61,18 @@ function Ler() {
   const [mode, setMode] = useDefaultMode();
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
+  // sumário: lido da página SUMÁRIO do próprio livro (igual ao impresso)
+  const textsQ = useQuery({
+    queryKey: ["book-texts", book?.id, book?.text_path],
+    queryFn: () => loadTexts(book!),
+    enabled: !!book?.text_path,
+    staleTime: 60 * 60 * 1000,
+  });
+  const toc = useMemo(() => {
+    const stored = book?.toc ?? [];
+    const fromBook = textsQ.data?.length ? detectToc(textsQ.data) : [];
+    return fromBook.length > stored.length ? fromBook : stored;
+  }, [book?.toc, textsQ.data]);
 
   const totalPages = urlsQ.data?.length ?? 0;
   const visible = useMemo(() => {
@@ -251,7 +263,7 @@ function Ler() {
 
       {tocOpen && book && (
         <TocSheet
-          toc={book.toc ?? []}
+          toc={toc}
           current={page + 1}
           onPick={(p) => {
             setPage(Math.max(0, Math.min(p - 1, totalPages - 1)));
