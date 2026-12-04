@@ -1,0 +1,402 @@
+[
+  {
+    "label": "celular",
+    "path": "/",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/livros/7d4e9bf3-9a70-4423-a92a-b860ac4fbdeb/1796237842235/001.jpg",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/musicas",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/lancamentos",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/playlists",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/livro",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/biblia",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/biblia/joao/3?v=16&ate=16",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/versiculo-do-dia",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/devocional",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/podcast",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/blog",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/sobre",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/loja",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/livros",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/livros/7d4e9bf3-9a70-4423-a92a-b860ac4fbdeb/1796237842235/001.jpg",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/m/escuto-a-voz",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/audio/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087452779.mp3",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "celular",
+    "path": "/admin",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/livros/7d4e9bf3-9a70-4423-a92a-b860ac4fbdeb/1796237842235/001.jpg",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/livros/7d4e9bf3-9a70-4423-a92a-b860ac4fbdeb/1796237842235/001.jpg",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/musicas",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/lancamentos",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/playlists",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/livro",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/biblia",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/biblia/joao/3?v=16&ate=16",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/versiculo-do-dia",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/devocional",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/podcast",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/blog",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/sobre",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/loja",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/livros",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/livros/7d4e9bf3-9a70-4423-a92a-b860ac4fbdeb/1796237842235/001.jpg",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/m/escuto-a-voz",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087794670.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/audio/38c0dcb1-f116-4c54-bbaa-8c922aa4990f/1796087452779.mp3",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/39d75038-163d-4b0d-aa12-957ce4b03fe2/1795779452840.png",
+      "Failed to load resource: the server responded with a status of 500 ()",
+      "HTTP 500 /f/covers/songs/759fe4b2-7094-419b-9eff-825464ed98f2/1795727609814.png",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  },
+  {
+    "label": "computador",
+    "path": "/admin",
+    "status": 200,
+    "loadingLeft": 0,
+    "errors": [
+      "HTTP 500 /api/banco-auto",
+      "Failed to load resource: the server responded with a status of 500 ()"
+    ]
+  }
+]
