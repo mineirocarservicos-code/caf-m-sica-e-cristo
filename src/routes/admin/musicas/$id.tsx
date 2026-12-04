@@ -18,6 +18,7 @@ import { getSongCategoryIds, listCategories, setSongCategories } from "@/lib/con
 import { Cover } from "@/components/site/Cover";
 import { QrCodeCard } from "@/components/admin/QrCodeCard";
 import { LyricsSync } from "@/components/admin/LyricsSync";
+import { SongPlaylists } from "@/components/admin/SongPlaylists";
 import { storyKey } from "@/lib/storyKey";
 
 export const Route = createFileRoute("/admin/musicas/$id")({
@@ -372,6 +373,8 @@ function SongEditor() {
               }}
             />
           )}
+
+          <SongPlaylists songId={isNew ? null : id} />
 
           <Field label="Categorias">
             <div className="flex flex-wrap gap-2">

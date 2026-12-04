@@ -1,39 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, BookOpenText, Headphones, Mic, Newspaper, ShoppingBag, type LucideIcon } from "lucide-react";
-import {
-  artistOf,
-  listBanners,
-  listFeatured,
-  listRecent,
-  listSongs,
-  toTrack,
-  toTracks,
-  type Song,
-} from "@/lib/api";
-import { fileUrl } from "@/lib/db";
-import { listLatestBooks } from "@/lib/books";
-import { BooksCarousel } from "@/components/site/BooksCarousel";
+import { ArrowRight, BookOpenText, ShoppingBag } from "lucide-react";
+import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
+import { listLatestBooks, listSections } from "@/lib/books";
+import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
+import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
+import { TopSongs } from "@/components/site/TopSongs";
 import { DEFAULT_TINT } from "@/lib/color";
 import { pageMeta, safe } from "@/lib/ssr";
-import { usePlayer } from "@/components/player/PlayerProvider";
 import { HeroBanner } from "@/components/site/HeroBanner";
-import { MediaCard, Shelf } from "@/components/site/MediaCard";
-import { SongList } from "@/components/site/SongList";
 import { DailyVerseCard } from "@/components/site/DailyVerseCard";
-import { CardRowSkeleton, ErrorState, SongListSkeleton } from "@/components/site/States";
+import { ErrorState, SongListSkeleton } from "@/components/site/States";
 
 export const Route = createFileRoute("/_site/")({
   // dados já vêm prontos do servidor (primeira tela rápida e boa para o Google)
   loader: async () => {
-    const [banners, featured, recent, songs, books] = await Promise.all([
+    const [banners, top, playlists, books, sections] = await Promise.all([
       safe(listBanners()),
-      safe(listFeatured()),
-      safe(listRecent(6)),
-      safe(listSongs()),
+      safe(listTopSongs(10)),
+      safe(listPlaylistCards()),
       safe(listLatestBooks(10)),
+      safe(listSections()),
     ]);
-    return { banners, featured, recent, songs, books };
+    return { banners, top, playlists, books, sections };
   },
   head: () => ({ meta: pageMeta({ path: "/" }) }),
   component: Home,
@@ -41,27 +30,25 @@ export const Route = createFileRoute("/_site/")({
 
 function Home() {
   const initial = Route.useLoaderData();
-  const { playQueue, current, isPlaying, toggle } = usePlayer();
   const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners, initialData: initial.banners ?? undefined });
-  const featured = useQuery({ queryKey: ["featured"], queryFn: listFeatured, initialData: initial.featured ?? undefined });
-  const recent = useQuery({ queryKey: ["recent"], queryFn: () => listRecent(6), initialData: initial.recent ?? undefined });
+  const top = useQuery({ queryKey: ["top-songs"], queryFn: () => listTopSongs(10), initialData: initial.top ?? undefined });
+  const playlists = useQuery({
+    queryKey: ["playlist-cards"],
+    queryFn: listPlaylistCards,
+    initialData: initial.playlists ?? undefined,
+  });
   const books = useQuery({
     queryKey: ["latest-books"],
     queryFn: () => listLatestBooks(10),
     initialData: initial.books ?? undefined,
   });
-  const all = useQuery({ queryKey: ["songs"], queryFn: listSongs, initialData: initial.songs ?? undefined });
-  // "Comece a ouvir": destaques do painel ou, se não houver, todas as músicas
-  const highlight: Song[] = (featured.data?.length ? featured.data : all.data) ?? [];
-  // lançamentos só quando trazem algo além do que já está em "Comece a ouvir"
-  const showRecent = !!recent.data?.some((s) => !highlight.some((h) => h.id === s.id));
+  const sections = useQuery({ queryKey: ["book-sections"], queryFn: listSections, initialData: initial.sections ?? undefined });
 
-  const listenNow = () => playQueue(toTracks(highlight), 0);
-  const playFrom = (list: Song[], song: Song) => {
-    if (current?.id === song.id) return toggle();
-    const tracks = toTracks(list);
-    playQueue(tracks, Math.max(0, tracks.findIndex((t) => t.id === song.id)));
-  };
+  // o livro do projeto (para o cartão "Conheça o livro"): o mais antigo da Biblioteca
+  const libraryId = sections.data?.find((s) => s.slug === "biblioteca")?.id;
+  const bookList = books.data ?? [];
+  const mainBook =
+    [...bookList].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? bookList[bookList.length - 1];
 
   return (
     <div className="relative">
@@ -70,69 +57,41 @@ function Home() {
         style={{ background: `linear-gradient(180deg, ${DEFAULT_TINT} 0%, transparent 100%)`, opacity: 0.35 }}
       />
       <div className="relative px-4 pb-6 pt-4 sm:px-8 sm:pt-8">
-        {/* 1. Marca e mensagem principal */}
-        <HeroBanner banners={banners.data ?? []} onListen={listenNow} />
+        {/* 1. Marca, disco e mensagem principal */}
+        <HeroBanner banners={banners.data ?? []} />
 
-        {/* 2. Comece a ouvir */}
-        {all.isError && featured.isError ? (
-          <section className="mt-10">
-            <ErrorState
-              title="Não foi possível carregar as músicas"
-              onRetry={() => {
-                void all.refetch();
-                void featured.refetch();
-              }}
-            />
-          </section>
-        ) : !all.data && !featured.data ? (
-          <section className="mt-10">
-            <CardRowSkeleton />
-          </section>
-        ) : highlight.length > 0 ? (
-          <Shelf title="Comece a ouvir" icon={Headphones}>
-            {highlight.map((song) => (
-              <MediaCard
-                key={song.id}
-                title={song.title}
-                subtitle={artistOf(song)}
-                cover={fileUrl("covers", song.cover_path)}
-                target={{ kind: "song", slug: song.slug }}
-                playing={current?.id === song.id && isPlaying}
-                onPlay={toTrack(song) ? () => playFrom(highlight, song) : undefined}
-              />
-            ))}
-          </Shelf>
-        ) : null}
-
-        {/* 3. Versículo do dia */}
+        {/* 2. Versículo do dia */}
         <Section title="Palavra de hoje">
           <DailyVerseCard />
         </Section>
 
-        {/* 4. Lançamentos */}
-        {showRecent && (
-        <Section
-          title="Lançamentos"
-          action={
-            <Link to="/lancamentos" className="section-link">
-              Ver todos
-            </Link>
-          }
-        >
-          {recent.isError ? (
-            <ErrorState onRetry={() => void recent.refetch()} />
-          ) : !recent.data ? (
-            <SongListSkeleton rows={4} />
+        {/* 3. Top 10 mais ouvidas */}
+        <Section title="Top 10 mais ouvidas">
+          {top.isError ? (
+            <ErrorState onRetry={() => void top.refetch()} />
+          ) : !top.data ? (
+            <SongListSkeleton rows={5} />
           ) : (
-            <div className="-mx-2">
-              <SongList songs={recent.data.slice(0, 5)} showHeader={false} />
-            </div>
+            <TopSongs songs={top.data} />
           )}
         </Section>
+
+        {/* 4. Playlists do site */}
+        {!!playlists.data?.length && (
+          <Section
+            title="Playlists"
+            action={
+              <Link to="/playlists" className="section-link">
+                Ver todas
+              </Link>
+            }
+          >
+            <PlaylistsCarousel playlists={playlists.data} />
+          </Section>
         )}
 
-        {/* 4b. Livros (carrossel que corre sozinho) */}
-        {!!books.data?.length && (
+        {/* 5. Livros */}
+        {!!bookList.length && (
           <Section
             title="Livros"
             action={
@@ -141,39 +100,39 @@ function Home() {
               </Link>
             }
           >
-            <BooksCarousel books={books.data} />
+            <BooksCarousel books={bookList} />
           </Section>
         )}
 
-        {/* 5. O livro */}
+        {/* 6. Conheça o livro */}
         <section className="mt-12 overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3a2414,#1a110b)] p-6 ring-1 ring-white/5 sm:p-8">
-          <p className="kicker">O livro</p>
-          <h2 className="mt-2 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-            Para ler e também ouvir
-          </h2>
-          <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)]">
-            Cada capítulo nasce de uma música autoral.
-          </p>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link to="/livros" className="btn btn-primary">
-              <BookOpenText size={17} /> Folhear o livro
-            </Link>
-            <Link to="/livro" className="btn btn-outline">
-              Conhecer
-            </Link>
+          <div className="flex items-center gap-5 sm:gap-8">
+            <div className="min-w-0 flex-1">
+              <p className="kicker">O livro</p>
+              <h2 className="mt-2 text-[1.65rem] font-extrabold leading-[1.1] tracking-tight sm:text-4xl">
+                Conheça o livro <span className="text-[var(--brand)]">Café, Música e Cristo</span>
+              </h2>
+              <p className="mt-3 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)]">
+                Para ler e também ouvir: cada capítulo nasce de uma música autoral.
+              </p>
+              <Link to="/livros" className="btn btn-primary mt-5 inline-flex">
+                <BookOpenText size={17} /> Folhear o livro
+              </Link>
+            </div>
+            {mainBook && (
+              <Link
+                to="/ler/$slug"
+                params={{ slug: mainBook.slug }}
+                aria-label={`Abrir ${mainBook.title}`}
+                className="w-[34%] max-w-[170px] shrink-0 -rotate-3 transition hover:rotate-0"
+              >
+                <BookMockup book={mainBook} />
+              </Link>
+            )}
           </div>
         </section>
 
-        {/* 7. Conteúdos */}
-        <Section title="Para continuar com Deus">
-          <div className="grid grid-cols-3 gap-3">
-            <ContentTile to="/devocional" icon={BookOpen} title="Devocional" />
-            <ContentTile to="/podcast" icon={Mic} title="Podcast" />
-            <ContentTile to="/blog" icon={Newspaper} title="Blog" />
-          </div>
-        </Section>
-
-        {/* 8. Loja */}
+        {/* 7. Loja */}
         <Link
           to="/loja"
           className="group mt-10 flex items-center gap-4 rounded-2xl border border-white/10 p-5 transition hover:bg-white/5"
@@ -201,27 +160,5 @@ function Section({ title, action, children }: { title: string; action?: React.Re
       </div>
       {children}
     </section>
-  );
-}
-
-function ContentTile({
-  to,
-  icon: Icon,
-  title,
-}: {
-  to: "/devocional" | "/podcast" | "/blog";
-  icon: LucideIcon;
-  title: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="flex flex-col items-center gap-2.5 rounded-2xl bg-[var(--surface-2)] px-2 py-5 text-center transition hover:bg-[var(--surface-3)]"
-    >
-      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand)]/15 text-[var(--brand)]">
-        <Icon size={20} />
-      </span>
-      <span className="text-sm font-bold">{title}</span>
-    </Link>
   );
 }

@@ -166,6 +166,59 @@ export async function listPlaylists(): Promise<Playlist[]> {
   );
 }
 
+export type PlaylistCard = Playlist & { count: number };
+
+/** Playlists do site com a quantidade de músicas (tela inicial). */
+export async function listPlaylistCards(): Promise<PlaylistCard[]> {
+  const rows = check(
+    await db()
+      .from("playlists")
+      .select("*, playlist_songs(count)")
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true }),
+  ) as unknown as (Playlist & { playlist_songs: { count: number }[] | null })[];
+  return rows
+    .map(({ playlist_songs, ...p }) => ({ ...(p as Playlist), count: playlist_songs?.[0]?.count ?? 0 }))
+    .filter((p) => p.count > 0);
+}
+
+/** As músicas mais ouvidas (a mais ouvida primeiro). Completa com as mais novas se ainda houver poucas. */
+export async function listTopSongs(limit = 10): Promise<Song[]> {
+  const { data } = await db().rpc("top_songs", { p_limit: limit });
+  const ranked = ((data ?? []) as { song_id: string }[]).map((r) => r.song_id);
+  const songs = check(
+    await db().from("songs").select("*").eq("is_published", true).order("created_at", { ascending: false }),
+  ) as Song[];
+  const byId = new Map(songs.map((s) => [s.id, s]));
+  const top = ranked.map((id) => byId.get(id)).filter((s): s is Song => !!s);
+  for (const s of songs) {
+    if (top.length >= limit) break;
+    if (!top.some((t) => t.id === s.id)) top.push(s);
+  }
+  return top.slice(0, limit);
+}
+
+/** Ids das playlists do site em que a música está. */
+export async function getSongPlaylistIds(songId: string): Promise<string[]> {
+  const rows = check(await db().from("playlist_songs").select("playlist_id").eq("song_id", songId)) as {
+    playlist_id: string;
+  }[];
+  return rows.map((r) => r.playlist_id);
+}
+
+/** Coloca ou tira a música de uma playlist do site (entra no fim da lista). */
+export async function setSongInPlaylist(songId: string, playlistId: string, on: boolean): Promise<void> {
+  if (!on) {
+    check(await db().from("playlist_songs").delete().eq("playlist_id", playlistId).eq("song_id", songId));
+    return;
+  }
+  const { count } = await db()
+    .from("playlist_songs")
+    .select("song_id", { count: "exact", head: true })
+    .eq("playlist_id", playlistId);
+  check(await db().from("playlist_songs").insert({ playlist_id: playlistId, song_id: songId, position: count ?? 0 }));
+}
+
 export async function getPlaylistBySlug(slug: string): Promise<PlaylistWithSongs | null> {
   const playlist = check(
     await db().from("playlists").select("*").eq("slug", slug).maybeSingle(),

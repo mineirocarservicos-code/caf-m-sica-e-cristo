@@ -1,5 +1,5 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { BookOpen, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Banner } from "@/lib/api";
 import { useSiteSettings } from "@/lib/content";
@@ -7,7 +7,7 @@ import { fileUrl } from "@/lib/db";
 import { Vinyl } from "./Decor";
 
 /** Banner padrão (marca), usado enquanto nenhum banner for cadastrado no painel. */
-function DefaultHero({ onListen }: { onListen: () => void }) {
+function DefaultHero() {
   const settings = useSiteSettings();
   const isDefaultTitle = settings.hero_title === "Café, Música e Cristo";
   return (
@@ -30,14 +30,6 @@ function DefaultHero({ onListen }: { onListen: () => void }) {
           <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-base">
             {settings.hero_subtitle}
           </p>
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <button type="button" onClick={onListen} className="btn btn-primary">
-              <Play size={16} fill="currentColor" /> Ouvir as músicas
-            </button>
-            <Link to="/livro" className="btn btn-outline">
-              <BookOpen size={16} /> Conhecer o livro
-            </Link>
-          </div>
         </div>
 
         {/* disco de vinil (só em telas maiores) */}
@@ -84,7 +76,7 @@ function BannerSlide({ banner }: { banner: Banner }) {
 }
 
 /** Banner de capa da página inicial (carrossel quando há mais de um). */
-export function HeroBanner({ banners, onListen }: { banners: Banner[]; onListen: () => void }) {
+export function HeroBanner({ banners }: { banners: Banner[] }) {
   const [index, setIndex] = useState(0);
   const total = banners.length;
 
@@ -94,7 +86,7 @@ export function HeroBanner({ banners, onListen }: { banners: Banner[]; onListen:
     return () => clearInterval(t);
   }, [total]);
 
-  if (total === 0) return <DefaultHero onListen={onListen} />;
+  if (total === 0) return <DefaultHero />;
 
   return (
     <div className="relative">
