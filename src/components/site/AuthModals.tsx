@@ -34,6 +34,18 @@ const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
   generic: { title: "Isso é do plano Pro", text: `${HI} Veja o que o plano Pro libera para você.` },
 };
 
+const PLANS_TEXT: Record<GateReason, string> = {
+  comment: "",
+  favorite: "",
+  bookmark: "",
+  book: "Este livro faz parte do plano Pro.",
+  "book-pro": "Este livro faz parte do plano Pro.",
+  playlist: "Criar playlists faz parte do plano Pro.",
+  kids: "As atividades completas fazem parte do plano Pro.",
+  invite: "",
+  generic: "Veja o que cada plano libera.",
+};
+
 const field =
   "w-full rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-3 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]";
 
