@@ -6,26 +6,32 @@ import { shareSite } from "@/lib/shareSite";
 import { sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
 import { CoffeeCup } from "./Decor";
 
+const HI = "Oi, tudo bem? Que bom que você se interessou!";
+
+// Quando a pessoa ainda não tem conta
 const REASON_TEXT: Record<GateReason, { title: string; text: string }> = {
-  comment: { title: "Quer comentar?", text: "Crie sua conta grátis para deixar seu comentário, seu testemunho ou seu amém." },
-  favorite: { title: "Quer guardar nos favoritos?", text: "Crie sua conta grátis e tenha suas músicas e ministrações favoritas sempre à mão." },
-  bookmark: { title: "Quer marcar onde parou?", text: "Crie sua conta grátis e volte ao livro exatamente na página em que parou." },
-  book: { title: "Quer ler os livros?", text: "Crie sua conta grátis para folhear os livros liberados da nossa biblioteca." },
-  "book-pro": { title: "Este livro é do plano Pro", text: "Entre ou crie sua conta grátis. O plano Pro libera a biblioteca inteira." },
-  playlist: { title: "Quer criar suas playlists?", text: "Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro." },
-  kids: { title: "Quer baixar as atividades?", text: "Crie sua conta grátis para baixar atividades. O plano Pro libera centenas delas." },
-  generic: { title: "Entre no Café", text: "Crie sua conta grátis ou entre para continuar." },
+  comment: { title: "Quer comentar?", text: `${HI} Para deixar seu comentário, seu testemunho ou seu amém, crie sua conta grátis. Leva 1 minuto.` },
+  favorite: { title: "Quer guardar nos favoritos?", text: `${HI} Crie sua conta grátis e tenha suas músicas e ministrações favoritas sempre à mão.` },
+  bookmark: { title: "Quer marcar onde parou?", text: `${HI} Crie sua conta grátis e volte ao livro exatamente na página em que parou.` },
+  book: { title: "Quer folhear o livro?", text: `${HI} Para ler os livros, crie sua conta grátis. É rapidinho e não custa nada.` },
+  "book-pro": { title: "Este livro é do plano Pro", text: `${HI} Entre ou crie sua conta grátis para continuar. O plano Pro libera a biblioteca inteira.` },
+  playlist: { title: "Quer criar suas playlists?", text: `${HI} Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro.` },
+  kids: { title: "Quer baixar as atividades?", text: `${HI} Crie sua conta grátis para baixar atividades. O plano Pro libera centenas delas.` },
+  invite: { title: "Venha tomar um café com a gente ☕", text: "Crie sua conta grátis: favorite músicas, comente, marque a página dos livros e muito mais. Leva 1 minuto." },
+  generic: { title: "Entre no Café", text: `${HI} Crie sua conta grátis ou entre para continuar.` },
 };
 
-const PLANS_TEXT: Record<GateReason, string> = {
-  comment: "",
-  favorite: "",
-  bookmark: "",
-  book: "Este livro faz parte do plano Pro.",
-  "book-pro": "Este livro faz parte do plano Pro.",
-  playlist: "Criar playlists faz parte do plano Pro.",
-  kids: "As atividades completas fazem parte do plano Pro.",
-  generic: "Veja o que cada plano libera.",
+// Quando a pessoa tem conta grátis e tentou algo do plano Pro
+const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
+  comment: { title: "Quase lá!", text: "" },
+  favorite: { title: "Quase lá!", text: "" },
+  bookmark: { title: "Quase lá!", text: "" },
+  book: { title: "Este livro é do plano Pro", text: `${HI} Para ler este livro por inteiro, você precisa ser Pro. Com ele, a biblioteca completa fica liberada.` },
+  "book-pro": { title: "Este livro é do plano Pro", text: `${HI} Para ler este livro por inteiro, você precisa ser Pro. Com ele, a biblioteca completa fica liberada.` },
+  playlist: { title: "Playlists são do plano Pro", text: `${HI} Para criar e guardar suas playlists, você precisa ser Pro.` },
+  kids: { title: "Atividades completas são Pro", text: `${HI} Para baixar centenas de atividades Kids, você precisa ser Pro.` },
+  invite: { title: "Seja Pro", text: "Libere tudo no Café." },
+  generic: { title: "Isso é do plano Pro", text: `${HI} Veja o que o plano Pro libera para você.` },
 };
 
 const field =
@@ -264,26 +270,46 @@ export function AuthModals() {
   const { gate, closeGate } = useAuth();
   if (!gate) return null;
   const isPlans = gate.kind === "plans";
-  const reasonText = REASON_TEXT[gate.reason];
+  const t = isPlans ? PRO_TEXT[gate.reason] : REASON_TEXT[gate.reason];
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center">
-      <button type="button" aria-label="Fechar" onClick={closeGate} className="absolute inset-0 bg-black/70" />
+    <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
+      <button type="button" aria-label="Fechar" onClick={closeGate} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
       <div
         role="dialog"
-        aria-label={isPlans ? "Planos" : reasonText.title}
-        className="dark-scroll relative max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-3xl"
+        aria-label={t.title}
+        className="dark-scroll relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]"
       >
-        <button type="button" onClick={closeGate} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-2 hover:bg-white/10">
-          <X size={20} />
+        <button type="button" onClick={closeGate} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-white/10">
+          <X size={18} />
         </button>
-        <div className="mb-4 flex items-center gap-3 pr-8">
-          <CoffeeCup className="h-10 w-10 shrink-0 text-[var(--brand)]" />
-          <div>
-            <p className="text-xl font-extrabold leading-tight">{isPlans ? "Nossos planos" : reasonText.title}</p>
-            {!isPlans && <p className="mt-1 text-sm text-[var(--text-muted)]">{reasonText.text}</p>}
-          </div>
+        <div className="bg-gradient-to-b from-[var(--brand)]/20 to-transparent px-6 pb-2 pt-8 text-center">
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--surface-2)] ring-1 ring-[var(--brand)]/40">
+            <CoffeeCup className="h-12 w-12 text-[var(--brand)]" />
+          </span>
+          <p className="mt-4 text-2xl font-extrabold leading-tight">{t.title}</p>
+          {t.text && <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{t.text}</p>}
         </div>
-        {isPlans ? <PlansView reason={gate.reason} compact /> : <AuthForm initialMode={gate.mode ?? "signup"} onDone={closeGate} />}
+        <div className="px-6 pt-3">
+          {isPlans ? (
+            <>
+              <BenefitList items={PRO_BENEFITS} />
+              <p className="mt-4 text-center text-sm text-[var(--text-muted)]">R$ 9,90 a cada 30 dias, pago por Pix.</p>
+              <Link to="/planos" onClick={closeGate} className="btn btn-primary mt-3 w-full justify-center">
+                <Crown size={17} /> Quero ser Pro
+              </Link>
+              <button type="button" onClick={closeGate} className="mt-2 w-full py-2 text-sm text-[var(--text-muted)]">
+                Agora não
+              </button>
+            </>
+          ) : (
+            <>
+              <AuthForm initialMode={gate.mode ?? "signup"} onDone={closeGate} />
+              <button type="button" onClick={closeGate} className="mt-2 w-full py-2 text-sm text-[var(--text-muted)]">
+                Agora não
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

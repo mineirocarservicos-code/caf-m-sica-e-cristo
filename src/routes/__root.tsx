@@ -15,7 +15,7 @@ import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
 import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { AuthProvider } from "../components/AuthProvider";
-import { PushInvite, PushTick } from "../components/PushNotifications";
+import { AccountInvite, PushInvite, PushTick } from "../components/PushNotifications";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -152,6 +152,7 @@ function RootComponent() {
           <Outlet />
           <PlayerBar />
           <PushInvite />
+          <AccountInvite />
           <PushTick />
         </PlayerProvider>
       </AuthProvider>

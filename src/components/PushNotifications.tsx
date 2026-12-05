@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Bell, BellOff, BellRing, Download, Wifi, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "@/lib/authContext";
 import { MiniLogo } from "@/components/site/DailyVerseCard";
 import { isStandalone, useInstall, useRegisterServiceWorker } from "@/components/InstallApp";
 
@@ -182,7 +183,7 @@ export function PushInvite() {
   if (!step || hidden) return null;
 
   const closeAll = () => {
-    snoozeFor(SNOOZE, 7);
+    snoozeFor(SNOOZE, 2);
     setStep(null);
   };
 
@@ -198,7 +199,7 @@ export function PushInvite() {
   };
 
   return (
-    <div className="fixed inset-x-2 top-2 z-[65] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
+    <div data-invite="push" className="fixed inset-x-2 top-2 z-[65] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
       <div className="w-full max-w-md rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-top duration-300">
         <div className="flex items-start gap-3">
           <MiniLogo size={44} />
@@ -285,6 +286,26 @@ export function PushInvite() {
       </div>
     </div>
   );
+}
+
+const ACCOUNT_SNOOZE = "cmc-account-snooze";
+
+/** Convite periódico (em outro momento do que o das notificações) para criar a conta grátis. */
+export function AccountInvite() {
+  const { ready, session, gate, openAuth } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const skip = pathname.startsWith("/admin") || pathname.startsWith("/ler") || pathname.startsWith("/conta");
+  useEffect(() => {
+    if (!ready || session || skip || gate || snoozedUntil(ACCOUNT_SNOOZE)) return;
+    const t = setTimeout(() => {
+      // não aparece junto com o convite das notificações
+      if (document.querySelector('[data-invite="push"]')) return;
+      snoozeFor(ACCOUNT_SNOOZE, 2);
+      openAuth("invite", "signup");
+    }, 75000);
+    return () => clearTimeout(t);
+  }, [ready, session, skip, gate, openAuth, pathname]);
+  return null;
 }
 
 /** Dispara o envio do que estiver na hora (uma vez por sessão do visitante). */
