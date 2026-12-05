@@ -294,7 +294,7 @@ function MobileHeader() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/90 px-4 py-2.5 backdrop-blur md:hidden">
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <Logo />
         <div className="flex shrink-0 items-center gap-2">
           <Link
@@ -315,6 +315,8 @@ function MobileHeader() {
           </button>
         </div>
       </header>
+      {/* espaço do cabeçalho fixo: a rolagem acontece só entre o cabeçalho e o menu de baixo */}
+      <div aria-hidden="true" className="h-[calc(60px+env(safe-area-inset-top))] md:hidden" />
       <MobileMenu open={open} onClose={() => setOpen(false)} />
     </>
   );
