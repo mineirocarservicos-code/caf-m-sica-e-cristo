@@ -96,8 +96,12 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   const { session, profile, plan } = useAuth();
   const photo = session ? profile?.photo : null;
   return (
-    <Link to="/" aria-label="Café, Música e Cristo — início" className="flex min-w-0 items-center gap-2.5">
-      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
+    <div className="flex min-w-0 items-center gap-2.5">
+      <Link
+        to={session ? "/conta" : "/"}
+        aria-label={session ? "Minha conta" : "Café, Música e Cristo — início"}
+        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]"
+      >
         {photo ? (
           <img src={photo} alt="Sua foto" className="h-full w-full rounded-full object-cover" />
         ) : (
@@ -128,13 +132,17 @@ export function Logo({ compact = false }: { compact?: boolean }) {
             <Crown size={11} strokeWidth={2.6} />
           </span>
         )}
-      </span>
+      </Link>
       {!compact && (
-        <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]">
+        <Link
+          to="/"
+          aria-label="Café, Música e Cristo — início"
+          className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]"
+        >
           Café, Música <span className="text-[var(--brand)]">e</span> Cristo
-        </span>
+        </Link>
       )}
-    </Link>
+    </div>
   );
 }
 
