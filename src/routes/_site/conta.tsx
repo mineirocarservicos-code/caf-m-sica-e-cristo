@@ -194,96 +194,15 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
   });
 
   // a foto é salva na hora (sem precisar tocar em "Salvar perfil")
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (pw.length < 6) return setMsg("A senha precisa ter pelo menos 6 caracteres.");
-    setBusy(true);
-    try {
-      await setNewPassword(pw);
-      try {
-        window.sessionStorage.removeItem("cmc-recovery");
-      } catch {
-        /* sem armazenamento */
-      }
-      onDone();
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Não foi possível agora.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form onSubmit={submit} className="mt-5 space-y-2 rounded-2xl bg-[var(--surface-2)] p-4">
-      <p className="font-bold">Crie sua nova senha</p>
-      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
-      {msg && <p className="text-sm text-red-400">{msg}</p>}
-      <button type="submit" disabled={busy} className="btn btn-primary">
-        Salvar nova senha
-      </button>
-    </form>
-  );
-}
-
-function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
-  const { profile, session } = useAuth();
-  const p = profile ?? {
-    name:
-      (typeof session?.user.user_metadata?.["name"] === "string" ? (session.user.user_metadata["name"] as string) : "") ||
-      session?.user.email?.split("@")[0] ||
-      "",
-    photo: null,
-    interests: [] as string[],
-    city: null,
-    state: null,
-    birthday: null,
-    whatsapp: null,
-    bio: null,
-    music_style: null,
-    book_style: null,
-    reading_now: null,
-    books_read: null,
-  };
-  const [name, setName] = useState(p.name);
-  const [bio, setBio] = useState(p.bio ?? "");
-  const [musicStyle, setMusicStyle] = useState(p.music_style ?? "");
-  const [bookStyle, setBookStyle] = useState(p.book_style ?? "");
-  const [readingNow, setReadingNow] = useState(p.reading_now ?? "");
-  const [booksRead, setBooksRead] = useState(p.books_read ?? "");
-  const [photo, setPhoto] = useState<string | null>(p.photo);
-  const [interests, setInterests] = useState<string[]>(p.interests ?? []);
-  const [city, setCity] = useState(p.city ?? "");
-  const [state, setState] = useState(p.state ?? "");
-  const [birthday, setBirthday] = useState(p.birthday ?? "");
-  const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const values = (ph: string | null) => ({
-    name: name.trim() || p.name,
-    photo: ph,
-    interests,
-    city,
-    state: state || null,
-    birthday: birthday || null,
-    whatsapp,
-    bio,
-    music_style: musicStyle,
-    book_style: bookStyle,
-    reading_now: readingNow,
-    books_read: booksRead,
-  });
-
-  // a foto é salva na hora (sem precisar tocar em "Salvar perfil")
   const persistPhoto = async (next: string | null) => {
     setPhoto(next);
-    setMsg(null);
+    setPhotoMsg(null);
     try {
       await saveProfile(session!.user.id, values(next), session!.user.email);
       await onSaved();
-      setMsg({ ok: true, text: next ? "Foto atualizada!" : "Foto removida." });
+      setPhotoMsg({ ok: true, text: next ? "Foto atualizada!" : "Foto removida." });
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar a foto." });
+      setPhotoMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar a foto." });
     }
   };
 
@@ -295,81 +214,7 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     try {
       await persistPhoto(await resizePhoto(file));
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não consegui usar essa foto." });
-    }
-  };
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (pw.length < 6) return setMsg("A senha precisa ter pelo menos 6 caracteres.");
-    setBusy(true);
-    try {
-      await setNewPassword(pw);
-      try {
-        window.sessionStorage.removeItem("cmc-recovery");
-      } catch {
-        /* sem armazenamento */
-      }
-      onDone();
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Não foi possível agora.");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form onSubmit={submit} className="mt-5 space-y-2 rounded-2xl bg-[var(--surface-2)] p-4">
-      <p className="font-bold">Crie sua nova senha</p>
-      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
-      {msg && <p className="text-sm text-red-400">{msg}</p>}
-      <button type="submit" disabled={busy} className="btn btn-primary">
-        Salvar nova senha
-      </button>
-    </form>
-  );
-}
-
-function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
-  const { profile, session } = useAuth();
-  const p = profile ?? {
-    name:
-      (typeof session?.user.user_metadata?.["name"] === "string" ? (session.user.user_metadata["name"] as string) : "") ||
-      session?.user.email?.split("@")[0] ||
-      "",
-    photo: null,
-    interests: [] as string[],
-    city: null,
-    state: null,
-    birthday: null,
-    whatsapp: null,
-    bio: null,
-    music_style: null,
-    book_style: null,
-    reading_now: null,
-    books_read: null,
-  };
-  const [name, setName] = useState(p.name);
-  const [bio, setBio] = useState(p.bio ?? "");
-  const [musicStyle, setMusicStyle] = useState(p.music_style ?? "");
-  const [bookStyle, setBookStyle] = useState(p.book_style ?? "");
-  const [readingNow, setReadingNow] = useState(p.reading_now ?? "");
-  const [booksRead, setBooksRead] = useState(p.books_read ?? "");
-  const [photo, setPhoto] = useState<string | null>(p.photo);
-  const [interests, setInterests] = useState<string[]>(p.interests ?? []);
-  const [city, setCity] = useState(p.city ?? "");
-  const [state, setState] = useState(p.state ?? "");
-  const [birthday, setBirthday] = useState(p.birthday ?? "");
-  const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      setPhoto(await resizePhoto(file));
-    } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não consegui usar essa foto." });
+      setPhotoMsg({ ok: false, text: err instanceof Error ? err.message : "Não consegui usar essa foto." });
     }
   };
 
