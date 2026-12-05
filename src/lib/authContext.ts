@@ -15,10 +15,8 @@ export type Profile = {
   birthday: string | null;
   whatsapp: string | null;
   bio?: string | null;
-  music_style?: string | null;
-  book_style?: string | null;
-  reading_now?: string | null;
-  books_read?: string | null;
+  music_styles?: string[] | null;
+  book_styles?: string[] | null;
   created_at?: string | null;
   plan: "free" | "pro";
   plan_until: string | null;
@@ -87,6 +85,13 @@ export function useAuth(): AuthValue {
 }
 
 export const INTERESTS = ["Música", "Leitura", "História", "Administração"] as const;
+
+export const MUSIC_STYLES = [
+  "Louvor", "Adoração", "Gospel", "Ministração", "Hinos", "Pop", "Rock", "MPB", "Sertanejo", "Samba", "Pagode", "Forró", "Instrumental",
+] as const;
+export const BOOK_STYLES = [
+  "Devocional", "Histórias", "Aventura", "Autoajuda", "Cura", "Poemas", "Infantil", "Estudo bíblico", "Testemunhos",
+] as const;
 
 export const STATES = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA",

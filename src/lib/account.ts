@@ -52,7 +52,7 @@ export async function setNewPassword(password: string): Promise<void> {
 }
 
 const BASE_COLS = "user_id,email,name,photo,interests,city,state,birthday,whatsapp,plan,plan_until";
-const PROFILE_COLS = `${BASE_COLS},bio,music_style,book_style,reading_now,books_read,created_at`;
+const PROFILE_COLS = `${BASE_COLS},bio,music_styles,book_styles,created_at`;
 
 async function selectProfile(userId: string): Promise<{ data: Profile | null; error: string | null }> {
   const client = db();
@@ -83,10 +83,8 @@ export async function ensureProfile(user: {
 
 export type ProfileEdit = Pick<Profile, "name" | "photo" | "interests" | "city" | "state" | "birthday" | "whatsapp"> & {
   bio?: string | null;
-  music_style?: string | null;
-  book_style?: string | null;
-  reading_now?: string | null;
-  books_read?: string | null;
+  music_styles?: string[] | null;
+  book_styles?: string[] | null;
 };
 
 export async function saveProfile(userId: string, v: ProfileEdit, email?: string | null): Promise<void> {
@@ -104,10 +102,8 @@ export async function saveProfile(userId: string, v: ProfileEdit, email?: string
   const withBio = {
     ...base,
     bio: clean(v.bio, 300),
-    music_style: clean(v.music_style, 80),
-    book_style: clean(v.book_style, 80),
-    reading_now: clean(v.reading_now, 120),
-    books_read: clean(v.books_read, 300),
+    music_styles: v.music_styles ?? [],
+    book_styles: v.book_styles ?? [],
   };
   let r = await client.from("profiles").update(withBio).eq("user_id", userId).select("user_id");
   if (r.error) r = await client.from("profiles").update(base).eq("user_id", userId).select("user_id");
@@ -287,23 +283,55 @@ export async function adminSetPlan(userId: string, plan: "free" | "pro", until: 
   if (error) throw new Error(error.message);
 }
 
-/** Último livro em que a pessoa marcou a página (vira "Lendo agora" na credencial). */
-export function useReadingNow() {
+// ---------------- Histórico de leitura (alimenta a credencial) ----------------
+
+export async function markBookOpened(userId: string, bookId: string): Promise<void> {
+  // só cria; se já existe, mantém a data da primeira abertura e o "terminou"
+  await db()
+    .from("book_reads")
+    .upsert({ user_id: userId, book_id: bookId }, { onConflict: "user_id,book_id", ignoreDuplicates: true });
+}
+
+export async function markBookFinished(userId: string, bookId: string): Promise<void> {
+  const client = db();
+  await markBookOpened(userId, bookId);
+  await client
+    .from("book_reads")
+    .update({ finished_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("book_id", bookId)
+    .is("finished_at", null);
+}
+
+type TitleRel = { title: string } | { title: string }[] | null;
+const titleOf = (b: TitleRel) => (Array.isArray(b) ? b[0]?.title : b?.title) ?? "";
+
+/** Lendo agora (abriu ou marcou página e ainda não terminou) e Já li (terminou). */
+export function useReadingHistory() {
   const { session } = useAuth();
   const uid = session?.user.id;
   return useQuery({
-    queryKey: ["reading-now", uid],
+    queryKey: ["reading-history", uid],
     enabled: !!uid,
-    queryFn: async (): Promise<string> => {
-      const { data } = await db()
-        .from("book_bookmarks")
-        .select("updated_at, books(title)")
-        .eq("user_id", uid!)
-        .order("updated_at", { ascending: false })
-        .limit(1);
-      const row = (data ?? [])[0] as unknown as { books: { title: string } | { title: string }[] | null } | undefined;
-      const b = Array.isArray(row?.books) ? row?.books[0] : row?.books;
-      return b?.title ?? "";
+    queryFn: async (): Promise<{ reading: string[]; read: string[] }> => {
+      const client = db();
+      const [reads, marks] = await Promise.all([
+        client.from("book_reads").select("opened_at, finished_at, book_id, books(title)").eq("user_id", uid!).order("opened_at", { ascending: false }).limit(50),
+        client.from("book_bookmarks").select("updated_at, book_id, books(title)").eq("user_id", uid!).order("updated_at", { ascending: false }).limit(20),
+      ]);
+      const rows = (reads.data ?? []) as unknown as { finished_at: string | null; book_id: string; books: TitleRel }[];
+      const done = new Set(rows.filter((r) => r.finished_at).map((r) => r.book_id));
+      const read = rows.filter((r) => r.finished_at).map((r) => titleOf(r.books)).filter(Boolean);
+      const reading: string[] = [];
+      const seen = new Set<string>();
+      const add = (id: string, t: string) => {
+        if (!t || done.has(id) || seen.has(id)) return;
+        seen.add(id);
+        reading.push(t);
+      };
+      for (const m of (marks.data ?? []) as unknown as { book_id: string; books: TitleRel }[]) add(m.book_id, titleOf(m.books));
+      for (const r of rows) if (!r.finished_at) add(r.book_id, titleOf(r.books));
+      return { reading, read };
     },
   });
 }

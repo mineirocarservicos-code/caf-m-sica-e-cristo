@@ -6,6 +6,8 @@ export type MemberCardData = {
   photo: string | null;
   since: string | null; // ISO
   interests: string[];
+  place: string;
+  birthday: string;
   musicStyle: string;
   bookStyle: string;
   readingNow: string;
@@ -128,18 +130,18 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
   }
   ctx.fillText(name, W / 2, 970);
   const since = sinceLabel(d.since);
-  if (since) {
-    ctx.fillStyle = COLORS.muted;
-    ctx.font = "500 32px Inter, sans-serif";
-    ctx.fillText(since, W / 2, 1022);
-  }
+  const meta = [d.place, d.birthday ? `Aniversário ${d.birthday}` : ""].filter(Boolean).join("  ·  ");
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = "500 32px Inter, sans-serif";
+  if (since) ctx.fillText(since, W / 2, meta ? 1012 : 1022);
+  if (meta) ctx.fillText(meta, W / 2, 1056);
 
   // divisor
   ctx.strokeStyle = "rgba(244,240,232,0.18)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(140, 1068);
-  ctx.lineTo(W - 140, 1068);
+  ctx.moveTo(140, 1092);
+  ctx.lineTo(W - 140, 1092);
   ctx.stroke();
 
   // gostos
@@ -149,7 +151,7 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
     ["LENDO AGORA", d.readingNow],
     ["JÁ LI", d.booksRead],
   ];
-  let y = 1130;
+  let y = 1154;
   ctx.textAlign = "left";
   for (const [label, value] of rows) {
     if (!value.trim()) continue;

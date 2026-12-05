@@ -28,7 +28,7 @@ import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookR
 import { getSongBySlug, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
-import { useBookmark } from "@/lib/account";
+import { markBookFinished, markBookOpened, useBookmark } from "@/lib/account";
 import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
@@ -148,6 +148,18 @@ function Ler() {
   const askAccess = () => (need === "account" ? openAuth("book") : openPlans("book-pro"));
   const ratio = book?.page_width && book.page_height ? book.page_width / book.page_height : 148 / 210;
   const total = urls.length;
+
+  // histórico de leitura (alimenta "Lendo agora" e "Já li" da credencial)
+  const uidRead = session?.user.id;
+  const bookIdRead = book?.id;
+  useEffect(() => {
+    if (!uidRead || !bookIdRead || locked || !total) return;
+    void markBookOpened(uidRead, bookIdRead);
+  }, [uidRead, bookIdRead, locked, total]);
+  useEffect(() => {
+    if (!uidRead || !bookIdRead || locked || total < 4) return;
+    if (page >= total - 2) void markBookFinished(uidRead, bookIdRead);
+  }, [uidRead, bookIdRead, locked, total, page]);
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">

@@ -4,10 +4,10 @@ import { downloadBlob } from "@/lib/verseImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/site/AuthModals";
 import { useQuery } from "@tanstack/react-query";
-import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
+import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingHistory } from "@/lib/account";
 import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
-import { INTERESTS, STATES, useAuth } from "@/lib/authContext";
+import { BOOK_STYLES, INTERESTS, MUSIC_STYLES, STATES, useAuth } from "@/lib/authContext";
 
 export const Route = createFileRoute("/_site/conta")({
   head: () => ({ meta: [{ title: "Minha conta — Café, Música e Cristo" }, { name: "robots", content: "noindex" }] }),
@@ -156,17 +156,13 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     birthday: null,
     whatsapp: null,
     bio: null,
-    music_style: null,
-    book_style: null,
-    reading_now: null,
-    books_read: null,
+    music_styles: [] as string[],
+    book_styles: [] as string[],
   };
   const [name, setName] = useState(p.name);
   const [bio, setBio] = useState(p.bio ?? "");
-  const [musicStyle, setMusicStyle] = useState(p.music_style ?? "");
-  const [bookStyle, setBookStyle] = useState(p.book_style ?? "");
-  const [readingNow, setReadingNow] = useState(p.reading_now ?? "");
-  const [booksRead, setBooksRead] = useState(p.books_read ?? "");
+  const [musicStyles, setMusicStyles] = useState<string[]>(p.music_styles ?? []);
+  const [bookStyles, setBookStyles] = useState<string[]>(p.book_styles ?? []);
   const [photo, setPhoto] = useState<string | null>(p.photo);
   const [interests, setInterests] = useState<string[]>(p.interests ?? []);
   const [city, setCity] = useState(p.city ?? "");
@@ -187,10 +183,8 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     birthday: birthday || null,
     whatsapp,
     bio,
-    music_style: musicStyle,
-    book_style: bookStyle,
-    reading_now: readingNow,
-    books_read: booksRead,
+    music_styles: musicStyles,
+    book_styles: bookStyles,
   });
 
   // a foto é salva na hora (sem precisar tocar em "Salvar perfil")
@@ -224,7 +218,7 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setBusy(true);
     setMsg(null);
     try {
-      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio, music_style: musicStyle, book_style: bookStyle, reading_now: readingNow, books_read: booksRead }, session!.user.email);
+      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio, music_styles: musicStyles, book_styles: bookStyles }, session!.user.email);
       await onSaved();
       setMsg({ ok: true, text: "Perfil salvo!" });
     } catch (err) {
@@ -298,25 +292,8 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         </div>
       </fieldset>
 
-      <div className="space-y-3 rounded-2xl bg-[var(--surface-2)] p-4">
-        <p className="text-sm font-bold">Para a sua credencial de membro</p>
-        <label className="block text-sm font-semibold">
-          Tipo de música que eu amo
-          <input value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)} maxLength={80} placeholder="Ex.: louvor, pop, MPB" className={`${field} mt-1 font-normal`} />
-        </label>
-        <label className="block text-sm font-semibold">
-          Tipo de livro que eu amo
-          <input value={bookStyle} onChange={(e) => setBookStyle(e.target.value)} maxLength={80} placeholder="Ex.: devocionais, romances" className={`${field} mt-1 font-normal`} />
-        </label>
-        <label className="block text-sm font-semibold">
-          Lendo agora
-          <input value={readingNow} onChange={(e) => setReadingNow(e.target.value)} maxLength={120} placeholder="Se ficar vazio, usamos o último livro que você marcou" className={`${field} mt-1 font-normal`} />
-        </label>
-        <label className="block text-sm font-semibold">
-          Já li
-          <input value={booksRead} onChange={(e) => setBooksRead(e.target.value)} maxLength={300} placeholder="Ex.: Salmos, Café, Música e Cristo" className={`${field} mt-1 font-normal`} />
-        </label>
-      </div>
+      <Chips legend="Tipo de música que eu amo" options={MUSIC_STYLES} value={musicStyles} onChange={setMusicStyles} />
+      <Chips legend="Tipo de livro que eu amo" options={BOOK_STYLES} value={bookStyles} onChange={setBookStyles} />
 
       <div className="grid grid-cols-[1fr_6rem] gap-3">
         <label className="block text-sm font-semibold">
@@ -392,7 +369,7 @@ function Favorites() {
 
 function MemberCard() {
   const { profile, plan } = useAuth();
-  const reading = useReadingNow();
+  const history = useReadingHistory();
   const isPro = plan === "pro";
   const inviteQ = useQuery({ queryKey: ["my-invite"], enabled: isPro, queryFn: getMyInvite, staleTime: 60_000, retry: 1 });
   const invite = isPro && inviteQ.data && !inviteQ.data.used ? inviteQ.data : null;
@@ -405,10 +382,12 @@ function MemberCard() {
     photo: p.photo,
     since: p.created_at ?? null,
     interests: p.interests ?? [],
-    musicStyle: p.music_style ?? "",
-    bookStyle: p.book_style ?? "",
-    readingNow: p.reading_now?.trim() || reading.data || "",
-    booksRead: p.books_read ?? "",
+    place: [p.city?.trim(), p.state].filter(Boolean).join(", "),
+    birthday: p.birthday ? `${p.birthday.slice(8, 10)}/${p.birthday.slice(5, 7)}` : "",
+    musicStyle: (p.music_styles ?? []).join(", "),
+    bookStyle: (p.book_styles ?? []).join(", "),
+    readingNow: (history.data?.reading ?? []).slice(0, 2).join(", "),
+    booksRead: (history.data?.read ?? []).slice(0, 4).join(", "),
     host: typeof window !== "undefined" ? window.location.host : "",
     invite: !!invite,
   };
@@ -436,7 +415,7 @@ function MemberCard() {
     <section className="mt-10">
       <h2 className="text-lg font-extrabold">Sua credencial de membro ☕</h2>
       <p className="mt-1 text-sm text-[var(--text-muted)]">
-        Você faz parte do time Café, Música e Cristo! Compartilhe no Status do WhatsApp ou baixe a imagem.
+        Você faz parte do time Café, Música e Cristo! Ela se monta sozinha com o seu perfil e a sua leitura. Compartilhe no Status do WhatsApp ou baixe a imagem.
       </p>
       {isPro && inviteQ.data && (
         <p className="mt-3 rounded-xl bg-amber-400/15 px-4 py-3 text-sm ring-1 ring-amber-400/40">
@@ -521,5 +500,37 @@ function RedeemCode({ onDone }: { onDone: () => Promise<void> }) {
       </div>
       {msg && <p className="mt-2 text-sm text-red-400">{msg}</p>}
     </form>
+  );
+}
+
+function Chips({
+  legend,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  options: readonly string[];
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
+  const toggle = (o: string) => onChange(value.includes(o) ? value.filter((x) => x !== o) : [...value, o]);
+  return (
+    <fieldset>
+      <legend className="text-sm font-semibold">{legend}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button
+            key={o}
+            type="button"
+            onClick={() => toggle(o)}
+            aria-pressed={value.includes(o)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${value.includes(o) ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]"}`}
+          >
+            {o}
+          </button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
