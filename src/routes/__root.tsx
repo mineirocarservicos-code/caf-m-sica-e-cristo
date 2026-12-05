@@ -15,6 +15,7 @@ import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
 import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { AuthProvider } from "../components/AuthProvider";
+import { NoticeProvider } from "../components/NoticeProvider";
 import { AccountInvite, PushInvite, PushTick } from "../components/PushNotifications";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -147,6 +148,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AutoDbUpdate />
+      <NoticeProvider>
       <AuthProvider>
         <PlayerProvider>
           <Outlet />
@@ -156,6 +158,7 @@ function RootComponent() {
           <PushTick />
         </PlayerProvider>
       </AuthProvider>
+      </NoticeProvider>
     </QueryClientProvider>
   );
 }

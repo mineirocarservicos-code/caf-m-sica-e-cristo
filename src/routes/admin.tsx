@@ -96,7 +96,8 @@ type AdminPath =
   | "/admin/banco"
   | "/admin/notificacoes"
   | "/admin/livros"
-  | "/admin/contas";
+  | "/admin/contas"
+  | "/admin/categorias-perfil";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -115,7 +116,10 @@ const MENU: { group: string; items: MenuLink[] }[] = [
   },
   {
     group: "Leitores",
-    items: [{ label: "Contas e planos", icon: Users, to: "/admin/contas" }],
+    items: [
+      { label: "Contas e planos", icon: Users, to: "/admin/contas" },
+      { label: "Categorias do perfil", icon: Tags, to: "/admin/categorias-perfil" },
+    ],
   },
   {
     group: "Página inicial",

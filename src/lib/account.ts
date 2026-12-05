@@ -115,43 +115,66 @@ export async function saveProfile(userId: string, v: ProfileEdit, email?: string
   }
 }
 
-/** Reduz a foto para uma miniatura quadrada (fica guardada no perfil e aparece nos comentários). */
+export class PhotoError extends Error {}
+
+const PHOTO_MAX_MB = 20;
+
+/** Reduz a foto para uma miniatura quadrada (guardada no perfil, usada nos comentários e na credencial). */
 export async function resizePhoto(file: File, size = 320): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = () => reject(new Error("Não consegui abrir essa foto."));
-      i.src = url;
-    });
-    const side = Math.min(img.naturalWidth, img.naturalHeight);
-    const canvas = document.createElement("canvas");
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Não consegui preparar a foto.");
-    ctx.drawImage(
-      img,
-      (img.naturalWidth - side) / 2,
-      (img.naturalHeight - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      size,
-      size,
-    );
-    let q = 0.82;
-    let out = canvas.toDataURL("image/jpeg", q);
-    while (out.length > 55000 && q > 0.4) {
-      q -= 0.1;
-      out = canvas.toDataURL("image/jpeg", q);
-    }
-    return out;
-  } finally {
-    URL.revokeObjectURL(url);
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  const heic = /heic|heif/.test(type) || /\.(heic|heif)$/.test(name);
+  const okType = /^image\/(png|jpe?g|webp|gif|bmp)$/.test(type) || /\.(png|jpe?g|webp|gif|bmp)$/.test(name);
+  if (file.size > PHOTO_MAX_MB * 1024 * 1024) {
+    throw new PhotoError(`A foto é grande demais (máximo ${PHOTO_MAX_MB} MB). Escolha outra foto.`);
   }
+  if (!okType && !heic) {
+    throw new PhotoError("Formato não suportado. Use uma foto em JPG ou PNG. Escolha outra foto.");
+  }
+
+  let source: CanvasImageSource & { width: number; height: number };
+  try {
+    // respeita a rotação da foto (celular)
+    source = await createImageBitmap(file, { imageOrientation: "from-image" });
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      source = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error("decode"));
+        i.src = url;
+      });
+    } catch {
+      throw new PhotoError(
+        heic
+          ? "Esse formato de foto do iPhone (HEIC) não abre aqui. Escolha outra foto em JPG ou PNG."
+          : "Não consegui abrir essa foto. Ela pode estar danificada. Escolha outra foto.",
+      );
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  const sw = (source as ImageBitmap).width || (source as HTMLImageElement).naturalWidth;
+  const sh = (source as ImageBitmap).height || (source as HTMLImageElement).naturalHeight;
+  if (!sw || !sh) throw new PhotoError("Não consegui abrir essa foto. Escolha outra foto.");
+  const side = Math.min(sw, sh);
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new PhotoError("Não consegui preparar a foto. Tente de novo.");
+  // fundo claro: PNG com transparência não vira preto no JPEG
+  ctx.fillStyle = "#f4f0e8";
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(source, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, size, size);
+  let q = 0.82;
+  let out = canvas.toDataURL("image/jpeg", q);
+  while (out.length > 55000 && q > 0.4) {
+    q -= 0.1;
+    out = canvas.toDataURL("image/jpeg", q);
+  }
+  return out;
 }
 
 // ---------------- Favoritos ----------------

@@ -28,6 +28,7 @@ import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookR
 import { getSongBySlug, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
+import { useNotice } from "@/lib/notice";
 import { markBookFinished, markBookOpened, useBookmark } from "@/lib/account";
 import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
@@ -60,6 +61,7 @@ function Ler() {
   const { ready, session, plan, openAuth, openPlans } = useAuth();
   const need: "account" | "pro" | null = !ready || !book ? null : !session ? "account" : book.access === "pro" && plan !== "pro" ? "pro" : null;
   const bookmark = useBookmark(book?.id);
+  const { notify } = useNotice();
   const urlsQ = useQuery({
     queryKey: ["book-pages", book?.id, book?.pages_dir],
     queryFn: () => pageUrls(book!),
@@ -282,6 +284,11 @@ function Ler() {
                       onClick={() => {
                         const here = Math.min(page, total - 1) + 1;
                         bookmark.save(bookmark.page === here ? null : here);
+                        notify(
+                          bookmark.page === here
+                            ? { kind: "info", title: "Marcador removido" }
+                            : { kind: "success", title: "Página marcada!", text: `Você volta direto para a página ${here}.` },
+                        );
                       }}
                       aria-label={bookmark.page === Math.min(page, total - 1) + 1 ? "Tirar o marcador desta página" : "Marcar esta página"}
                       aria-pressed={bookmark.page === Math.min(page, total - 1) + 1}

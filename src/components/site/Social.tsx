@@ -10,6 +10,7 @@ import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
 import { useFavorite } from "@/lib/account";
 import { downloadSongMp3 } from "@/lib/downloadSong";
+import { useNotice } from "@/lib/notice";
 import {
   postComment,
   timeAgo,
@@ -70,6 +71,7 @@ export function LikeButton({ songId, size = 22, showCount = true }: { songId: st
 export function FavoriteButton({ songId, size = 22 }: { songId: string; size?: number }) {
   const { session, needAccount } = useAuth();
   const { favorite, toggle } = useFavorite(songId);
+  const { notify } = useNotice();
   const on = !!session && favorite;
   return (
     <button
@@ -77,6 +79,11 @@ export function FavoriteButton({ songId, size = 22 }: { songId: string; size?: n
       onClick={() => {
         if (!needAccount("favorite")) return;
         toggle();
+        notify(
+          on
+            ? { kind: "info", title: "Tirada dos favoritos" }
+            : { kind: "success", title: "Adicionada aos favoritos!", text: "Você acha em Minha conta." },
+        );
       }}
       aria-pressed={on}
       aria-label={on ? "Tirar dos favoritos" : "Adicionar aos favoritos"}
@@ -108,6 +115,7 @@ export function DownloadButton({
 }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const { notify } = useNotice();
   return (
     <button
       type="button"
@@ -117,7 +125,9 @@ export function DownloadButton({
         setFailed(false);
         try {
           await downloadSongMp3({ title, artist, composer, chapter, audioUrl, coverUrl });
+          notify({ kind: "success", title: "Música baixada!", text: "O MP3 foi salvo com nome, cantor e compositor." });
         } catch {
+          notify({ kind: "error", title: "Não consegui baixar a música", text: "Tente de novo em instantes." });
           setFailed(true);
           setTimeout(() => setFailed(false), 3000);
         } finally {
@@ -226,6 +236,7 @@ function CommentForm({ songId, autoFocus = false }: { songId: string; autoFocus?
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { notify } = useNotice();
 
   // quem não tem conta vê o convite: "Quer comentar? Crie sua conta grátis"
   if (!session) {
@@ -259,8 +270,9 @@ function CommentForm({ songId, autoFocus = false }: { songId: string; autoFocus?
       setMessage("");
       await queryClient.invalidateQueries({ queryKey: ["song-comments", songId] });
       await queryClient.invalidateQueries({ queryKey: ["song-comment-count", songId] });
+      notify({ kind: "success", title: "Comentário enviado!", text: "Obrigado por participar do Café." });
     } catch {
-      setError("Não foi possível enviar agora. Tente de novo.");
+      notify({ kind: "error", title: "Não consegui enviar", text: "Tente de novo em instantes." });
     } finally {
       setBusy(false);
     }

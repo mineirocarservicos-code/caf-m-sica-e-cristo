@@ -7,7 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingHistory } from "@/lib/account";
 import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
-import { BOOK_STYLES, INTERESTS, MUSIC_STYLES, STATES, useAuth } from "@/lib/authContext";
+import { STATES, useAuth } from "@/lib/authContext";
+import { useNotice } from "@/lib/notice";
+import { useProfileOptions } from "@/lib/profileOptions";
 
 export const Route = createFileRoute("/_site/conta")({
   head: () => ({ meta: [{ title: "Minha conta — Café, Música e Cristo" }, { name: "robots", content: "noindex" }] }),
@@ -109,12 +111,12 @@ function Conta() {
 }
 
 function NewPassword({ onDone }: { onDone: () => void }) {
+  const { notify } = useNotice();
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (pw.length < 6) return setMsg("A senha precisa ter pelo menos 6 caracteres.");
+    if (pw.length < 6) return notify({ kind: "error", title: "Senha muito curta", text: "A senha precisa ter pelo menos 6 caracteres." });
     setBusy(true);
     try {
       await setNewPassword(pw);
@@ -124,8 +126,9 @@ function NewPassword({ onDone }: { onDone: () => void }) {
         /* sem armazenamento */
       }
       onDone();
+      notify({ kind: "success", title: "Senha alterada!", text: "Sua nova senha já está valendo." });
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Não foi possível agora.");
+      notify({ kind: "error", title: "Não consegui salvar a senha", text: err instanceof Error ? err.message : "Tente de novo." });
     } finally {
       setBusy(false);
     }
@@ -134,7 +137,6 @@ function NewPassword({ onDone }: { onDone: () => void }) {
     <form onSubmit={submit} className="mt-5 space-y-2 rounded-2xl bg-[var(--surface-2)] p-4">
       <p className="font-bold">Crie sua nova senha</p>
       <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
-      {msg && <p className="text-sm text-red-400">{msg}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary">
         Salvar nova senha
       </button>
@@ -144,6 +146,8 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
 function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const { profile, session } = useAuth();
+  const { notify } = useNotice();
+  const options = useProfileOptions();
   const p = profile ?? {
     name:
       (typeof session?.user.user_metadata?.["name"] === "string" ? (session.user.user_metadata["name"] as string) : "") ||
@@ -170,8 +174,6 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const [birthday, setBirthday] = useState(p.birthday ?? "");
   const [whatsapp, setWhatsapp] = useState(p.whatsapp ?? "");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [photoMsg, setPhotoMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const values = (ph: string | null) => ({
@@ -189,14 +191,15 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
 
   // a foto é salva na hora (sem precisar tocar em "Salvar perfil")
   const persistPhoto = async (next: string | null) => {
+    const before = photo;
     setPhoto(next);
-    setPhotoMsg(null);
     try {
       await saveProfile(session!.user.id, values(next), session!.user.email);
       await onSaved();
-      setPhotoMsg({ ok: true, text: next ? "Foto atualizada!" : "Foto removida." });
+      notify({ kind: "success", title: next ? "Foto atualizada!" : "Foto removida", text: next ? "Ficou linda! Ela já aparece no seu perfil e nos comentários." : undefined });
     } catch (err) {
-      setPhotoMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar a foto." });
+      setPhoto(before);
+      notify({ kind: "error", title: "Não consegui salvar a foto", text: err instanceof Error ? err.message : "Tente de novo." });
     }
   };
 
@@ -208,27 +211,29 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     try {
       await persistPhoto(await resizePhoto(file));
     } catch (err) {
-      setPhotoMsg({ ok: false, text: err instanceof Error ? err.message : "Não consegui usar essa foto." });
+      notify({
+        kind: "error",
+        title: "Não consegui adicionar essa foto",
+        text: err instanceof Error ? err.message : "Escolha outra foto.",
+      });
     }
   };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return setMsg({ ok: false, text: "Digite seu nome." });
+    if (!name.trim()) return notify({ kind: "error", title: "Falta o seu nome", text: "Digite o nome que vai aparecer no seu perfil." });
     setBusy(true);
-    setMsg(null);
     try {
       await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio, music_styles: musicStyles, book_styles: bookStyles }, session!.user.email);
       await onSaved();
-      setMsg({ ok: true, text: "Perfil salvo!" });
+      notify({ kind: "success", title: "Perfil salvo com sucesso!", text: "Sua credencial de membro já está atualizada." });
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." });
+      notify({ kind: "error", title: "Não consegui salvar", text: err instanceof Error ? err.message : "Tente de novo." });
     } finally {
       setBusy(false);
     }
   };
 
-  const toggle = (i: string) => setInterests((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i]));
 
   return (
     <form onSubmit={submit} className="mt-6 space-y-4">
@@ -255,8 +260,6 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         </div>
       </div>
 
-      {photoMsg && <p className={`-mt-2 text-sm ${photoMsg.ok ? "text-[var(--brand)]" : "text-red-400"}`}>{photoMsg.text}</p>}
-
       <label className="block text-sm font-semibold">
         Nome que aparece para os outros
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={`${field} mt-1 font-normal`} />
@@ -275,25 +278,10 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         <span className="mt-1 block text-right text-xs font-normal text-[var(--text-muted)]">{bio.length}/300</span>
       </label>
 
-      <fieldset>
-        <legend className="text-sm font-semibold">O que você mais gosta de ouvir e ler</legend>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {INTERESTS.map((i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => toggle(i)}
-              aria-pressed={interests.includes(i)}
-              className={`rounded-full px-4 py-2 text-sm font-semibold transition ${interests.includes(i) ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text-muted)]"}`}
-            >
-              {i}
-            </button>
-          ))}
-        </div>
-      </fieldset>
+      <Chips legend="Temas que eu gosto" options={options.theme} value={interests} onChange={setInterests} />
 
-      <Chips legend="Tipo de música que eu amo" options={MUSIC_STYLES} value={musicStyles} onChange={setMusicStyles} />
-      <Chips legend="Tipo de livro que eu amo" options={BOOK_STYLES} value={bookStyles} onChange={setBookStyles} />
+      <Chips legend="Tipo de música que eu amo" options={options.music} value={musicStyles} onChange={setMusicStyles} />
+      <Chips legend="Tipo de livro que eu amo" options={options.book} value={bookStyles} onChange={setBookStyles} />
 
       <div className="grid grid-cols-[1fr_6rem] gap-3">
         <label className="block text-sm font-semibold">
@@ -331,7 +319,6 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         />
       </label>
 
-      {msg && <p className={`text-sm ${msg.ok ? "text-[var(--brand)]" : "text-red-400"}`}>{msg.text}</p>}
       <button type="submit" disabled={busy} className="btn btn-primary w-full justify-center disabled:opacity-60">
         {busy && <Loader2 size={16} className="animate-spin" />} Salvar perfil
       </button>
@@ -369,6 +356,7 @@ function Favorites() {
 
 function MemberCard() {
   const { profile, plan } = useAuth();
+  const { notify } = useNotice();
   const history = useReadingHistory();
   const isPro = plan === "pro";
   const inviteQ = useQuery({ queryKey: ["my-invite"], enabled: isPro, queryFn: getMyInvite, staleTime: 60_000, retry: 1 });
@@ -445,6 +433,9 @@ function MemberCard() {
             setBusy(true);
             try {
               downloadBlob(await getImage(), "credencial-cafe-musica-e-cristo.png");
+              notify({ kind: "success", title: "Credencial baixada!", text: "Agora é só postar no seu Status." });
+            } catch {
+              notify({ kind: "error", title: "Não consegui baixar", text: "Tente de novo em instantes." });
             } finally {
               setBusy(false);
             }
@@ -473,20 +464,19 @@ function MemberCard() {
 
 function RedeemCode({ onDone }: { onDone: () => Promise<void> }) {
   const { openPlans } = useAuth();
+  const { notify } = useNotice();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!code.trim()) return;
     setBusy(true);
-    setMsg(null);
     const r = await redeemInvite(code.trim().toLowerCase());
     setBusy(false);
     if (r === "ok") {
       await onDone();
       openPlans("welcome");
-    } else setMsg(INVITE_MESSAGES[r] ?? INVITE_MESSAGES["error"]!);
+    } else notify({ kind: "error", title: "Não consegui usar esse código", text: INVITE_MESSAGES[r] ?? INVITE_MESSAGES["error"]! });
   };
   return (
     <form onSubmit={submit} className="mt-8 rounded-2xl bg-[var(--surface-2)] p-4">
@@ -498,7 +488,6 @@ function RedeemCode({ onDone }: { onDone: () => Promise<void> }) {
           {busy ? <Loader2 size={16} className="animate-spin" /> : "Usar"}
         </button>
       </div>
-      {msg && <p className="mt-2 text-sm text-red-400">{msg}</p>}
     </form>
   );
 }
@@ -519,7 +508,7 @@ function Chips({
     <fieldset>
       <legend className="text-sm font-semibold">{legend}</legend>
       <div className="mt-2 flex flex-wrap gap-2">
-        {options.map((o) => (
+        {[...options, ...value.filter((v) => !options.includes(v))].map((o) => (
           <button
             key={o}
             type="button"
