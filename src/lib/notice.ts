@@ -4,9 +4,9 @@ import { createContext, useContext } from "react";
 export type Notice = {
   kind: "success" | "error" | "info";
   title: string;
-  text?: string;
+  text?: string | undefined;
   /** milissegundos até fechar sozinho (sucesso fecha em ~3 s; erro espera o toque) */
-  autoClose?: number;
+  autoClose?: number | undefined;
 };
 
 export const NoticeContext = createContext<{ notify: (n: Notice) => void } | null>(null);
