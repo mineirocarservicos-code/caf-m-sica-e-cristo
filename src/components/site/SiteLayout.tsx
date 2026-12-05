@@ -134,13 +134,9 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         )}
       </Link>
       {!compact && (
-        <Link
-          to="/"
-          aria-label="Café, Música e Cristo — início"
-          className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]"
-        >
+        <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]">
           Café, Música <span className="text-[var(--brand)]">e</span> Cristo
-        </Link>
+        </span>
       )}
     </div>
   );

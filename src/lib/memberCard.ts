@@ -121,12 +121,12 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
 
   // nome
   ctx.fillStyle = COLORS.cream;
-  let size = 128;
+  let size = 104;
   const name = d.name.trim() || "Membro";
-  ctx.font = `400 ${size}px 'Gochi Hand', cursive`;
-  while (ctx.measureText(name).width > W - 200 && size > 60) {
-    size -= 6;
-    ctx.font = `400 ${size}px 'Gochi Hand', cursive`;
+  ctx.font = `800 ${size}px Inter, sans-serif`;
+  while (ctx.measureText(name).width > W - 200 && size > 48) {
+    size -= 4;
+    ctx.font = `800 ${size}px Inter, sans-serif`;
   }
   ctx.fillText(name, W / 2, 970);
   const since = sinceLabel(d.since);
@@ -186,7 +186,7 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
   // rodapé
   ctx.textAlign = "center";
   ctx.fillStyle = COLORS.cream;
-  ctx.font = "400 54px 'Gochi Hand', cursive";
+  ctx.font = "700 44px Inter, sans-serif";
   ctx.fillText(d.invite ? "Ganhe 30 dias de Pro grátis comigo ☕" : "Faça parte do time você também ☕", W / 2, 1768);
   ctx.fillStyle = COLORS.muted;
   ctx.font = "600 30px Inter, sans-serif";
