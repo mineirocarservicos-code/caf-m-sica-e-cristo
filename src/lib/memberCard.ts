@@ -166,8 +166,25 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
     if (y > 1640) break;
   }
 
+  // cartãozinho de convite à fé
+  if (y < 1620) {
+    ctx.fillStyle = "rgba(227,168,92,0.16)";
+    ctx.strokeStyle = "rgba(227,168,92,0.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(120, y - 14, W - 240, 92, 28);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = COLORS.cream;
+    ctx.textAlign = "center";
+    ctx.font = "700 36px Inter, sans-serif";
+    ctx.fillText("Ler, ouvir e se apaixonar por Jesus", W / 2, y + 44);
+    ctx.textAlign = "left";
+    y += 126;
+  }
+
   // interesses
-  if (d.interests.length && y < 1660) {
+  if (d.interests.length && y < 1690) {
     ctx.font = "700 30px Inter, sans-serif";
     let x = 120;
     for (const it of d.interests) {
