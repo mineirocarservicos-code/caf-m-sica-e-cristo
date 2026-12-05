@@ -15,6 +15,11 @@ export type Profile = {
   birthday: string | null;
   whatsapp: string | null;
   bio?: string | null;
+  music_style?: string | null;
+  book_style?: string | null;
+  reading_now?: string | null;
+  books_read?: string | null;
+  created_at?: string | null;
   plan: "free" | "pro";
   plan_until: string | null;
 };

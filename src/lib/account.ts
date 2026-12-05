@@ -52,7 +52,7 @@ export async function setNewPassword(password: string): Promise<void> {
 }
 
 const BASE_COLS = "user_id,email,name,photo,interests,city,state,birthday,whatsapp,plan,plan_until";
-const PROFILE_COLS = `${BASE_COLS},bio`;
+const PROFILE_COLS = `${BASE_COLS},bio,music_style,book_style,reading_now,books_read,created_at`;
 
 async function selectProfile(userId: string): Promise<{ data: Profile | null; error: string | null }> {
   const client = db();
@@ -83,6 +83,10 @@ export async function ensureProfile(user: {
 
 export type ProfileEdit = Pick<Profile, "name" | "photo" | "interests" | "city" | "state" | "birthday" | "whatsapp"> & {
   bio?: string | null;
+  music_style?: string | null;
+  book_style?: string | null;
+  reading_now?: string | null;
+  books_read?: string | null;
 };
 
 export async function saveProfile(userId: string, v: ProfileEdit, email?: string | null): Promise<void> {
@@ -96,7 +100,15 @@ export async function saveProfile(userId: string, v: ProfileEdit, email?: string
     birthday: v.birthday || null,
     whatsapp: v.whatsapp?.trim() || null,
   };
-  const withBio = { ...base, bio: v.bio?.trim().slice(0, 300) || null };
+  const clean = (x: string | null | undefined, n: number) => x?.trim().slice(0, n) || null;
+  const withBio = {
+    ...base,
+    bio: clean(v.bio, 300),
+    music_style: clean(v.music_style, 80),
+    book_style: clean(v.book_style, 80),
+    reading_now: clean(v.reading_now, 120),
+    books_read: clean(v.books_read, 300),
+  };
   let r = await client.from("profiles").update(withBio).eq("user_id", userId).select("user_id");
   if (r.error) r = await client.from("profiles").update(base).eq("user_id", userId).select("user_id");
   if (r.error) throw new Error(`Não foi possível salvar: ${r.error.message}`);
@@ -108,7 +120,7 @@ export async function saveProfile(userId: string, v: ProfileEdit, email?: string
 }
 
 /** Reduz a foto para uma miniatura quadrada (fica guardada no perfil e aparece nos comentários). */
-export async function resizePhoto(file: File, size = 128): Promise<string> {
+export async function resizePhoto(file: File, size = 320): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -134,7 +146,13 @@ export async function resizePhoto(file: File, size = 128): Promise<string> {
       size,
       size,
     );
-    return canvas.toDataURL("image/jpeg", 0.78);
+    let q = 0.82;
+    let out = canvas.toDataURL("image/jpeg", q);
+    while (out.length > 55000 && q > 0.4) {
+      q -= 0.1;
+      out = canvas.toDataURL("image/jpeg", q);
+    }
+    return out;
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -267,4 +285,25 @@ export async function adminListAccounts(): Promise<AccountRow[]> {
 export async function adminSetPlan(userId: string, plan: "free" | "pro", until: string | null) {
   const { error } = await db().rpc("admin_set_plan", { p_user: userId, p_plan: plan, p_until: until });
   if (error) throw new Error(error.message);
+}
+
+/** Último livro em que a pessoa marcou a página (vira "Lendo agora" na credencial). */
+export function useReadingNow() {
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  return useQuery({
+    queryKey: ["reading-now", uid],
+    enabled: !!uid,
+    queryFn: async (): Promise<string> => {
+      const { data } = await db()
+        .from("book_bookmarks")
+        .select("updated_at, books(title)")
+        .eq("user_id", uid!)
+        .order("updated_at", { ascending: false })
+        .limit(1);
+      const row = (data ?? [])[0] as unknown as { books: { title: string } | { title: string }[] | null } | undefined;
+      const b = Array.isArray(row?.books) ? row?.books[0] : row?.books;
+      return b?.title ?? "";
+    },
+  });
 }

@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, Crown, Heart, Loader2, LogOut } from "lucide-react";
+import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2 } from "lucide-react";
+import { downloadBlob } from "@/lib/verseImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/site/AuthModals";
-import { resizePhoto, saveProfile, setNewPassword, useMyFavorites } from "@/lib/account";
+import { resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
+import { renderMemberCard } from "@/lib/memberCard";
+import { ShareSheet } from "@/components/site/ShareSheet";
 import { INTERESTS, STATES, useAuth } from "@/lib/authContext";
 
 export const Route = createFileRoute("/_site/conta")({
@@ -87,6 +90,8 @@ function Conta() {
         </>
       )}
 
+      {profile && <MemberCard />}
+
       <Favorites />
 
       <button
@@ -151,6 +156,10 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
   };
   const [name, setName] = useState(p.name);
   const [bio, setBio] = useState(p.bio ?? "");
+  const [musicStyle, setMusicStyle] = useState(p.music_style ?? "");
+  const [bookStyle, setBookStyle] = useState(p.book_style ?? "");
+  const [readingNow, setReadingNow] = useState(p.reading_now ?? "");
+  const [booksRead, setBooksRead] = useState(p.books_read ?? "");
   const [photo, setPhoto] = useState<string | null>(p.photo);
   const [interests, setInterests] = useState<string[]>(p.interests ?? []);
   const [city, setCity] = useState(p.city ?? "");
@@ -176,7 +185,7 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setBusy(true);
     setMsg(null);
     try {
-      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio }, session!.user.email);
+      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio, music_style: musicStyle, book_style: bookStyle, reading_now: readingNow, books_read: booksRead }, session!.user.email);
       await onSaved();
       setMsg({ ok: true, text: "Perfil salvo!" });
     } catch (err) {
@@ -248,6 +257,26 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         </div>
       </fieldset>
 
+      <div className="space-y-3 rounded-2xl bg-[var(--surface-2)] p-4">
+        <p className="text-sm font-bold">Para a sua credencial de membro</p>
+        <label className="block text-sm font-semibold">
+          Tipo de música que eu amo
+          <input value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)} maxLength={80} placeholder="Ex.: louvor, pop, MPB" className={`${field} mt-1 font-normal`} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Tipo de livro que eu amo
+          <input value={bookStyle} onChange={(e) => setBookStyle(e.target.value)} maxLength={80} placeholder="Ex.: devocionais, romances" className={`${field} mt-1 font-normal`} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Lendo agora
+          <input value={readingNow} onChange={(e) => setReadingNow(e.target.value)} maxLength={120} placeholder="Se ficar vazio, usamos o último livro que você marcou" className={`${field} mt-1 font-normal`} />
+        </label>
+        <label className="block text-sm font-semibold">
+          Já li
+          <input value={booksRead} onChange={(e) => setBooksRead(e.target.value)} maxLength={300} placeholder="Ex.: Salmos, Café, Música e Cristo" className={`${field} mt-1 font-normal`} />
+        </label>
+      </div>
+
       <div className="grid grid-cols-[1fr_6rem] gap-3">
         <label className="block text-sm font-semibold">
           Cidade
@@ -316,6 +345,94 @@ function Favorites() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function MemberCard() {
+  const { profile } = useAuth();
+  const reading = useReadingNow();
+  const [preview, setPreview] = useState<string | null>(null);
+  const [share, setShare] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const p = profile!;
+  const data = {
+    name: p.name,
+    photo: p.photo,
+    since: p.created_at ?? null,
+    interests: p.interests ?? [],
+    musicStyle: p.music_style ?? "",
+    bookStyle: p.book_style ?? "",
+    readingNow: p.reading_now?.trim() || reading.data || "",
+    booksRead: p.books_read ?? "",
+    host: typeof window !== "undefined" ? window.location.host : "",
+  };
+  const key = JSON.stringify(data);
+  const getImage = () => renderMemberCard(data);
+
+  useEffect(() => {
+    let url: string | null = null;
+    let dead = false;
+    void renderMemberCard(data)
+      .then((b) => {
+        if (dead) return;
+        url = URL.createObjectURL(b);
+        setPreview(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      dead = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  return (
+    <section className="mt-10">
+      <h2 className="text-lg font-extrabold">Sua credencial de membro ☕</h2>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">
+        Você faz parte do time Café, Música e Cristo! Compartilhe no Status do WhatsApp ou baixe a imagem.
+      </p>
+      <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-white/10">
+        {preview ? (
+          <img src={preview} alt="Sua credencial de membro" className="h-full w-full" />
+        ) : (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 className="animate-spin text-[var(--brand)]" />
+          </div>
+        )}
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => setShare(true)} className="btn btn-primary justify-center gap-2">
+          <Share2 size={16} /> Compartilhar
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              downloadBlob(await getImage(), "credencial-cafe-musica-e-cristo.png");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="btn btn-outline justify-center gap-2"
+        >
+          <Download size={16} /> Baixar PNG
+        </button>
+      </div>
+      <ShareSheet
+        open={share}
+        onClose={() => setShare(false)}
+        payload={{
+          title: "Faço parte do time Café, Música e Cristo",
+          text: "Faço parte do time Café, Música e Cristo ☕ Venha tomar um café com a gente!",
+          url: typeof window !== "undefined" ? window.location.origin : "",
+          getImage,
+          imageName: "credencial-cafe-musica-e-cristo.png",
+        }}
+      />
     </section>
   );
 }
