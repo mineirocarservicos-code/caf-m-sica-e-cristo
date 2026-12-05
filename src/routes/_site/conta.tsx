@@ -3,7 +3,8 @@ import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2 } from "lucide-
 import { downloadBlob } from "@/lib/verseImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/site/AuthModals";
-import { resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
+import { useQuery } from "@tanstack/react-query";
+import { getMyInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
 import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
 import { INTERESTS, STATES, useAuth } from "@/lib/authContext";
@@ -153,6 +154,10 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     birthday: null,
     whatsapp: null,
     bio: null,
+    music_style: null,
+    book_style: null,
+    reading_now: null,
+    books_read: null,
   };
   const [name, setName] = useState(p.name);
   const [bio, setBio] = useState(p.bio ?? "");
@@ -350,8 +355,11 @@ function Favorites() {
 }
 
 function MemberCard() {
-  const { profile } = useAuth();
+  const { profile, plan } = useAuth();
   const reading = useReadingNow();
+  const isPro = plan === "pro";
+  const inviteQ = useQuery({ queryKey: ["my-invite"], enabled: isPro, queryFn: getMyInvite, staleTime: 60_000, retry: 1 });
+  const invite = isPro && inviteQ.data && !inviteQ.data.used ? inviteQ.data : null;
   const [preview, setPreview] = useState<string | null>(null);
   const [share, setShare] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -366,6 +374,7 @@ function MemberCard() {
     readingNow: p.reading_now?.trim() || reading.data || "",
     booksRead: p.books_read ?? "",
     host: typeof window !== "undefined" ? window.location.host : "",
+    invite: !!invite,
   };
   const key = JSON.stringify(data);
   const getImage = () => renderMemberCard(data);
@@ -393,6 +402,14 @@ function MemberCard() {
       <p className="mt-1 text-sm text-[var(--text-muted)]">
         Você faz parte do time Café, Música e Cristo! Compartilhe no Status do WhatsApp ou baixe a imagem.
       </p>
+      {isPro && inviteQ.data && (
+        <p className="mt-3 rounded-xl bg-amber-400/15 px-4 py-3 text-sm ring-1 ring-amber-400/40">
+          <Crown size={14} className="mr-1 inline text-amber-400" />
+          {inviteQ.data.used
+            ? "Seu convite já foi usado: seu amigo ganhou 30 dias de Pro. Obrigado por espalhar o Café!"
+            : "Como você é Pro, pode convidar 1 amigo: ele ganha 30 dias de Pro grátis ao criar a conta pelo seu card. Toque em Compartilhar."}
+        </p>
+      )}
       <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-white/10">
         {preview ? (
           <img src={preview} alt="Sua credencial de membro" className="h-full w-full" />
@@ -404,7 +421,7 @@ function MemberCard() {
       </div>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <button type="button" onClick={() => setShare(true)} className="btn btn-primary justify-center gap-2">
-          <Share2 size={16} /> Compartilhar
+          <Share2 size={16} /> {invite ? "Convidar amigo" : "Compartilhar"}
         </button>
         <button
           type="button"
@@ -427,8 +444,10 @@ function MemberCard() {
         onClose={() => setShare(false)}
         payload={{
           title: "Faço parte do time Café, Música e Cristo",
-          text: "Faço parte do time Café, Música e Cristo ☕ Venha tomar um café com a gente!",
-          url: typeof window !== "undefined" ? window.location.origin : "",
+          text: invite
+            ? "Faço parte do time Café, Música e Cristo ☕ Te convido: crie sua conta pelo meu link e ganhe 30 dias de plano Pro grátis!"
+            : "Faço parte do time Café, Música e Cristo ☕ Venha tomar um café com a gente!",
+          url: typeof window !== "undefined" ? (invite ? `${window.location.origin}/?convite=${invite.code}` : window.location.origin) : "",
           getImage,
           imageName: "credencial-cafe-musica-e-cristo.png",
         }}

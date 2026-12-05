@@ -307,3 +307,19 @@ export function useReadingNow() {
     },
   });
 }
+
+// ---------------- Convite Pro ----------------
+
+export async function getMyInvite(): Promise<{ code: string; used: boolean }> {
+  const { data, error } = await db().rpc("my_invite");
+  if (error) throw new Error(error.message);
+  const row = (Array.isArray(data) ? data[0] : data) as { code: string; used: boolean } | undefined;
+  if (!row) throw new Error("Convite indisponível.");
+  return row;
+}
+
+export async function redeemInvite(code: string): Promise<string> {
+  const { data, error } = await db().rpc("redeem_invite", { p_code: code });
+  if (error) return "error";
+  return String(data);
+}

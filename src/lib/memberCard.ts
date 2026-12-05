@@ -11,6 +11,8 @@ export type MemberCardData = {
   readingNow: string;
   booksRead: string;
   host: string;
+  /** Pro com convite livre: o card oferece 30 dias de Pro grátis */
+  invite?: boolean;
 };
 
 const CUP_STEAM = "M58 8c-6 8 6 12 0 22M70 4c-7 10 7 14 0 26M46 14c-4 6 4 9 0 16";
@@ -183,7 +185,7 @@ export async function renderMemberCard(d: MemberCardData): Promise<Blob> {
   ctx.textAlign = "center";
   ctx.fillStyle = COLORS.cream;
   ctx.font = "400 54px 'Gochi Hand', cursive";
-  ctx.fillText("Faça parte do time você também ☕", W / 2, 1768);
+  ctx.fillText(d.invite ? "Ganhe 30 dias de Pro grátis comigo ☕" : "Faça parte do time você também ☕", W / 2, 1768);
   ctx.fillStyle = COLORS.muted;
   ctx.font = "600 30px Inter, sans-serif";
   ctx.fillText(d.host, W / 2, 1822);

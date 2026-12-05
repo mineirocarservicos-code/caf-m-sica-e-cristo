@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAdmin as fetchIsAdmin } from "@/lib/api";
 import { db } from "@/lib/db";
-import { ensureProfile } from "@/lib/account";
+import { ensureProfile, redeemInvite } from "@/lib/account";
 import { AuthContext, type AuthValue, type Gate, type GateReason, type Plan } from "@/lib/authContext";
 import { AuthModals } from "./site/AuthModals";
 
@@ -34,6 +34,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // convite de um amigo Pro: guarda o código do link (?convite=...) até a pessoa ter conta
+  useEffect(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get("convite");
+      if (code) window.localStorage.setItem("cmc-invite", code.slice(0, 20));
+    } catch {
+      /* sem armazenamento */
+    }
+  }, []);
+
   const uid = session?.user.id;
   const profileQ = useQuery({
     queryKey: ["profile", uid],
@@ -48,6 +58,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: fetchIsAdmin,
     staleTime: 10 * 60 * 1000,
   });
+
+  const hasProfile = !!profileQ.data;
+  useEffect(() => {
+    let code: string | null = null;
+    try {
+      code = window.localStorage.getItem("cmc-invite");
+    } catch {
+      /* sem armazenamento */
+    }
+    if (!code || !ready) return;
+    if (!session) {
+      if (!window.sessionStorage.getItem("cmc-invite-shown")) {
+        try {
+          window.sessionStorage.setItem("cmc-invite-shown", "1");
+        } catch {
+          /* segue */
+        }
+        setGate({ kind: "account", reason: "friend", mode: "signup" });
+      }
+      return;
+    }
+    if (!hasProfile) return;
+    try {
+      window.localStorage.removeItem("cmc-invite");
+    } catch {
+      /* segue */
+    }
+    void redeemInvite(code).then(async (r) => {
+      if (r === "ok") {
+        await queryClient.invalidateQueries({ queryKey: ["profile"] });
+        setGate({ kind: "plans", reason: "welcome" });
+      }
+    });
+  }, [ready, session, hasProfile, queryClient]);
 
   const profile = session ? (profileQ.data ?? null) : null;
   const profileLoading = !!session && profileQ.isLoading;

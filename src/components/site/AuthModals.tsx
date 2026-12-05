@@ -18,6 +18,8 @@ const REASON_TEXT: Record<GateReason, { title: string; text: string }> = {
   playlist: { title: "Quer criar suas playlists?", text: `${HI} Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro.` },
   kids: { title: "Quer baixar as atividades?", text: `${HI} Crie sua conta grátis para baixar atividades. O plano Pro libera centenas delas.` },
   invite: { title: "Venha tomar um café com a gente ☕", text: "Crie sua conta grátis: favorite músicas, comente, marque a página dos livros e muito mais. Leva 1 minuto." },
+  friend: { title: "Você ganhou um convite ☕", text: "Um amigo do time Café, Música e Cristo te convidou! Crie sua conta grátis e ganhe 30 dias de plano Pro, sem pagar nada." },
+  welcome: { title: "Bem-vindo ao time!", text: "" },
   generic: { title: "Entre no Café", text: `${HI} Crie sua conta grátis ou entre para continuar.` },
 };
 
@@ -31,6 +33,8 @@ const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
   playlist: { title: "Playlists são do plano Pro", text: `${HI} Para criar e guardar suas playlists, você precisa ser Pro.` },
   kids: { title: "Atividades completas são Pro", text: `${HI} Para baixar centenas de atividades Kids, você precisa ser Pro.` },
   invite: { title: "Seja Pro", text: "Libere tudo no Café." },
+  friend: { title: "Você ganhou um convite ☕", text: "" },
+  welcome: { title: "Bem-vindo ao Pro! 👑", text: "Seu amigo te deu 30 dias de plano Pro grátis. Aproveite a biblioteca completa, as playlists e tudo mais." },
   generic: { title: "Isso é do plano Pro", text: `${HI} Veja o que o plano Pro libera para você.` },
 };
 
@@ -43,6 +47,8 @@ const PLANS_TEXT: Record<GateReason, string> = {
   playlist: "Criar playlists faz parte do plano Pro.",
   kids: "As atividades completas fazem parte do plano Pro.",
   invite: "",
+  friend: "",
+  welcome: "",
   generic: "Veja o que cada plano libera.",
 };
 
@@ -281,8 +287,9 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
 export function AuthModals() {
   const { gate, closeGate } = useAuth();
   if (!gate) return null;
-  const isPlans = gate.kind === "plans";
-  const t = isPlans ? PRO_TEXT[gate.reason] : REASON_TEXT[gate.reason];
+  const isPlans = gate.kind === "plans" && gate.reason !== "welcome";
+  const welcome = gate.reason === "welcome";
+  const t = welcome ? PRO_TEXT.welcome :  isPlans ? PRO_TEXT[gate.reason] : REASON_TEXT[gate.reason];
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={closeGate} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
@@ -302,7 +309,11 @@ export function AuthModals() {
           {t.text && <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{t.text}</p>}
         </div>
         <div className="px-6 pt-3">
-          {isPlans ? (
+          {welcome ? (
+            <button type="button" onClick={closeGate} className="btn btn-primary mt-3 w-full justify-center">
+              <Crown size={17} /> Começar a aproveitar
+            </button>
+          ) : isPlans ? (
             <>
               <BenefitList items={PRO_BENEFITS} />
               <p className="mt-4 text-center text-sm text-[var(--text-muted)]">R$ 9,90 a cada 30 dias, pago por Pix.</p>
