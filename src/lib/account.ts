@@ -323,3 +323,37 @@ export async function redeemInvite(code: string): Promise<string> {
   if (error) return "error";
   return String(data);
 }
+
+export type AdminInvite = {
+  code: string;
+  inviter_name: string | null;
+  inviter_email: string | null;
+  invitee_name: string | null;
+  invitee_email: string | null;
+  used_at: string | null;
+  created_at: string;
+};
+
+export async function adminListInvites(): Promise<AdminInvite[]> {
+  const { data, error } = await db().rpc("admin_invites");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as AdminInvite[];
+}
+
+export const INVITE_MESSAGES: Record<string, string> = {
+  invalid: "Código não encontrado. Confira e tente de novo.",
+  used: "Este código já foi usado.",
+  self: "Você não pode usar o seu próprio código.",
+  already_member: "Este código vale só para quem ainda não teve o plano Pro.",
+  login: "Entre na sua conta para usar o código.",
+  error: "Não foi possível agora. Tente de novo.",
+};
+
+export function rememberInviteCode(code: string) {
+  try {
+    const c = code.trim().toLowerCase().slice(0, 20);
+    if (c) window.localStorage.setItem("cmc-invite", c);
+  } catch {
+    /* sem armazenamento */
+  }
+}

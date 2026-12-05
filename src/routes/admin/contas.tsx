@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown } from "lucide-react";
 import { useState } from "react";
-import { adminListAccounts, adminSetPlan, type AccountRow } from "@/lib/account";
+import { adminListAccounts, adminListInvites, adminSetPlan, type AccountRow } from "@/lib/account";
 
 export const Route = createFileRoute("/admin/contas")({
   component: AdminContas,
@@ -233,6 +233,35 @@ function AdminContas() {
           ))
         )}
       </div>
+      <Invites />
     </div>
+  );
+}
+
+function Invites() {
+  const q = useQuery({ queryKey: ["admin-invites"], queryFn: adminListInvites });
+  return (
+    <section className="mt-8">
+      <h2 className="text-lg font-extrabold">Convites Pro</h2>
+      {q.isError ? (
+        <p className="mt-2 text-sm text-black/60">Não foi possível carregar os convites agora.</p>
+      ) : !q.data?.length ? (
+        <p className="mt-2 text-sm text-black/60">Nenhum convite criado ainda.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {q.data.map((i) => (
+            <li key={i.code} className="rounded-xl bg-white p-3 text-sm ring-1 ring-black/10">
+              <p>
+                <b>{i.inviter_name || i.inviter_email || "—"}</b> convidou{" "}
+                <b>{i.invitee_name || i.invitee_email || "ninguém ainda"}</b>
+              </p>
+              <p className="text-xs text-black/55">
+                Código {i.code.toUpperCase()} · {i.used_at ? `usado em ${new Date(i.used_at).toLocaleDateString("pt-BR")}` : "ainda não usado"}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

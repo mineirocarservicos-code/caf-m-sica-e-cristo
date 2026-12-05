@@ -3,7 +3,7 @@ import { Bookmark, BookOpenText, Crown, ListMusic, Loader2, MessageCircle, Music
 import { useState, type FormEvent } from "react";
 import { useAuth, type GateReason } from "@/lib/authContext";
 import { shareSite } from "@/lib/shareSite";
-import { sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
+import { rememberInviteCode, sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
 import { CoffeeCup } from "./Decor";
 
 const HI = "Oi, tudo bem? Que bom que você se interessou!";
@@ -61,6 +61,13 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState(() => {
+    try {
+      return typeof window !== "undefined" ? (window.localStorage.getItem("cmc-invite") ?? "").toUpperCase() : "";
+    } catch {
+      return "";
+    }
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -81,6 +88,7 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
         await signInWithEmail(email, password);
         onDone?.();
       } else {
+        if (code.trim()) rememberInviteCode(code);
         const r = await signUpWithEmail(name, email, password);
         if (r.needsConfirm) setInfo("Quase lá! Enviamos um e-mail: toque no link para confirmar sua conta e depois entre.");
         else onDone?.();
@@ -132,6 +140,16 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           placeholder="Senha (mínimo 6 caracteres)"
+          className={field}
+        />
+      )}
+      {mode === "signup" && (
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
+          maxLength={20}
+          autoCapitalize="characters"
+          placeholder="Código de convite (opcional): 30 dias de Pro"
           className={field}
         />
       )}

@@ -4,7 +4,7 @@ import { downloadBlob } from "@/lib/verseImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/site/AuthModals";
 import { useQuery } from "@tanstack/react-query";
-import { getMyInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
+import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingNow } from "@/lib/account";
 import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
 import { INTERESTS, STATES, useAuth } from "@/lib/authContext";
@@ -90,6 +90,8 @@ function Conta() {
           <ProfileForm key={session.user.id + (profile ? "p" : "n")} onSaved={refreshProfile} />
         </>
       )}
+
+      {profile && plan === "free" && !profile.plan_until && <RedeemCode onDone={refreshProfile} />}
 
       {profile && <MemberCard />}
 
@@ -407,7 +409,7 @@ function MemberCard() {
           <Crown size={14} className="mr-1 inline text-amber-400" />
           {inviteQ.data.used
             ? "Seu convite já foi usado: seu amigo ganhou 30 dias de Pro. Obrigado por espalhar o Café!"
-            : "Como você é Pro, pode convidar 1 amigo: ele ganha 30 dias de Pro grátis ao criar a conta pelo seu card. Toque em Compartilhar."}
+            : `Como você é Pro, pode convidar 1 amigo: ele ganha 30 dias de Pro grátis ao criar a conta pelo seu card, ou digitando o seu código${invite ? `: ${invite.code.toUpperCase()}` : ""}.`}
         </p>
       )}
       <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-white/10">
@@ -453,5 +455,37 @@ function MemberCard() {
         }}
       />
     </section>
+  );
+}
+
+function RedeemCode({ onDone }: { onDone: () => Promise<void> }) {
+  const { openPlans } = useAuth();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+    setBusy(true);
+    setMsg(null);
+    const r = await redeemInvite(code.trim().toLowerCase());
+    setBusy(false);
+    if (r === "ok") {
+      await onDone();
+      openPlans("welcome");
+    } else setMsg(INVITE_MESSAGES[r] ?? INVITE_MESSAGES["error"]!);
+  };
+  return (
+    <form onSubmit={submit} className="mt-8 rounded-2xl bg-[var(--surface-2)] p-4">
+      <p className="font-bold">Tem um código de convite?</p>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">Digite e ganhe 30 dias de plano Pro grátis.</p>
+      <div className="mt-3 flex gap-2">
+        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={20} placeholder="CÓDIGO" className={`${field} font-semibold tracking-widest`} />
+        <button type="submit" disabled={busy} className="btn btn-primary shrink-0">
+          {busy ? <Loader2 size={16} className="animate-spin" /> : "Usar"}
+        </button>
+      </div>
+      {msg && <p className="mt-2 text-sm text-red-400">{msg}</p>}
+    </form>
   );
 }
