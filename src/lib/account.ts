@@ -51,45 +51,60 @@ export async function setNewPassword(password: string): Promise<void> {
   if (error) throw new Error(friendlyAuthError(error.message));
 }
 
-const PROFILE_COLS = "user_id,email,name,photo,interests,city,state,birthday,whatsapp,plan,plan_until";
+const BASE_COLS = "user_id,email,name,photo,interests,city,state,birthday,whatsapp,plan,plan_until";
+const PROFILE_COLS = `${BASE_COLS},bio`;
 
-/** Busca o perfil; se for a primeira vez, cria um com o nome do cadastro. */
+async function selectProfile(userId: string): Promise<{ data: Profile | null; error: string | null }> {
+  const client = db();
+  let r = await client.from("profiles").select(PROFILE_COLS).eq("user_id", userId).maybeSingle();
+  // se a coluna nova ainda não existe no banco, lê sem ela
+  if (r.error) r = await client.from("profiles").select(BASE_COLS).eq("user_id", userId).maybeSingle();
+  return { data: (r.data as Profile | null) ?? null, error: r.error ? r.error.message : null };
+}
+
+/** Busca o perfil; se for a primeira vez, cria um com o nome do cadastro. Em caso de problema, avisa (não fica mudo). */
 export async function ensureProfile(user: {
   id: string;
   email?: string | undefined;
   user_metadata?: Record<string, unknown> | undefined;
-}): Promise<Profile | null> {
-  const client = db();
-  const first = await client.from("profiles").select(PROFILE_COLS).eq("user_id", user.id).maybeSingle();
-  if (first.data) return first.data as Profile;
-  if (first.error) return null;
+}): Promise<Profile> {
+  const first = await selectProfile(user.id);
+  if (first.data) return first.data;
+  if (first.error) throw new Error(first.error);
   const metaName = typeof user.user_metadata?.["name"] === "string" ? (user.user_metadata["name"] as string) : "";
   const name = (metaName || user.email?.split("@")[0] || "").slice(0, 60);
-  const ins = await client.from("profiles").upsert(
-    { user_id: user.id, email: user.email ?? null, name },
-    { onConflict: "user_id", ignoreDuplicates: true },
-  );
-  if (ins.error) return null;
-  const again = await client.from("profiles").select(PROFILE_COLS).eq("user_id", user.id).maybeSingle();
-  return (again.data as Profile) ?? null;
+  const ins = await db().from("profiles").insert({ user_id: user.id, email: user.email ?? null, name });
+  // 23505 = já existia (outra aba criou ao mesmo tempo): segue e lê
+  if (ins.error && ins.error.code !== "23505") throw new Error(ins.error.message);
+  const again = await selectProfile(user.id);
+  if (again.data) return again.data;
+  throw new Error(again.error ?? "Perfil não encontrado.");
 }
 
-export type ProfileEdit = Pick<Profile, "name" | "photo" | "interests" | "city" | "state" | "birthday" | "whatsapp">;
+export type ProfileEdit = Pick<Profile, "name" | "photo" | "interests" | "city" | "state" | "birthday" | "whatsapp"> & {
+  bio?: string | null;
+};
 
-export async function saveProfile(userId: string, v: ProfileEdit): Promise<void> {
-  const { error } = await db()
-    .from("profiles")
-    .update({
-      name: v.name.trim().slice(0, 60),
-      photo: v.photo,
-      interests: v.interests,
-      city: v.city?.trim() || null,
-      state: v.state || null,
-      birthday: v.birthday || null,
-      whatsapp: v.whatsapp?.trim() || null,
-    })
-    .eq("user_id", userId);
-  if (error) throw new Error("Não foi possível salvar agora. Tente de novo.");
+export async function saveProfile(userId: string, v: ProfileEdit, email?: string | null): Promise<void> {
+  const client = db();
+  const base = {
+    name: v.name.trim().slice(0, 60),
+    photo: v.photo,
+    interests: v.interests,
+    city: v.city?.trim() || null,
+    state: v.state || null,
+    birthday: v.birthday || null,
+    whatsapp: v.whatsapp?.trim() || null,
+  };
+  const withBio = { ...base, bio: v.bio?.trim().slice(0, 300) || null };
+  let r = await client.from("profiles").update(withBio).eq("user_id", userId).select("user_id");
+  if (r.error) r = await client.from("profiles").update(base).eq("user_id", userId).select("user_id");
+  if (r.error) throw new Error(`Não foi possível salvar: ${r.error.message}`);
+  if (!r.data?.length) {
+    // o perfil ainda não existia: cria agora
+    const ins = await client.from("profiles").insert({ user_id: userId, email: email ?? null, ...base });
+    if (ins.error) throw new Error(`Não foi possível salvar: ${ins.error.message}`);
+  }
 }
 
 /** Reduz a foto para uma miniatura quadrada (fica guardada no perfil e aparece nos comentários). */

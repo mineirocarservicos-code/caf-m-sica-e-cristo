@@ -39,7 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryKey: ["profile", uid],
     enabled: !!session,
     queryFn: () => ensureProfile(session!.user),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
+    retry: 1,
   });
   const adminQ = useQuery({
     queryKey: ["is-admin-site", uid],
@@ -49,6 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const profile = session ? (profileQ.data ?? null) : null;
+  const profileLoading = !!session && profileQ.isLoading;
+  const profileError = session && profileQ.isError ? (profileQ.error instanceof Error ? profileQ.error.message : "erro") : null;
   const admin = !!session && adminQ.data === true;
   const proActive = !!profile && profile.plan === "pro" && (!profile.plan_until || new Date(profile.plan_until) > new Date());
   // quem administra o site vê tudo liberado (para testar)
@@ -94,6 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       session,
       profile,
+      profileLoading,
+      profileError,
       plan,
       isAdmin: admin,
       gate,
@@ -105,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile,
       signOut,
     }),
-    [ready, session, profile, plan, admin, gate, needAccount, needPro, openAuth, openPlans, closeGate, refreshProfile, signOut],
+    [ready, session, profile, profileLoading, profileError, plan, admin, gate, needAccount, needPro, openAuth, openPlans, closeGate, refreshProfile, signOut],
   );
 
   return (

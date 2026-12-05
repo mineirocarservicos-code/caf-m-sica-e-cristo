@@ -14,6 +14,7 @@ export type Profile = {
   state: string | null;
   birthday: string | null;
   whatsapp: string | null;
+  bio?: string | null;
   plan: "free" | "pro";
   plan_until: string | null;
 };
@@ -36,6 +37,9 @@ export type AuthValue = {
   ready: boolean;
   session: Session | null;
   profile: Profile | null;
+  /** true enquanto busca o perfil; profileError = texto do problema (se houver) */
+  profileLoading: boolean;
+  profileError: string | null;
   plan: Plan;
   isAdmin: boolean;
   gate: Gate;
@@ -56,6 +60,8 @@ const FALLBACK: AuthValue = {
   ready: false,
   session: null,
   profile: null,
+  profileLoading: false,
+  profileError: null,
   plan: "visitor",
   isAdmin: false,
   gate: null,

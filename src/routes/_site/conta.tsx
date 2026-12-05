@@ -14,7 +14,7 @@ const field =
   "w-full rounded-lg border border-transparent bg-[var(--surface-3)] px-3 py-3 text-[var(--text)] outline-none placeholder:text-[var(--text-muted)] focus:border-[var(--brand)]";
 
 function Conta() {
-  const { ready, session, profile, plan, refreshProfile, signOut } = useAuth();
+  const { ready, session, profile, profileLoading, profileError, plan, refreshProfile, signOut } = useAuth();
   const [recovery, setRecovery] = useState(false);
   useEffect(() => {
     try {
@@ -68,10 +68,23 @@ function Conta() {
 
       {recovery && <NewPassword onDone={() => setRecovery(false)} />}
 
-      {profile ? (
-        <ProfileForm key={profile.user_id} onSaved={refreshProfile} />
-      ) : (
+      {profileLoading ? (
         <p className="mt-6 text-[var(--text-muted)]">Carregando seu perfil…</p>
+      ) : (
+        <>
+          {!profile && (
+            <div className="mt-5 rounded-2xl bg-[var(--surface-2)] p-4 text-sm">
+              <p className="font-bold">Não consegui carregar seu perfil salvo.</p>
+              <p className="mt-1 text-[var(--text-muted)]">
+                Você já pode preencher e salvar abaixo. {profileError ? `(Detalhe: ${profileError})` : ""}
+              </p>
+              <button type="button" onClick={() => void refreshProfile()} className="mt-2 underline">
+                Tentar de novo
+              </button>
+            </div>
+          )}
+          <ProfileForm key={session.user.id + (profile ? "p" : "n")} onSaved={refreshProfile} />
+        </>
       )}
 
       <Favorites />
@@ -123,8 +136,21 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
 function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
   const { profile, session } = useAuth();
-  const p = profile!;
+  const p = profile ?? {
+    name:
+      (typeof session?.user.user_metadata?.["name"] === "string" ? (session.user.user_metadata["name"] as string) : "") ||
+      session?.user.email?.split("@")[0] ||
+      "",
+    photo: null,
+    interests: [] as string[],
+    city: null,
+    state: null,
+    birthday: null,
+    whatsapp: null,
+    bio: null,
+  };
   const [name, setName] = useState(p.name);
+  const [bio, setBio] = useState(p.bio ?? "");
   const [photo, setPhoto] = useState<string | null>(p.photo);
   const [interests, setInterests] = useState<string[]>(p.interests ?? []);
   const [city, setCity] = useState(p.city ?? "");
@@ -150,7 +176,7 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
     setBusy(true);
     setMsg(null);
     try {
-      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp });
+      await saveProfile(session!.user.id, { name, photo, interests, city, state: state || null, birthday: birthday || null, whatsapp, bio }, session!.user.email);
       await onSaved();
       setMsg({ ok: true, text: "Perfil salvo!" });
     } catch (err) {
@@ -188,12 +214,25 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
       </div>
 
       <label className="block text-sm font-semibold">
-        Nome
+        Nome que aparece para os outros
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={`${field} mt-1 font-normal`} />
       </label>
 
+      <label className="block text-sm font-semibold">
+        Sobre mim
+        <textarea
+          value={bio}
+          onChange={(e) => setBio(e.target.value)}
+          maxLength={300}
+          rows={3}
+          placeholder="Conte um pouco sobre você…"
+          className={`${field} mt-1 font-normal`}
+        />
+        <span className="mt-1 block text-right text-xs font-normal text-[var(--text-muted)]">{bio.length}/300</span>
+      </label>
+
       <fieldset>
-        <legend className="text-sm font-semibold">Seus interesses</legend>
+        <legend className="text-sm font-semibold">O que você mais gosta de ouvir e ler</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {INTERESTS.map((i) => (
             <button
