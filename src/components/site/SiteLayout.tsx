@@ -1,4 +1,4 @@
-import { Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
   BookMarked,
   BookOpen,
@@ -93,13 +93,21 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
 ];
 
 export function Logo({ compact = false }: { compact?: boolean }) {
-  const { session, profile, plan } = useAuth();
+  const { session, profile, plan, openAuth } = useAuth();
+  const navigate = useNavigate();
   const photo = session ? profile?.photo : null;
   return (
     <div className="flex min-w-0 items-center gap-2.5">
-      <Link
-        to={session ? "/conta" : "/"}
-        aria-label={session ? "Minha conta" : "Café, Música e Cristo — início"}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          // logada: abre Minha conta; sem conta: abre o pop-up de entrar
+          if (session) void navigate({ to: "/conta" });
+          else openAuth("generic", "login");
+        }}
+        aria-label={session ? "Minha conta" : "Entrar na minha conta"}
         className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]"
       >
         {photo ? (
@@ -132,7 +140,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
             <Crown size={11} strokeWidth={2.6} />
           </span>
         )}
-      </Link>
+      </button>
       {!compact && (
         <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]">
           Café, Música <span className="text-[var(--brand)]">e</span> Cristo
