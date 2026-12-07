@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { ReorderList } from "@/components/admin/ReorderList";
+import { AdminModal } from "@/components/admin/AdminModal";
 
 export const Route = createFileRoute("/admin/banners")({
   component: AdminBanners,
@@ -65,6 +66,7 @@ function AdminBanners() {
       </p>
 
       {editing && (
+        <AdminModal title={editing === "new" ? "Novo banner" : "Editar banner"} onClose={() => setEditing(null)} bare>
         <BannerForm
           banner={editing === "new" ? null : editing}
           nextOrder={items.length}
@@ -74,6 +76,7 @@ function AdminBanners() {
             void queryClient.invalidateQueries();
           }}
         />
+        </AdminModal>
       )}
 
       {dirty && (

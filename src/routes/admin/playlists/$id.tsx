@@ -20,11 +20,15 @@ import { ReorderList } from "@/components/admin/ReorderList";
 import { QrCodeCard } from "@/components/admin/QrCodeCard";
 
 export const Route = createFileRoute("/admin/playlists/$id")({
-  component: PlaylistEditor,
+  component: PlaylistEditorRoute,
 });
 
-function PlaylistEditor() {
+function PlaylistEditorRoute() {
   const { id } = Route.useParams();
+  return <PlaylistEditor id={id} />;
+}
+
+export function PlaylistEditor({ id, onClose }: { id: string; onClose?: (() => void) | undefined }) {
   const isNew = id === "nova";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -119,7 +123,10 @@ function PlaylistEditor() {
       setCoverFile(null);
       setSaved(true);
       await queryClient.invalidateQueries();
-      if (isNew) void navigate({ to: "/admin/playlists/$id", params: { id: current.id }, replace: true });
+      if (isNew) {
+        if (onClose) onClose();
+        else void navigate({ to: "/admin/playlists/$id", params: { id: current.id }, replace: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar.");
     } finally {
@@ -143,14 +150,16 @@ function PlaylistEditor() {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to="/admin/playlists" className="rounded-full p-2 hover:bg-[var(--sand)]" aria-label="Voltar">
-          <ArrowLeft size={20} />
-        </Link>
-        <h1 className="font-hand text-3xl text-[var(--coffee)]">
-          {isNew ? "Nova playlist" : "Editar playlist"}
-        </h1>
-      </div>
+      {!onClose && (
+        <div className="flex items-center gap-3">
+          <Link to="/admin/playlists" className="rounded-full p-2 hover:bg-[var(--sand)]" aria-label="Voltar">
+            <ArrowLeft size={20} />
+          </Link>
+          <h1 className="font-hand text-3xl text-[var(--coffee)]">
+            {isNew ? "Nova playlist" : "Editar playlist"}
+          </h1>
+        </div>
+      )}
 
       {!isNew && playlist.data && (
         <QrCodeCard link={playlistLink(playlist.data.slug)} name={`playlist-${playlist.data.slug}`} />

@@ -18,6 +18,7 @@ import {
 } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pdfToImages } from "@/lib/pdfPages";
+import { AdminModal } from "@/components/admin/AdminModal";
 import { BookSections } from "@/components/admin/BookSections";
 import { listSections } from "@/lib/books";
 
@@ -50,6 +51,7 @@ function AdminLivros() {
       <BookSections />
 
       {editing && (
+        <AdminModal title={editing === "new" ? "Novo livro" : "Editar livro"} onClose={() => setEditing(null)} bare>
         <BookForm
           book={editing === "new" ? null : editing}
           onClose={() => setEditing(null)}
@@ -63,6 +65,7 @@ function AdminLivros() {
             void queryClient.invalidateQueries();
           }}
         />
+        </AdminModal>
       )}
 
       <div className="mt-5">

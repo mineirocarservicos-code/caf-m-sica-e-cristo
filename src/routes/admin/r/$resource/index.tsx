@@ -6,6 +6,8 @@ import { listRows, saveOrderGeneric, type Row } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { RESOURCES } from "@/lib/resources";
 import { ReorderList } from "@/components/admin/ReorderList";
+import { AdminModal } from "@/components/admin/AdminModal";
+import { ResourceEditor } from "./$id";
 
 export const Route = createFileRoute("/admin/r/$resource/")({
   component: ResourceList,
@@ -21,6 +23,7 @@ function thumb(row: Row, field?: string): string | null {
 function ResourceList() {
   const { resource: key } = Route.useParams();
   const res = RESOURCES[key];
+  const [creating, setCreating] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-rows", key],
@@ -83,14 +86,20 @@ function ResourceList() {
     <div>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-hand text-4xl text-[var(--coffee)]">{res.title}</h1>
-        <Link
-          to="/admin/r/$resource/$id"
-          params={{ resource: key, id: "novo" }}
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
           className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)]"
         >
           <Plus size={16} /> Novo
-        </Link>
+        </button>
       </div>
+
+      {creating && (
+        <AdminModal title={`Novo: ${res.singular}`} onClose={() => setCreating(false)}>
+          <ResourceEditor resource={key} id="novo" onClose={() => setCreating(false)} />
+        </AdminModal>
+      )}
 
       {res.sortColumn && items.length > 1 && (
         <p className="mt-2 text-sm text-[var(--muted-ink)]">

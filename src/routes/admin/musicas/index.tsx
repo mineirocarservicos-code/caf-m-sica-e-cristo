@@ -6,12 +6,15 @@ import { adminListSongs, formatTime, saveOrder, type Song } from "@/lib/api";
 import { fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { ReorderList } from "@/components/admin/ReorderList";
+import { AdminModal } from "@/components/admin/AdminModal";
+import { SongEditor } from "./$id";
 
 export const Route = createFileRoute("/admin/musicas/")({
   component: AdminSongs,
 });
 
 function AdminSongs() {
+  const [creating, setCreating] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin-songs"], queryFn: adminListSongs });
   const [featured, setFeatured] = useState<Song[]>([]);
@@ -42,14 +45,20 @@ function AdminSongs() {
     <div>
       <div className="flex items-center justify-between gap-3">
         <h1 className="font-hand text-4xl text-[var(--coffee)]">Músicas</h1>
-        <Link
-          to="/admin/musicas/$id"
-          params={{ id: "nova" }}
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
           className="inline-flex items-center gap-2 rounded-full bg-[var(--coffee)] px-5 py-2.5 font-semibold text-[var(--cream)]"
         >
           <Plus size={16} /> Nova música
-        </Link>
+        </button>
       </div>
+
+      {creating && (
+        <AdminModal title="Nova música" onClose={() => setCreating(false)}>
+          <SongEditor id="nova" onClose={() => setCreating(false)} />
+        </AdminModal>
+      )}
 
       {featured.length > 0 && (
         <section className="mt-8">

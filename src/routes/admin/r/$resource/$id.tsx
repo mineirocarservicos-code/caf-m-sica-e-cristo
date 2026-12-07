@@ -9,11 +9,23 @@ import { RESOURCES } from "@/lib/resources";
 import { FieldInput } from "@/components/admin/FieldInput";
 
 export const Route = createFileRoute("/admin/r/$resource/$id")({
-  component: ResourceEditor,
+  component: ResourceEditorRoute,
 });
 
-function ResourceEditor() {
-  const { resource: key, id } = Route.useParams();
+function ResourceEditorRoute() {
+  const { resource, id } = Route.useParams();
+  return <ResourceEditor resource={resource} id={id} />;
+}
+
+export function ResourceEditor({
+  resource: key,
+  id,
+  onClose,
+}: {
+  resource: string;
+  id: string;
+  onClose?: (() => void) | undefined;
+}) {
   const res = RESOURCES[key];
   const isNew = id === "novo";
   const navigate = useNavigate();
@@ -71,11 +83,13 @@ function ResourceEditor() {
       setSaved(true);
       await queryClient.invalidateQueries();
       if (isNew) {
-        void navigate({
-          to: "/admin/r/$resource/$id",
-          params: { resource: key, id: result.id },
-          replace: true,
-        });
+        if (onClose) onClose();
+        else
+          void navigate({
+            to: "/admin/r/$resource/$id",
+            params: { resource: key, id: result.id },
+            replace: true,
+          });
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar.");
@@ -112,7 +126,7 @@ function ResourceEditor() {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className={onClose ? "hidden" : "flex items-center gap-3"}>
         <Link
           to="/admin/r/$resource"
           params={{ resource: key }}

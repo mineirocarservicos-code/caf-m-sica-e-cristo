@@ -22,8 +22,13 @@ import { SongPlaylists } from "@/components/admin/SongPlaylists";
 import { storyKey } from "@/lib/storyKey";
 
 export const Route = createFileRoute("/admin/musicas/$id")({
-  component: SongEditor,
+  component: SongEditorRoute,
 });
+
+function SongEditorRoute() {
+  const { id } = Route.useParams();
+  return <SongEditor id={id} />;
+}
 
 type Form = {
   title: string;
@@ -49,8 +54,8 @@ const EMPTY: Form = {
   is_featured: false,
 };
 
-function SongEditor() {
-  const { id } = Route.useParams();
+/** onClose: quando usado dentro do pop-up de "Nova música". */
+export function SongEditor({ id, onClose }: { id: string; onClose?: (() => void) | undefined }) {
   const isNew = id === "nova";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -170,7 +175,10 @@ function SongEditor() {
       setEditSlug(false);
       setSaved(true);
       await queryClient.invalidateQueries();
-      if (isNew) void navigate({ to: "/admin/musicas/$id", params: { id: current.id }, replace: true });
+      if (isNew) {
+        if (onClose) onClose();
+        else void navigate({ to: "/admin/musicas/$id", params: { id: current.id }, replace: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível salvar.");
     } finally {
@@ -200,14 +208,16 @@ function SongEditor() {
 
   return (
     <form onSubmit={submit} className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to="/admin/musicas" className="rounded-full p-2 hover:bg-[var(--sand)]" aria-label="Voltar">
-          <ArrowLeft size={20} />
-        </Link>
-        <h1 className="font-hand text-3xl text-[var(--coffee)]">
-          {isNew ? "Nova música" : "Editar música"}
-        </h1>
-      </div>
+      {!onClose && (
+        <div className="flex items-center gap-3">
+          <Link to="/admin/musicas" className="rounded-full p-2 hover:bg-[var(--sand)]" aria-label="Voltar">
+            <ArrowLeft size={20} />
+          </Link>
+          <h1 className="font-hand text-3xl text-[var(--coffee)]">
+            {isNew ? "Nova música" : "Editar música"}
+          </h1>
+        </div>
+      )}
 
       {!isNew && song && <QrCodeCard link={songLink(song.slug)} name={song.slug} />}
 
