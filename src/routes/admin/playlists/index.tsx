@@ -14,6 +14,7 @@ export const Route = createFileRoute("/admin/playlists/")({
 });
 
 function AdminPlaylists() {
+  const [creating, setCreating] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin-playlists"], queryFn: adminListPlaylists });
   const [items, setItems] = useState<Playlist[]>([]);
