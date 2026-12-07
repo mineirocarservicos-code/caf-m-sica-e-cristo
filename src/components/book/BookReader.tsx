@@ -37,6 +37,7 @@ export function BookReader({
   page,
   onPage,
   onLockedTap,
+  onEnd,
   footer,
 }: {
   urls: string[];
@@ -47,6 +48,8 @@ export function BookReader({
   onPage: (p: number) => void;
   /** Sem permissão: qualquer toque ou arrasto chama isto em vez de abrir e virar páginas. */
   onLockedTap?: () => void;
+  /** Prévia: chamado quando a pessoa tenta passar da última página liberada. */
+  onEnd?: () => void;
   footer: (ctl: {
     canPrev: boolean;
     canNext: boolean;
@@ -106,6 +109,7 @@ export function BookReader({
       if (flip || !total) return;
       if (mode === "spread") {
         const target = dir === "next" ? spread + 1 : spread - 1;
+        if (dir === "next" && target > lastSpread && onEnd) return onEnd();
         if (target < 0 || target > lastSpread) return;
         const cur = spreadPages(spread, total);
         const nxt = spreadPages(target, total);
@@ -113,12 +117,13 @@ export function BookReader({
         else setFlip({ dir, target, under: [nxt[0], cur[1]], front: nxt[1], back: cur[0] });
       } else {
         const target = dir === "next" ? page + 1 : page - 1;
+        if (dir === "next" && target >= total && onEnd) return onEnd();
         if (target < 0 || target >= total) return;
         if (dir === "next") setFlip({ dir, target, under: [-1, target], front: page, back: -1 });
         else setFlip({ dir, target, under: [-1, page], front: target, back: -1 });
       }
     },
-    [flip, total, mode, spread, lastSpread, page, onLockedTap],
+    [flip, total, mode, spread, lastSpread, page, onLockedTap, onEnd],
   );
 
   const finish = () => {

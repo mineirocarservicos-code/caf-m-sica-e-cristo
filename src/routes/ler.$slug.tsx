@@ -34,6 +34,8 @@ import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
 // Leitor do e-book: tela própria, sem o menu do site, com cabeçalho e rodapé estilo player.
+const PREVIEW_PAGES = 4;
+
 export const Route = createFileRoute("/ler/$slug")({
   loader: async ({ params }) => ({ book: await safe(getBookBySlug(params.slug)) }),
   head: ({ loaderData }) => ({
@@ -146,7 +148,9 @@ function Ler() {
 
   // sem permissão: só a capa aparece (o livro fica fechado e não folheia)
   const locked = need !== null;
-  const urls = locked ? (urlsQ.data ?? []).slice(0, 1) : (urlsQ.data ?? []);
+  // livro Pro: todo mundo folheia a capa + 4 páginas de prévia; os demais bloqueados mostram só a capa
+  const preview = locked && book?.access === "pro";
+  const urls = locked ? (urlsQ.data ?? []).slice(0, preview ? 1 + PREVIEW_PAGES : 1) : (urlsQ.data ?? []);
   const askAccess = () => (need === "account" ? openAuth("book") : openPlans("book-pro"));
   const ratio = book?.page_width && book.page_height ? book.page_width / book.page_height : 148 / 210;
   const total = urls.length;
@@ -221,9 +225,10 @@ function Ler() {
             mode={mode}
             page={Math.min(page, total - 1)}
             onPage={setPage}
-            {...(locked ? { onLockedTap: askAccess } : {})}
+            {...(locked && !preview ? { onLockedTap: askAccess } : {})}
+            {...(preview ? { onEnd: askAccess } : {})}
             footer={(c) => {
-              if (locked) return <LockFooter kind={need ?? "account"} onAction={askAccess} />;
+              if (locked) return <LockFooter kind={need ?? "account"} onAction={askAccess} preview={preview} ctl={c} />;
               return (
               <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
                 {/* barra de progresso, como no player */}
@@ -432,14 +437,40 @@ function TocSheet({
 }
 
 /** Barra no lugar dos controles quando a pessoa ainda não pode folhear o livro. */
-function LockFooter({ kind, onAction }: { kind: "account" | "pro"; onAction: () => void }) {
+function LockFooter({
+  kind,
+  onAction,
+  preview,
+  ctl,
+}: {
+  kind: "account" | "pro";
+  onAction: () => void;
+  preview: boolean;
+  ctl: { canPrev: boolean; prev: () => void; next: () => void; label: string };
+}) {
+  const text = preview
+    ? `Prévia grátis: ${PREVIEW_PAGES} páginas. O livro inteiro é para quem é Pro.`
+    : kind === "account"
+      ? "Crie sua conta grátis para folhear este livro"
+      : "Só quem é Pro folheia este livro";
   return (
     <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
       <div className="mx-auto flex max-w-md flex-col items-center gap-2 text-center">
         <p className="flex items-center gap-2 text-sm font-semibold">
-          <Lock size={16} className="text-[var(--brand)]" />
-          {kind === "account" ? "Crie sua conta grátis para folhear este livro" : "Só quem é Pro folheia este livro"}
+          <Lock size={16} className="shrink-0 text-[var(--brand)]" />
+          {text}
         </p>
+        {preview && (
+          <div className="flex w-full items-center justify-between gap-2">
+            <button type="button" onClick={ctl.prev} disabled={!ctl.canPrev} className="btn btn-outline btn-sm disabled:opacity-40">
+              Anterior
+            </button>
+            <span className="text-xs text-[var(--text-muted)]">{ctl.label}</span>
+            <button type="button" onClick={ctl.next} className="btn btn-outline btn-sm">
+              Próxima
+            </button>
+          </div>
+        )}
         <button type="button" onClick={onAction} className="btn btn-primary w-full justify-center">
           {kind === "account" ? "Criar conta grátis ou entrar" : "Ver o plano Pro"}
         </button>
