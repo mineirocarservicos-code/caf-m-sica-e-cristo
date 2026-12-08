@@ -76,6 +76,15 @@ export async function ensureProfile(user: {
   const ins = await db().from("profiles").insert({ user_id: user.id, email: user.email ?? null, name });
   // 23505 = já existia (outra aba criou ao mesmo tempo): segue e lê
   if (ins.error && ins.error.code !== "23505") throw new Error(ins.error.message);
+  // conta nova: avisa o administrador (push e e-mail); falhas aqui não atrapalham a pessoa
+  if (!ins.error) {
+    void db()
+      .auth.getSession()
+      .then(({ data }) =>
+        fetch("/api/novo-cadastro", { method: "POST", headers: { authorization: `Bearer ${data.session?.access_token ?? ""}` } }),
+      )
+      .catch(() => undefined);
+  }
   const again = await selectProfile(user.id);
   if (again.data) return again.data;
   throw new Error(again.error ?? "Perfil não encontrado.");

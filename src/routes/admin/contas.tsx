@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { db } from "@/lib/db";
+import { usePush } from "@/components/PushNotifications";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown } from "lucide-react";
 import { useState } from "react";
@@ -93,6 +95,7 @@ function AdminContas() {
   return (
     <div>
       <h1 className="font-hand text-4xl text-[var(--coffee)]">Contas e planos</h1>
+      <SignupAlerts />
       <p className="mt-2 text-sm text-[var(--muted-ink)]">
         {data ? `${data.length} contas · ${pros} no plano Pro. ` : ""}
         O Pro vale 30 dias (R$ 9,90). Quando a pessoa pagar, toque em "Renovar +30 dias". Se vencer sem renovar, o Pro bloqueia sozinho.
@@ -262,6 +265,127 @@ function Invites() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+async function alertApi(method: "GET" | "POST", body?: unknown) {
+  const { data } = await db().auth.getSession();
+  const res = await fetch("/api/admin-alertas", {
+    method,
+    headers: { authorization: `Bearer ${data.session?.access_token ?? ""}`, "content-type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "Não foi possível agora.");
+  return json;
+}
+
+function SignupAlerts() {
+  const push = usePush();
+  const status = useQuery({
+    queryKey: ["signup-alerts"],
+    queryFn: () => alertApi("GET") as Promise<{ email: string; hasKey: boolean; devices: number }>,
+  });
+  const [email, setEmail] = useState<string | null>(null);
+  const [key, setKey] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const emailValue = email ?? status.data?.email ?? "";
+
+  const run = async (fn: () => Promise<string | void>) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const m = await fn();
+      if (m) setMsg(m);
+      await status.refetch();
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Não foi possível agora.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const enableHere = () =>
+    run(async () => {
+      const ok = await push.enable();
+      if (!ok) return "Não consegui ativar as notificações neste aparelho. Permita as notificações do site nas configurações do navegador.";
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub) return "Não consegui registrar este aparelho.";
+      await alertApi("POST", { action: "device", subscription: sub.toJSON(), on: true });
+      return "Pronto! Este aparelho vai receber um aviso a cada novo cadastro.";
+    });
+
+  return (
+    <section className="mt-4 rounded-2xl bg-white/80 p-4">
+      <h2 className="text-lg font-bold">Avisos de novo cadastro</h2>
+      <p className="mt-1 text-sm text-[var(--muted-ink)]">
+        Sempre que alguém criar uma conta, você recebe uma notificação neste aparelho e um e-mail.
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button type="button" disabled={busy} onClick={() => void enableHere()} className="rounded-full bg-[var(--coffee)] px-4 py-2 font-semibold text-[var(--cream)]">
+          Receber neste aparelho
+        </button>
+        <span className="text-sm text-[var(--muted-ink)]">
+          {status.data ? `${status.data.devices} aparelho(s) ativo(s)` : ""}
+        </span>
+      </div>
+
+      <div className="mt-4 space-y-2">
+        <label className="block text-sm font-semibold">
+          Seu e-mail para os avisos
+          <input
+            type="email"
+            value={emailValue}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="voce@email.com"
+            className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 font-normal"
+          />
+        </label>
+        <label className="block text-sm font-semibold">
+          Chave do Resend {status.data?.hasKey ? "(já salva)" : ""}
+          <input
+            type="password"
+            value={key}
+            onChange={(e) => setKey(e.target.value)}
+            placeholder={status.data?.hasKey ? "Deixe vazio para manter a atual" : "re_..."}
+            className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 font-normal"
+          />
+        </label>
+        <p className="text-xs text-[var(--muted-ink)]">
+          O e-mail é enviado pelo Resend (grátis). Crie uma conta em resend.com, gere uma chave em "API Keys" e cole aqui. Use o mesmo e-mail da sua conta no Resend.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(async () => {
+              await alertApi("POST", { action: "config", email: emailValue, ...(key ? { resendKey: key } : {}) });
+              setKey("");
+              setEmail(null);
+              return "Salvo!";
+            })}
+            className="rounded-full bg-[var(--coffee)] px-4 py-2 font-semibold text-[var(--cream)]"
+          >
+            Salvar
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void run(async () => {
+              const r = (await alertApi("POST", { action: "test" })) as { push?: number; email?: boolean };
+              return `Teste enviado: ${r.push ?? 0} aparelho(s) e e-mail ${r.email ? "enviado" : "não enviado (confira e-mail e chave)"}.`;
+            })}
+            className="rounded-full border border-[var(--coffee)] px-4 py-2 font-semibold text-[var(--coffee)]"
+          >
+            Enviar teste
+          </button>
+        </div>
+      </div>
+      {msg && <p className="mt-3 text-sm font-semibold">{msg}</p>}
     </section>
   );
 }

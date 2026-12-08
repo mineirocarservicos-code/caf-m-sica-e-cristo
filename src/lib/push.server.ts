@@ -95,6 +95,47 @@ export async function sendToAll(content: PushContent): Promise<{ sent: number; f
   return { sent, failed };
 }
 
+/** Envia só para os aparelhos marcados como do administrador (avisos de novo cadastro etc.). */
+export async function sendToAdminDevices(content: PushContent): Promise<{ sent: number; failed: number }> {
+  const { data } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("admin_alert", true);
+  const subs = (data ?? []) as Sub[];
+  let sent = 0;
+  let failed = 0;
+  const gone: string[] = [];
+  const results = await Promise.all(subs.map((s) => sendOne(s, content)));
+  results.forEach((r, i) => {
+    if (r === "ok") sent++;
+    else {
+      failed++;
+      if (r === "gone") gone.push(subs[i]!.id);
+    }
+  });
+  if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
+  return { sent, failed };
+}
+
+/** Marca (ou desmarca) um aparelho já inscrito como "do administrador". */
+export async function markAdminDevice(
+  sub: { endpoint: string; keys: { p256dh: string; auth: string } },
+  userAgent: string,
+  on: boolean,
+) {
+  if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
+    throw new Error("Inscrição inválida");
+  }
+  const { error } = await db.from("push_subscriptions").upsert(
+    {
+      endpoint: sub.endpoint,
+      p256dh: sub.keys.p256dh,
+      auth: sub.keys.auth,
+      user_agent: userAgent.slice(0, 300),
+      admin_alert: on,
+    },
+    { onConflict: "endpoint" },
+  );
+  if (error) throw new Error(error.message);
+}
+
 // ---------------- inscrições ----------------
 
 export async function saveSubscription(sub: {
