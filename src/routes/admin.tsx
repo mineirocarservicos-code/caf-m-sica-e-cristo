@@ -11,6 +11,7 @@ import {
   Image,
   LayoutDashboard,
   ListMusic,
+  Clapperboard,
   Lock,
   LogOut,
   Menu as MenuIcon,
@@ -97,7 +98,8 @@ type AdminPath =
   | "/admin/notificacoes"
   | "/admin/livros"
   | "/admin/contas"
-  | "/admin/categorias-perfil";
+  | "/admin/categorias-perfil"
+  | "/admin/estudio";
 
 type MenuLink =
   | { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }
@@ -124,6 +126,7 @@ const MENU: { group: string; items: MenuLink[] }[] = [
   {
     group: "Página inicial",
     items: [
+      { label: "Estúdio de vídeos", icon: Clapperboard, to: "/admin/estudio" },
       { label: "Banners", icon: Image, to: "/admin/banners" },
       { label: "Notificações", icon: Bell, to: "/admin/notificacoes" },
     ],

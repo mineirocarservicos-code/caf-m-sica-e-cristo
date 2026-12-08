@@ -1,0 +1,368 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { BookOpen, Download, Loader2, Music2, Play, Quote, Send, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Portal } from "@/components/Portal";
+import { StoryEditor } from "@/components/site/StoryEditor";
+import { dateLabel } from "@/components/site/DailyVerseCard";
+import { adminListSongs, toTrack } from "@/lib/api";
+import { useSiteSettings } from "@/lib/content";
+import { songLink } from "@/lib/db";
+import { getDailyVerse, todayKey, verseText } from "@/lib/dailyVerse";
+import {
+  Q_H,
+  Q_W,
+  QUOTE_SECONDS,
+  STYLE_LABEL,
+  drawQuoteFrame,
+  makeQuoteVideo,
+  prepareQuote,
+  quoteImage,
+  type QuotePrepared,
+  type QuoteStyle,
+} from "@/lib/quoteVideo";
+import { downloadBlob } from "@/lib/verseImage";
+
+export const Route = createFileRoute("/admin/estudio")({
+  component: Estudio,
+});
+
+type Tab = "versiculo" | "frase" | "musica";
+
+const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
+  { id: "versiculo", label: "Versículo do dia", icon: BookOpen },
+  { id: "frase", label: "Frase de impacto", icon: Quote },
+  { id: "musica", label: "Trecho de música", icon: Music2 },
+];
+
+const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
+
+function Estudio() {
+  const [tab, setTab] = useState<Tab>("versiculo");
+  return (
+    <div className="max-w-3xl">
+      <h1 className="font-hand text-4xl text-[var(--coffee)]">Estúdio</h1>
+      <p className="mt-1 text-sm text-[var(--muted-ink)]">
+        Crie vídeos curtos para TikTok, Instagram e Status. Escolha, gere, veja como ficou e compartilhe ou baixe.
+      </p>
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-xs font-bold sm:text-sm ${
+              tab === t.id ? "bg-[var(--coffee)] text-[var(--cream)]" : "bg-white/80 text-[var(--coffee)]"
+            }`}
+          >
+            <t.icon size={20} />
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
+        {tab === "versiculo" && <VerseStudio />}
+        {tab === "frase" && <PhraseStudio />}
+        {tab === "musica" && <MusicStudio />}
+      </div>
+    </div>
+  );
+}
+
+function StyleChips({ value, onChange }: { value: QuoteStyle; onChange: (s: QuoteStyle) => void }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onChange(s)}
+          className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
+            value === s ? "bg-[var(--coffee)] text-[var(--cream)]" : "bg-white text-[var(--coffee)] ring-1 ring-black/10"
+          }`}
+        >
+          {STYLE_LABEL[s]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function VerseStudio() {
+  const settings = useSiteSettings();
+  const [date, setDate] = useState(todayKey());
+  const [style, setStyle] = useState<QuoteStyle>("cafe");
+  const [scene, setScene] = useState<QuotePreparedInput | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const footer = footerOf(settings.site_url);
+
+  const generate = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const v = await getDailyVerse(date);
+      setScene({
+        text: verseText(v.verses),
+        reference: v.verseRef,
+        kicker: `Versículo do dia · ${dateLabel(v.dateKey)}`,
+        style,
+        footer,
+        key: `${v.dateKey}-${style}-${Date.now()}`,
+        share: `“${verseText(v.verses)}” — ${v.verseRef}\n\n☕ Café, Música e Cristo`,
+        file: `versiculo-${v.dateKey}`,
+      });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Não consegui buscar o versículo agora.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3 rounded-2xl bg-white/80 p-4">
+        <label className="block text-sm font-semibold">
+          Dia do versículo
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayKey())} className={`${field} mt-1 font-normal`} />
+        </label>
+        <StyleChips value={style} onChange={setStyle} />
+        <button type="button" disabled={busy} onClick={() => void generate()} className="btn-studio">
+          {busy ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />} Gerar versículo do dia
+        </button>
+        {err && <p className="text-sm font-semibold text-red-700">{err}</p>}
+      </div>
+      {scene && <Result scene={scene} />}
+    </div>
+  );
+}
+
+function PhraseStudio() {
+  const settings = useSiteSettings();
+  const [text, setText] = useState("");
+  const [ref, setRef] = useState("");
+  const [style, setStyle] = useState<QuoteStyle>("cafe");
+  const [scene, setScene] = useState<QuotePreparedInput | null>(null);
+  const footer = footerOf(settings.site_url);
+  const generate = () => {
+    if (!text.trim()) return;
+    setScene({
+      text: text.trim(),
+      reference: ref.trim(),
+      kicker: "Café, Música e Cristo",
+      style,
+      footer,
+      key: `frase-${Date.now()}`,
+      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo`,
+      file: "frase",
+    });
+  };
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3 rounded-2xl bg-white/80 p-4">
+        <label className="block text-sm font-semibold">
+          Frase de impacto
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, 220))}
+            rows={4}
+            placeholder="Escreva a frase, um versículo ou um trecho da letra"
+            className={`${field} mt-1 font-normal`}
+          />
+        </label>
+        <label className="block text-sm font-semibold">
+          Assinatura (opcional)
+          <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Salmos 23:1 ou nome da música" className={`${field} mt-1 font-normal`} />
+        </label>
+        <StyleChips value={style} onChange={setStyle} />
+        <button type="button" disabled={!text.trim()} onClick={generate} className="btn-studio">
+          <Sparkles size={18} /> Gerar vídeo da frase
+        </button>
+      </div>
+      {scene && <Result scene={scene} />}
+    </div>
+  );
+}
+
+function MusicStudio() {
+  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const settings = useSiteSettings();
+  const [id, setId] = useState("");
+  const [open, setOpen] = useState(false);
+  const song = songs.data?.find((s) => s.id === id);
+  const track = song ? toTrack(song) : null;
+  const url = song ? songLink(song.slug) : "";
+  return (
+    <div className="space-y-3 rounded-2xl bg-white/80 p-4">
+      <p className="text-sm text-[var(--muted-ink)]">
+        Escolha a música. Depois você marca o trecho de 15 segundos com a letra passando e o disco girando, vê como fica e compartilha.
+      </p>
+      <select value={id} onChange={(e) => setId(e.target.value)} className={field}>
+        <option value="">Escolha uma música…</option>
+        {songs.data?.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.title}
+          </option>
+        ))}
+      </select>
+      <button type="button" disabled={!track} onClick={() => setOpen(true)} className="btn-studio">
+        <Music2 size={18} /> Gerar trecho de música com áudio
+      </button>
+      {song && !track && <p className="text-sm font-semibold text-red-700">Esta música ainda não tem áudio.</p>}
+      {open && song && track && (
+        <Portal>
+          <StoryEditor
+            story={{
+              title: track.title,
+              artist: track.artist,
+              coverUrl: track.coverUrl,
+              audioUrl: track.audioUrl,
+              url,
+              slug: song.slug,
+              duration: track.duration ?? null,
+              startAt: 0,
+            }}
+            message={`🎧 Ouça "${track.title}" — Café, Música e Cristo\n\n${url || settings.site_url || ""}`}
+            onClose={() => setOpen(false)}
+          />
+        </Portal>
+      )}
+    </div>
+  );
+}
+
+type QuotePreparedInput = {
+  text: string;
+  reference: string;
+  kicker: string;
+  style: QuoteStyle;
+  footer: string;
+  key: string;
+  share: string;
+  file: string;
+};
+
+function footerOf(siteUrl: string | null | undefined) {
+  const u = (siteUrl || (typeof window !== "undefined" ? window.location.origin : "")).replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+  return u || "Café, Música e Cristo";
+}
+
+/** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
+function Result({ scene }: { scene: QuotePreparedInput }) {
+  const [prepared, setPrepared] = useState<QuotePrepared | null>(null);
+  const [video, setVideo] = useState<Blob | null>(null);
+  const [fallback, setFallback] = useState<Blob | null>(null);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const cvRef = useRef<HTMLCanvasElement | null>(null);
+
+  // monta a cena e já começa a gerar o vídeo
+  useEffect(() => {
+    let dead = false;
+    const ac = new AbortController();
+    setPrepared(null);
+    setVideo(null);
+    setFallback(null);
+    setError(null);
+    setProgress(0);
+    setMsg(null);
+    void (async () => {
+      try {
+        const p = await prepareQuote(scene);
+        if (dead) return;
+        setPrepared(p);
+        try {
+          const blob = await makeQuoteVideo(p, (n) => !dead && setProgress(n), ac.signal);
+          if (!dead) setVideo(blob);
+        } catch (e) {
+          if ((e as Error).name === "AbortError") return;
+          const img = await quoteImage(p);
+          if (!dead) {
+            setFallback(img);
+            setError("Este celular não faz vídeo; gerei uma imagem no lugar.");
+          }
+        }
+      } catch (e) {
+        if (!dead) setError(e instanceof Error ? e.message : "Não consegui gerar agora.");
+      }
+    })();
+    return () => {
+      dead = true;
+      ac.abort();
+    };
+  }, [scene]);
+
+  // prévia ao vivo, em repetição
+  useEffect(() => {
+    const cv = cvRef.current;
+    if (!prepared || !cv) return;
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = () => {
+      const t = ((performance.now() - t0) / 1000) % (QUOTE_SECONDS + 1.5);
+      drawQuoteFrame(ctx, prepared, Math.min(t, QUOTE_SECONDS), Math.floor(t * 24));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [prepared]);
+
+  const blob = video ?? fallback;
+  const isVideo = !!video;
+  const name = `${scene.file}.${isVideo ? "mp4" : "png"}`;
+  const type = isVideo ? "video/mp4" : "image/png";
+  const ready = useMemo(() => !!blob, [blob]);
+
+  const share = async () => {
+    if (!blob) return;
+    const file = new File([blob], name, { type });
+    const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], text: scene.share });
+        return;
+      } catch {
+        return; // cancelou
+      }
+    }
+    downloadBlob(blob, name);
+    setMsg("Seu aparelho não abre o compartilhar com arquivo, então baixei. Poste pela galeria.");
+  };
+
+  return (
+    <div className="rounded-2xl bg-white/80 p-4">
+      <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-2xl bg-black shadow-lg">
+        {prepared ? (
+          <canvas ref={cvRef} width={Q_W} height={Q_H} className="block h-auto w-full" />
+        ) : (
+          <div className="flex aspect-[9/16] items-center justify-center text-[var(--cream)]">
+            <Loader2 className="animate-spin" />
+          </div>
+        )}
+      </div>
+      <p className="mt-2 text-center text-xs text-[var(--muted-ink)]">
+        {ready ? "Pronto! É assim que vai ficar (a prévia repete)." : prepared ? `Preparando o vídeo… ${Math.round(progress * 100)}%` : "Montando…"}
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" disabled={!ready} onClick={() => void share()} className="btn-studio">
+          <Send size={18} /> Compartilhar
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => blob && downloadBlob(blob, name)}
+          className="btn-studio btn-studio-alt"
+        >
+          <Download size={18} /> Baixar
+        </button>
+      </div>
+      {!ready && prepared && <p className="mt-2 flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> Os botões liberam quando o vídeo termina.</p>}
+      {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
+      {msg && <p className="mt-2 text-sm font-semibold">{msg}</p>}
+      <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
+    </div>
+  );
+}

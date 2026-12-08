@@ -713,7 +713,7 @@ function sliceAudio(buffer: AudioBuffer, start: number, seconds: number) {
 type Progress = (p: number) => void;
 const abortErr = () => new DOMException("Cancelado", "AbortError");
 
-async function pickVideoCodec(): Promise<string | null> {
+export async function pickVideoCodec(): Promise<string | null> {
   if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return null;
   for (const codec of ["avc1.4d0028", "avc1.42e028", "avc1.640028", "avc1.42001f"]) {
     try {
@@ -858,7 +858,7 @@ async function encodeFast(
   }
 }
 
-function recorderMime(): string | null {
+export function recorderMime(): string | null {
   if (typeof MediaRecorder === "undefined") return null;
   for (const t of [
     "video/mp4;codecs=avc1.42E01E,mp4a.40.2",

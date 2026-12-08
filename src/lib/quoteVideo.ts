@@ -1,0 +1,440 @@
+// Estúdio: vídeo curto (9:16) com uma frase ou versículo em destaque, fundo vintage animado
+// (disco de vinil girando com a xícara, raios, poeira, grão de filme) para TikTok e Instagram.
+// Tudo é feito no celular; nada vai para servidor.
+import { ArrayBufferTarget, Muxer } from "@/vendor/mp4-muxer/index.js";
+import { fontsReady, wrap } from "./verseImage";
+import { pickVideoCodec, recorderMime } from "./songStory";
+
+export const QUOTE_FPS = 24;
+export const QUOTE_SECONDS = 10;
+const W = 1080;
+const H = 1920;
+export const Q_W = 720;
+export const Q_H = 1280;
+const K = Q_W / W;
+
+export type QuoteStyle = "cafe" | "papel" | "vinho";
+export const STYLE_LABEL: Record<QuoteStyle, string> = {
+  cafe: "Café escuro",
+  papel: "Papel antigo",
+  vinho: "Vinho",
+};
+
+type Palette = { bg1: string; bg2: string; text: string; accent: string; rays: string; vignette: string; dust: string };
+const PALETTES: Record<QuoteStyle, Palette> = {
+  cafe: { bg1: "#2a1a10", bg2: "#120d0a", text: "#f4f0e8", accent: "#e3a85c", rays: "227,168,92", vignette: "10,6,3", dust: "244,226,190" },
+  papel: { bg1: "#eadcc0", bg2: "#c9ad7d", text: "#3a2414", accent: "#8a4b1f", rays: "120,70,30", vignette: "70,40,15", dust: "110,70,35" },
+  vinho: { bg1: "#4a1c22", bg2: "#1f0a0d", text: "#f6ece4", accent: "#e8b46a", rays: "232,180,106", vignette: "12,3,5", dust: "250,220,190" },
+};
+
+export type QuoteScene = {
+  text: string;
+  reference: string;
+  kicker: string; // ex.: "Versículo do dia"
+  style: QuoteStyle;
+  footer: string; // ex.: cafemusicaecristo.com.br
+};
+
+export type QuotePrepared = {
+  scene: QuoteScene;
+  pal: Palette;
+  lines: string[];
+  fontSize: number;
+  grain: HTMLCanvasElement[];
+  vignette: HTMLCanvasElement;
+};
+
+function canvas(w: number, h: number) {
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+function rand(seed: number) {
+  // gerador simples e repetível
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+const SERIF = "Georgia, 'Times New Roman', serif";
+
+export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
+  await fontsReady();
+  const pal = PALETTES[scene.style];
+  // grão de filme (3 variações, trocadas a cada quadro)
+  const grain: HTMLCanvasElement[] = [];
+  for (let g = 0; g < 3; g++) {
+    const c = canvas(180, 320);
+    const x = c.getContext("2d")!;
+    const img = x.createImageData(c.width, c.height);
+    const r = rand(77 + g * 31);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const v = r() > 0.5 ? 255 : 0;
+      img.data[i] = v;
+      img.data[i + 1] = v;
+      img.data[i + 2] = v;
+      img.data[i + 3] = Math.floor(r() * 26);
+    }
+    x.putImageData(img, 0, 0);
+    grain.push(c);
+  }
+  // vinheta
+  const vignette = canvas(Q_W, Q_H);
+  const vx = vignette.getContext("2d")!;
+  const vg = vx.createRadialGradient(Q_W / 2, Q_H / 2, Q_H * 0.25, Q_W / 2, Q_H / 2, Q_H * 0.75);
+  vg.addColorStop(0, `rgba(${pal.vignette},0)`);
+  vg.addColorStop(1, `rgba(${pal.vignette},0.6)`);
+  vx.fillStyle = vg;
+  vx.fillRect(0, 0, Q_W, Q_H);
+
+  // tamanho da letra: o maior que cabe na área do texto
+  const m = canvas(10, 10).getContext("2d")!;
+  const text = scene.text.trim();
+  const AREA_W = 880;
+  const AREA_H = 600;
+  let fontSize = 96;
+  let lines: string[] = [];
+  for (; fontSize >= 40; fontSize -= 4) {
+    m.font = `italic 700 ${fontSize}px ${SERIF}`;
+    lines = wrap(m, text, AREA_W);
+    if (lines.length * fontSize * 1.28 <= AREA_H) break;
+  }
+  return { scene, pal, lines, fontSize, grain, vignette };
+}
+
+const ease = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+
+const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
+const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
+
+function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
+  const cx = 540;
+  const cy = 520;
+  const R = 250;
+  const rot = t * ((Math.PI * 2 * 33.3) / 60) * 3; // um pouco mais rápido que o real, para ver o giro
+  ctx.save();
+  ctx.translate(cx, cy);
+  // sombra
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(0, R + 30, R * 0.9, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.rotate(rot);
+  ctx.fillStyle = "#15100c";
+  ctx.beginPath();
+  ctx.arc(0, 0, R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.07)";
+  ctx.lineWidth = 2;
+  for (let r = 90; r < R - 8; r += 14) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // reflexo que gira
+  ctx.fillStyle = "rgba(255,255,255,0.09)";
+  for (const a of [0.4, Math.PI + 0.4]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, R - 4, a, a + 0.5);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // selo
+  ctx.fillStyle = p.pal.accent;
+  ctx.beginPath();
+  ctx.arc(0, 0, 86, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.beginPath();
+  ctx.arc(0, 0, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // xícara girando sobre o disco (volta de moeda)
+  const spin = Math.cos(t * 1.5);
+  const sx = Math.sign(spin || 1) * Math.max(0.18, Math.abs(spin));
+  const w = 210;
+  const s = w / 120;
+  const bob = Math.sin(t * 2) * 6;
+  ctx.save();
+  ctx.translate(cx, cy - 20 + bob);
+  ctx.scale(sx, 1);
+  ctx.translate(-60 * s, -55 * s);
+  ctx.scale(s, s);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.fillStyle = "#e9e2d6";
+  ctx.beginPath();
+  ctx.ellipse(58, 99, 58, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#f4f0e8";
+  ctx.fill(new Path2D(CUP_BODY));
+  ctx.strokeStyle = "#4e2f18";
+  ctx.lineWidth = 4;
+  ctx.stroke(new Path2D(CUP_BODY));
+  ctx.fillStyle = "#4e2f18";
+  ctx.beginPath();
+  ctx.ellipse(56, 46, 38, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#f4f0e8";
+  ctx.lineWidth = 6;
+  ctx.stroke(new Path2D(CUP_HANDLE));
+  ctx.restore();
+
+  // fumaça (sempre de frente)
+  ctx.save();
+  ctx.strokeStyle = p.pal.text;
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 3; i++) {
+    const ph = t * 1.8 + i * 1.7;
+    const x = cx - 40 + i * 40;
+    const rise = (ph % 3) / 3;
+    ctx.globalAlpha = 0.5 * Math.sin(rise * Math.PI);
+    ctx.beginPath();
+    const y0 = cy - 130 - rise * 90;
+    ctx.moveTo(x, y0 + 40);
+    ctx.bezierCurveTo(x - 18 + Math.sin(ph) * 10, y0 + 20, x + 18, y0 + 10, x + Math.sin(ph * 1.3) * 12, y0 - 30);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** Desenha um quadro (canvas de 720 × 1280). `t` = segundos desde o início. */
+export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number, frame = 0) {
+  const { pal, scene } = p;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  // fundo
+  const g = ctx.createLinearGradient(0, 0, 0, Q_H);
+  g.addColorStop(0, pal.bg1);
+  g.addColorStop(1, pal.bg2);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, Q_W, Q_H);
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+
+  // brilho que passeia
+  const gx = 540 + Math.sin(t * 0.6) * 220;
+  const gy = 520 + Math.cos(t * 0.45) * 160;
+  const glow = ctx.createRadialGradient(gx, gy, 20, gx, gy, 900);
+  glow.addColorStop(0, `rgba(${pal.rays},0.28)`);
+  glow.addColorStop(1, `rgba(${pal.rays},0)`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  // raios giratórios atrás do disco
+  ctx.save();
+  ctx.translate(540, 520);
+  ctx.rotate(t * 0.12);
+  for (let i = 0; i < 18; i++) {
+    ctx.rotate((Math.PI * 2) / 18);
+    ctx.fillStyle = `rgba(${pal.rays},0.07)`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(1500, -80);
+    ctx.lineTo(1500, 80);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // moldura vintage
+  ctx.strokeStyle = `rgba(${pal.rays},0.55)`;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(46, 46, W - 92, H - 92);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(62, 62, W - 124, H - 124);
+
+  // poeira subindo
+  const r = rand(5);
+  for (let i = 0; i < 38; i++) {
+    const x0 = r() * W;
+    const sp = 25 + r() * 55;
+    const size = 2 + r() * 5;
+    const y = H - ((r() * H + t * sp) % H);
+    const x = x0 + Math.sin(t * 0.8 + i) * 30;
+    ctx.fillStyle = `rgba(${pal.dust},${0.12 + r() * 0.3})`;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // topo
+  const a0 = ease(t / 0.8);
+  ctx.globalAlpha = a0;
+  ctx.fillStyle = pal.accent;
+  ctx.font = `700 40px Inter, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText(`☕  ${scene.kicker.toUpperCase()}`, 540, 150);
+  ctx.globalAlpha = 1;
+
+  drawVinyl(ctx, p, t);
+
+  // aspas decorativas
+  ctx.globalAlpha = 0.18 * ease((t - 0.3) / 1);
+  ctx.fillStyle = pal.accent;
+  ctx.font = `700 300px ${SERIF}`;
+  ctx.textAlign = "left";
+  ctx.fillText("“", 90, 1010);
+  ctx.globalAlpha = 1;
+
+  // texto, linha por linha
+  const lh = p.fontSize * 1.28;
+  const total = p.lines.length * lh;
+  const top = 1000 + (600 - total) / 2;
+  ctx.textAlign = "center";
+  ctx.font = `italic 700 ${p.fontSize}px ${SERIF}`;
+  p.lines.forEach((line, i) => {
+    const a = ease((t - 0.9 - i * 0.55) / 0.7);
+    if (a <= 0) return;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pal.text;
+    ctx.shadowColor = "rgba(0,0,0,0.35)";
+    ctx.shadowBlur = 12;
+    ctx.fillText(line, 540, top + i * lh + p.fontSize + (1 - a) * 36);
+    ctx.shadowBlur = 0;
+  });
+  ctx.globalAlpha = 1;
+
+  // referência
+  const ra = ease((t - 1.2 - p.lines.length * 0.55) / 0.7);
+  if (ra > 0 && scene.reference) {
+    ctx.globalAlpha = ra;
+    ctx.fillStyle = pal.accent;
+    ctx.font = `700 54px Inter, sans-serif`;
+    ctx.fillText(`— ${scene.reference}`, 540, Math.min(1660, top + total + 70));
+    ctx.globalAlpha = 1;
+  }
+
+  // rodapé
+  ctx.fillStyle = pal.text;
+  ctx.globalAlpha = 0.7;
+  ctx.font = `600 34px Inter, sans-serif`;
+  ctx.fillText(scene.footer, 540, 1800);
+  ctx.globalAlpha = 1;
+
+  // efeitos de filme: grão, vinheta, risco ocasional
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  const gr = p.grain[frame % 3]!;
+  const ox = (frame * 37) % 90;
+  const oy = (frame * 53) % 160;
+  ctx.globalAlpha = pal === PALETTES.papel ? 0.55 : 0.8;
+  ctx.drawImage(gr, -ox, -oy, Q_W + 180, Q_H + 320);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(p.vignette, 0, 0);
+  if (frame % 29 < 2) {
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(((frame * 97) % Q_W) | 0, 0, 1.5, Q_H);
+  }
+}
+
+// ---------------------------------------------------------------- vídeo
+
+const abortErr = () => new DOMException("Cancelado", "AbortError");
+
+async function encodeFast(p: QuotePrepared, vcodec: string, onProgress?: (n: number) => void, signal?: AbortSignal) {
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: Q_W, height: Q_H, frameRate: QUOTE_FPS },
+    fastStart: "in-memory",
+    firstTimestampBehavior: "offset",
+  });
+  let failure: unknown = null;
+  const venc = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => {
+      failure = e;
+    },
+  });
+  venc.configure({ codec: vcodec, width: Q_W, height: Q_H, bitrate: 3_000_000, framerate: QUOTE_FPS, avc: { format: "avc" } });
+  try {
+    const cv = canvas(Q_W, Q_H);
+    const ctx = cv.getContext("2d");
+    if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
+    const frames = QUOTE_SECONDS * QUOTE_FPS;
+    for (let i = 0; i < frames; i++) {
+      if (signal?.aborted) throw abortErr();
+      if (failure) throw failure;
+      drawQuoteFrame(ctx, p, i / QUOTE_FPS, i);
+      const f = new VideoFrame(cv, { timestamp: Math.round((i * 1e6) / QUOTE_FPS), duration: Math.round(1e6 / QUOTE_FPS) });
+      venc.encode(f, { keyFrame: i % (QUOTE_FPS * 2) === 0 });
+      f.close();
+      if (i % 6 === 0) onProgress?.(i / frames);
+      while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
+      if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+    }
+    await venc.flush();
+    if (failure) throw failure;
+    muxer.finalize();
+    onProgress?.(1);
+    return new Blob([muxer.target.buffer], { type: "video/mp4" });
+  } finally {
+    try {
+      if (venc.state !== "closed") venc.close();
+    } catch {
+      /* já fechado */
+    }
+  }
+}
+
+async function recordRealtime(p: QuotePrepared, onProgress?: (n: number) => void, signal?: AbortSignal) {
+  const mime = recorderMime();
+  if (!mime) throw new Error("Este celular não consegue gerar vídeo.");
+  const cv = canvas(Q_W, Q_H);
+  const ctx = cv.getContext("2d");
+  if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
+  drawQuoteFrame(ctx, p, 0, 0);
+  const stream = (cv as HTMLCanvasElement & { captureStream: (fps: number) => MediaStream }).captureStream(QUOTE_FPS);
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 });
+  const chunks: Blob[] = [];
+  rec.ondataavailable = (e) => {
+    if (e.data.size) chunks.push(e.data);
+  };
+  const done = new Promise<Blob>((resolve) => {
+    rec.onstop = () => resolve(new Blob(chunks, { type: "video/mp4" }));
+  });
+  rec.start(500);
+  const t0 = performance.now();
+  await new Promise<void>((resolve) => {
+    const tick = () => {
+      const t = (performance.now() - t0) / 1000;
+      drawQuoteFrame(ctx, p, Math.min(t, QUOTE_SECONDS), Math.floor(t * QUOTE_FPS));
+      onProgress?.(Math.min(1, t / QUOTE_SECONDS));
+      if (t >= QUOTE_SECONDS || signal?.aborted) resolve();
+      else requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  rec.stop();
+  stream.getTracks().forEach((t) => t.stop());
+  if (signal?.aborted) throw abortErr();
+  return done;
+}
+
+/** Monta o MP4 (rápido com WebCodecs; senão grava em tempo real). */
+export async function makeQuoteVideo(p: QuotePrepared, onProgress?: (n: number) => void, signal?: AbortSignal): Promise<Blob> {
+  const vcodec = await pickVideoCodec();
+  if (vcodec) {
+    try {
+      return await encodeFast(p, vcodec, onProgress, signal);
+    } catch (e) {
+      if ((e as Error).name === "AbortError") throw e;
+      /* cai para o plano B */
+    }
+  }
+  return recordRealtime(p, onProgress, signal);
+}
+
+/** Um quadro em PNG (para celulares que não fazem vídeo). */
+export function quoteImage(p: QuotePrepared): Promise<Blob> {
+  const cv = canvas(Q_W, Q_H);
+  const ctx = cv.getContext("2d")!;
+  drawQuoteFrame(ctx, p, QUOTE_SECONDS - 0.5, 60);
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error("Falha ao gerar a imagem"))), "image/png"));
+}
