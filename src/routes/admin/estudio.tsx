@@ -5,7 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "@/components/site/StoryEditor";
 import { dateLabel } from "@/components/site/DailyVerseCard";
-import { adminListSongs, toTrack } from "@/lib/api";
+import { adminListSongs, toTrack, type Song } from "@/lib/api";
+import { loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
 import { songLink } from "@/lib/db";
 import { getDailyVerse, todayKey, verseText } from "@/lib/dailyVerse";
@@ -18,6 +19,7 @@ import {
   makeQuoteVideo,
   prepareQuote,
   quoteImage,
+  type QuoteMusic,
   type QuotePrepared,
   type QuoteStyle,
 } from "@/lib/quoteVideo";
@@ -88,11 +90,55 @@ function StyleChips({ value, onChange }: { value: QuoteStyle; onChange: (s: Quot
   );
 }
 
+type MusicChoice = { songId: string; start: number };
+
+/** Música de fundo opcional (as músicas do site). */
+function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v: MusicChoice) => void }) {
+  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  return (
+    <div className="space-y-2 rounded-xl bg-[var(--cream)]/60 p-3">
+      <label className="block text-sm font-semibold">
+        Música de fundo (opcional)
+        <select value={value.songId} onChange={(e) => onChange({ ...value, songId: e.target.value })} className={`${field} mt-1 font-normal`}>
+          <option value="">Sem música</option>
+          {songs.data?.filter((s) => s.audio_path).map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      {value.songId && (
+        <label className="block text-sm font-semibold">
+          Começar no segundo
+          <input
+            type="number"
+            min={0}
+            max={600}
+            value={value.start}
+            onChange={(e) => onChange({ ...value, start: Math.max(0, Number(e.target.value) || 0) })}
+            className={`${field} mt-1 font-normal`}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
+function pickMusic(songs: Song[] | undefined, c: MusicChoice): QuotePreparedInput["music"] {
+  const song = songs?.find((s) => s.id === c.songId);
+  const track = song ? toTrack(song) : null;
+  if (!song || !track) return undefined;
+  return { url: track.audioUrl, start: c.start, duration: track.duration ?? 0, title: song.title };
+}
+
 function VerseStudio() {
   const settings = useSiteSettings();
   const [date, setDate] = useState(todayKey());
   const [style, setStyle] = useState<QuoteStyle>("cafe");
   const [scene, setScene] = useState<QuotePreparedInput | null>(null);
+  const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
+  const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const footer = footerOf(settings.site_url);
@@ -111,6 +157,7 @@ function VerseStudio() {
         key: `${v.dateKey}-${style}-${Date.now()}`,
         share: `“${verseText(v.verses)}” — ${v.verseRef}\n\n☕ Café, Música e Cristo`,
         file: `versiculo-${v.dateKey}`,
+        music: pickMusic(allSongs.data, mus),
       });
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Não consegui buscar o versículo agora.");
@@ -127,6 +174,7 @@ function VerseStudio() {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayKey())} className={`${field} mt-1 font-normal`} />
         </label>
         <StyleChips value={style} onChange={setStyle} />
+        <BackgroundMusic value={mus} onChange={setMus} />
         <button type="button" disabled={busy} onClick={() => void generate()} className="btn-studio">
           {busy ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />} Gerar versículo do dia
         </button>
@@ -143,6 +191,8 @@ function PhraseStudio() {
   const [ref, setRef] = useState("");
   const [style, setStyle] = useState<QuoteStyle>("cafe");
   const [scene, setScene] = useState<QuotePreparedInput | null>(null);
+  const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
+  const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   const footer = footerOf(settings.site_url);
   const generate = () => {
     if (!text.trim()) return;
@@ -155,6 +205,7 @@ function PhraseStudio() {
       key: `frase-${Date.now()}`,
       share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo`,
       file: "frase",
+      music: pickMusic(allSongs.data, mus),
     });
   };
   return (
@@ -175,6 +226,7 @@ function PhraseStudio() {
           <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Salmos 23:1 ou nome da música" className={`${field} mt-1 font-normal`} />
         </label>
         <StyleChips value={style} onChange={setStyle} />
+        <BackgroundMusic value={mus} onChange={setMus} />
         <button type="button" disabled={!text.trim()} onClick={generate} className="btn-studio">
           <Sparkles size={18} /> Gerar vídeo da frase
         </button>
@@ -240,6 +292,7 @@ type QuotePreparedInput = {
   key: string;
   share: string;
   file: string;
+  music?: { url: string; start: number; duration: number; title: string } | undefined;
 };
 
 function footerOf(siteUrl: string | null | undefined) {
@@ -273,7 +326,16 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
         if (dead) return;
         setPrepared(p);
         try {
-          const blob = await makeQuoteVideo(p, (n) => !dead && setProgress(n), ac.signal);
+          let music: QuoteMusic | null = null;
+          if (scene.music) {
+            try {
+              const audio = await loadClipAudio(scene.music.url, scene.music.start, QUOTE_SECONDS, scene.music.duration);
+              music = { audio, start: scene.music.start };
+            } catch {
+              if (!dead) setMsg("Não consegui abrir a música; o vídeo sai sem som.");
+            }
+          }
+          const blob = await makeQuoteVideo(p, (n) => !dead && setProgress(n), ac.signal, music);
           if (!dead) setVideo(blob);
         } catch (e) {
           if ((e as Error).name === "AbortError") return;

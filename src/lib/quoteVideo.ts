@@ -3,7 +3,10 @@
 // Tudo é feito no celular; nada vai para servidor.
 import { ArrayBufferTarget, Muxer } from "@/vendor/mp4-muxer/index.js";
 import { fontsReady, wrap } from "./verseImage";
-import { pickVideoCodec, recorderMime } from "./songStory";
+import { pickAudioCodec, pickVideoCodec, recorderMime, sliceAudio, type AudioCodec, type ClipAudio } from "./songStory";
+
+/** Música de fundo opcional: pedaço já aberto e segundo em que ele começa na música. */
+export type QuoteMusic = { audio: ClipAudio; start: number };
 
 export const QUOTE_FPS = 24;
 export const QUOTE_SECONDS = 10;
@@ -338,10 +341,19 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
 
 const abortErr = () => new DOMException("Cancelado", "AbortError");
 
-async function encodeFast(p: QuotePrepared, vcodec: string, onProgress?: (n: number) => void, signal?: AbortSignal) {
+async function encodeFast(
+  p: QuotePrepared,
+  vcodec: string,
+  music: QuoteMusic | null,
+  acodec: AudioCodec | null,
+  onProgress?: (n: number) => void,
+  signal?: AbortSignal,
+) {
+  const sr = music?.audio.buffer.sampleRate ?? 48000;
   const muxer = new Muxer({
     target: new ArrayBufferTarget(),
     video: { codec: "avc", width: Q_W, height: Q_H, frameRate: QUOTE_FPS },
+    ...(music && acodec ? { audio: { codec: acodec.mux, numberOfChannels: 2, sampleRate: sr } } : {}),
     fastStart: "in-memory",
     firstTimestampBehavior: "offset",
   });
@@ -353,7 +365,39 @@ async function encodeFast(p: QuotePrepared, vcodec: string, onProgress?: (n: num
     },
   });
   venc.configure({ codec: vcodec, width: Q_W, height: Q_H, bitrate: 3_000_000, framerate: QUOTE_FPS, avc: { format: "avc" } });
+  const aenc =
+    music && acodec
+      ? new AudioEncoder({
+          output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+          error: (e) => {
+            failure = e;
+          },
+        })
+      : null;
+  aenc?.configure({ codec: acodec?.codec ?? "mp4a.40.2", sampleRate: sr, numberOfChannels: 2, bitrate: 128_000 });
   try {
+    if (music && aenc) {
+      const a = sliceAudio(music.audio.buffer, Math.max(0, music.start - music.audio.from), QUOTE_SECONDS);
+      const left = a.channels[0] ?? new Float32Array(0);
+      const right = a.channels[1] ?? left;
+      const CH = 4096;
+      for (let off = 0; off < a.length; off += CH) {
+        const n = Math.min(CH, a.length - off);
+        const planar = new Float32Array(n * 2);
+        planar.set(left.subarray(off, off + n), 0);
+        planar.set(right.subarray(off, off + n), n);
+        const ad = new AudioData({
+          format: "f32-planar",
+          sampleRate: sr,
+          numberOfFrames: n,
+          numberOfChannels: 2,
+          timestamp: Math.round((off / sr) * 1e6),
+          data: planar,
+        });
+        aenc.encode(ad);
+        ad.close();
+      }
+    }
     const cv = canvas(Q_W, Q_H);
     const ctx = cv.getContext("2d");
     if (!ctx) throw new Error("Seu navegador não conseguiu desenhar o vídeo.");
@@ -369,7 +413,7 @@ async function encodeFast(p: QuotePrepared, vcodec: string, onProgress?: (n: num
       while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
       if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
     }
-    await venc.flush();
+    await Promise.all([venc.flush(), aenc?.flush()]);
     if (failure) throw failure;
     muxer.finalize();
     onProgress?.(1);
@@ -377,6 +421,7 @@ async function encodeFast(p: QuotePrepared, vcodec: string, onProgress?: (n: num
   } finally {
     try {
       if (venc.state !== "closed") venc.close();
+      if (aenc && aenc.state !== "closed") aenc.close();
     } catch {
       /* já fechado */
     }
@@ -418,11 +463,17 @@ async function recordRealtime(p: QuotePrepared, onProgress?: (n: number) => void
 }
 
 /** Monta o MP4 (rápido com WebCodecs; senão grava em tempo real). */
-export async function makeQuoteVideo(p: QuotePrepared, onProgress?: (n: number) => void, signal?: AbortSignal): Promise<Blob> {
+export async function makeQuoteVideo(
+  p: QuotePrepared,
+  onProgress?: (n: number) => void,
+  signal?: AbortSignal,
+  music: QuoteMusic | null = null,
+): Promise<Blob> {
   const vcodec = await pickVideoCodec();
   if (vcodec) {
     try {
-      return await encodeFast(p, vcodec, onProgress, signal);
+      const acodec = music ? await pickAudioCodec(music.audio.buffer.sampleRate) : null;
+      return await encodeFast(p, vcodec, acodec ? music : null, acodec, onProgress, signal);
     } catch (e) {
       if ((e as Error).name === "AbortError") throw e;
       /* cai para o plano B */

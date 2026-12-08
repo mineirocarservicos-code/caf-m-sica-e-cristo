@@ -689,7 +689,7 @@ export function fakeWave(seed: string, bins = 56): number[] {
 }
 
 /** Copia o trecho do áudio com entrada e saída suaves. */
-function sliceAudio(buffer: AudioBuffer, start: number, seconds: number) {
+export function sliceAudio(buffer: AudioBuffer, start: number, seconds: number) {
   const sr = buffer.sampleRate;
   const from = Math.floor(start * sr);
   const len = Math.max(0, Math.min(Math.floor(seconds * sr), buffer.length - from));
@@ -733,9 +733,9 @@ export async function pickVideoCodec(): Promise<string | null> {
   return null;
 }
 
-type AudioCodec = { codec: string; mux: "aac" | "opus" };
+export type AudioCodec = { codec: string; mux: "aac" | "opus" };
 
-async function pickAudioCodec(sampleRate: number): Promise<AudioCodec | null> {
+export async function pickAudioCodec(sampleRate: number): Promise<AudioCodec | null> {
   if (typeof AudioEncoder === "undefined" || typeof AudioData === "undefined") return null;
   const options: AudioCodec[] = [
     { codec: "mp4a.40.2", mux: "aac" },
