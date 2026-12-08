@@ -315,6 +315,27 @@ export async function adminSetPlan(userId: string, plan: "free" | "pro", until: 
   if (error) throw new Error(error.message);
 }
 
+// ---------------- Colaboradores (admins) ----------------
+
+export type AdminRoles = { admins: Set<string>; owners: Set<string>; iAmOwner: boolean };
+
+export async function adminRoles(): Promise<AdminRoles> {
+  const client = db();
+  const [roles, owner] = await Promise.all([client.rpc("admin_roles"), client.rpc("is_owner")]);
+  if (roles.error) throw new Error(roles.error.message);
+  const rows = (roles.data ?? []) as { user_id: string; is_owner: boolean }[];
+  return {
+    admins: new Set(rows.map((r) => r.user_id)),
+    owners: new Set(rows.filter((r) => r.is_owner).map((r) => r.user_id)),
+    iAmOwner: owner.data === true,
+  };
+}
+
+export async function adminSetAdmin(userId: string, on: boolean) {
+  const { error } = await db().rpc("admin_set_admin", { p_user: userId, p_on: on });
+  if (error) throw new Error(error.message);
+}
+
 // ---------------- Histórico de leitura (alimenta a credencial) ----------------
 
 export async function markBookOpened(userId: string, bookId: string): Promise<void> {

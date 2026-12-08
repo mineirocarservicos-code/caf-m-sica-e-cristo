@@ -4,7 +4,7 @@ import { usePush } from "@/components/PushNotifications";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Crown } from "lucide-react";
 import { useState } from "react";
-import { adminListAccounts, adminListInvites, adminSetPlan, type AccountRow } from "@/lib/account";
+import { adminRoles, adminSetAdmin, adminListAccounts, adminListInvites, adminSetPlan, type AccountRow } from "@/lib/account";
 
 export const Route = createFileRoute("/admin/contas")({
   component: AdminContas,
@@ -23,6 +23,7 @@ function dateInput(iso: string | null): string {
 function AdminContas() {
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useQuery({ queryKey: ["admin-accounts"], queryFn: adminListAccounts });
+  const roles = useQuery({ queryKey: ["admin-roles"], queryFn: adminRoles });
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -47,6 +48,25 @@ function AdminContas() {
       });
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Não foi possível salvar.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toggleAdmin = async (a: AccountRow, on: boolean) => {
+    const who = a.name || a.email;
+    const ask = on
+      ? `Dar acesso de administrador a ${who}? Essa pessoa poderá mexer no painel inteiro (músicas, livros, contas e planos).`
+      : `Tirar o acesso de administrador de ${who}?`;
+    if (!window.confirm(ask)) return;
+    setBusy(a.user_id);
+    setMsg(null);
+    try {
+      await adminSetAdmin(a.user_id, on);
+      await roles.refetch();
+      setMsg(on ? `${who} agora é administrador.` : `${who} não é mais administrador.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Não foi possível agora.");
     } finally {
       setBusy(null);
     }
@@ -134,6 +154,11 @@ function AdminContas() {
                     {a.whatsapp ? ` · ${a.whatsapp}` : ""}
                     {a.interests?.length ? ` · ${a.interests.join(", ")}` : ""}
                   </p>
+                  {roles.data?.admins.has(a.user_id) && (
+                    <span className="mt-1 inline-block rounded-full bg-[var(--coffee)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--cream)]">
+                      {roles.data.owners.has(a.user_id) ? "Dono" : "Administrador"}
+                    </span>
+                  )}
                   <p className="mt-1 text-xs font-semibold">
                     {isPro(a)
                       ? `Pro${a.plan_until ? ` até ${new Date(a.plan_until).toLocaleDateString("pt-BR")}` : " (sem data de fim)"}`
@@ -165,6 +190,20 @@ function AdminContas() {
                       </p>
                     )}
                     <div className="flex flex-wrap gap-2">
+                      {roles.data?.iAmOwner && !roles.data.owners.has(a.user_id) && (
+                        <button
+                          type="button"
+                          disabled={busy === a.user_id}
+                          onClick={() => void toggleAdmin(a, !roles.data!.admins.has(a.user_id))}
+                          className={`rounded-full px-5 py-2 text-sm font-semibold disabled:opacity-50 ${
+                            roles.data.admins.has(a.user_id)
+                              ? "bg-white text-red-700 ring-1 ring-black/10"
+                              : "bg-[var(--brand)] text-[var(--brand-ink)]"
+                          }`}
+                        >
+                          {roles.data.admins.has(a.user_id) ? "Remover admin" : "Adicionar como admin"}
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={busy === a.user_id}
