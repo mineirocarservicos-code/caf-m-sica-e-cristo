@@ -52,10 +52,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          Esta página não carregou
+          Ops! Não consegui abrir esta página
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Algo deu errado. Tente recarregar ou volte ao início.
+          Pode ser que ela precise de uma conta ou do plano Pro. Que tal começar agora? Ou tente de novo em instantes.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -67,6 +67,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Tentar de novo
           </button>
+          <a
+            href="/planos"
+            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+          >
+            Ver os planos
+          </a>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"

@@ -6,21 +6,23 @@ import { shareSite } from "@/lib/shareSite";
 import { rememberInviteCode, sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
 import { CoffeeCup } from "./Decor";
 
-const HI = "Oi, tudo bem? Que bom que você se interessou!";
+const OPS_ACCOUNT = "Ops! Para acessar isso você precisa de uma conta.";
+const OPS_PRO = "Ops! Para acessar este conteúdo você precisa de uma conta Pro.";
+const START = "Que tal começar agora?";
 
 // Quando a pessoa ainda não tem conta
 const REASON_TEXT: Record<GateReason, { title: string; text: string }> = {
-  comment: { title: "Quer comentar?", text: `${HI} Para deixar seu comentário, seu testemunho ou seu amém, crie sua conta grátis. Leva 1 minuto.` },
-  favorite: { title: "Quer guardar nos favoritos?", text: `${HI} Crie sua conta grátis e tenha suas músicas e ministrações favoritas sempre à mão.` },
-  bookmark: { title: "Quer marcar onde parou?", text: `${HI} Crie sua conta grátis e volte ao livro exatamente na página em que parou.` },
-  book: { title: "Quer folhear o livro?", text: `${HI} Para ler os livros, crie sua conta grátis. É rapidinho e não custa nada.` },
-  "book-pro": { title: "Este livro é do plano Pro", text: `${HI} Entre ou crie sua conta grátis para continuar. O plano Pro libera a biblioteca inteira.` },
-  playlist: { title: "Quer criar suas playlists?", text: `${HI} Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro.` },
-  kids: { title: "Quer baixar as atividades?", text: `${HI} Crie sua conta grátis para baixar atividades. O plano Pro libera centenas delas.` },
+  comment: { title: "Quer comentar?", text: `${OPS_ACCOUNT} Crie sua conta grátis para deixar seu comentário, seu testemunho ou seu amém. ${START}` },
+  favorite: { title: "Quer guardar nos favoritos?", text: `${OPS_ACCOUNT} Crie sua conta grátis e tenha suas músicas favoritas sempre à mão. ${START}` },
+  bookmark: { title: "Quer marcar onde parou?", text: `${OPS_ACCOUNT} Crie sua conta grátis e volte ao livro na página em que parou. ${START}` },
+  book: { title: "Quer continuar lendo?", text: `${OPS_ACCOUNT} Crie sua conta grátis para ler o livro inteiro. É rapidinho e não custa nada. ${START}` },
+  "book-pro": { title: "Este livro é do plano Pro", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis para continuar. O plano Pro libera a biblioteca inteira. ${START}` },
+  playlist: { title: "Quer criar suas playlists?", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro. ${START}` },
+  kids: { title: "Quer baixar as atividades?", text: `${OPS_ACCOUNT} Crie sua conta grátis. O plano Pro libera centenas de atividades. ${START}` },
   invite: { title: "Venha tomar um café com a gente ☕", text: "Crie sua conta grátis: favorite músicas, comente, marque a página dos livros e muito mais. Leva 1 minuto." },
   friend: { title: "Você ganhou um convite ☕", text: "Um amigo do time Café, Música e Cristo te convidou! Crie sua conta grátis e ganhe 30 dias de plano Pro, sem pagar nada." },
   welcome: { title: "Bem-vindo ao time!", text: "" },
-  generic: { title: "Entre no Café", text: `${HI} Crie sua conta grátis ou entre para continuar.` },
+  generic: { title: "Entre no Café", text: `${OPS_ACCOUNT} Crie sua conta grátis ou entre. ${START}` },
 };
 
 // Quando a pessoa tem conta grátis e tentou algo do plano Pro
@@ -28,14 +30,14 @@ const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
   comment: { title: "Quase lá!", text: "" },
   favorite: { title: "Quase lá!", text: "" },
   bookmark: { title: "Quase lá!", text: "" },
-  book: { title: "Este livro é do plano Pro", text: `${HI} Para ler este livro por inteiro, você precisa ser Pro. Com ele, a biblioteca completa fica liberada.` },
-  "book-pro": { title: "Este livro é do plano Pro", text: `${HI} Para ler este livro por inteiro, você precisa ser Pro. Com ele, a biblioteca completa fica liberada.` },
-  playlist: { title: "Playlists são do plano Pro", text: `${HI} Para criar e guardar suas playlists, você precisa ser Pro.` },
-  kids: { title: "Atividades completas são Pro", text: `${HI} Para baixar centenas de atividades Kids, você precisa ser Pro.` },
+  book: { title: "Este livro é do plano Pro", text: `${OPS_PRO} Com o Pro, a biblioteca completa fica liberada. ${START}` },
+  "book-pro": { title: "Este livro é do plano Pro", text: `${OPS_PRO} Com o Pro, a biblioteca completa fica liberada. ${START}` },
+  playlist: { title: "Playlists são do plano Pro", text: `${OPS_PRO} Com ele você cria e guarda suas playlists. ${START}` },
+  kids: { title: "Atividades completas são Pro", text: `${OPS_PRO} Baixe centenas de atividades Kids. ${START}` },
   invite: { title: "Seja Pro", text: "Libere tudo no Café." },
   friend: { title: "Você ganhou um convite ☕", text: "" },
   welcome: { title: "Bem-vindo ao Pro! 👑", text: "Seu amigo te deu 30 dias de plano Pro grátis. Aproveite a biblioteca completa, as playlists e tudo mais." },
-  generic: { title: "Isso é do plano Pro", text: `${HI} Veja o que o plano Pro libera para você.` },
+  generic: { title: "Isso é do plano Pro", text: `${OPS_PRO} Veja o que o Pro libera para você. ${START}` },
 };
 
 const PLANS_TEXT: Record<GateReason, string> = {

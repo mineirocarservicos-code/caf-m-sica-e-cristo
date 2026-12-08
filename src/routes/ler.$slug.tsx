@@ -34,7 +34,7 @@ import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
 // Leitor do e-book: tela própria, sem o menu do site, com cabeçalho e rodapé estilo player.
-const PREVIEW_PAGES = 4;
+const PREVIEW_PAGES = 5;
 
 export const Route = createFileRoute("/ler/$slug")({
   loader: async ({ params }) => ({ book: await safe(getBookBySlug(params.slug)) }),
@@ -47,7 +47,25 @@ export const Route = createFileRoute("/ler/$slug")({
     }),
   }),
   component: Ler,
+  errorComponent: ReaderError,
 });
+
+function ReaderError() {
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--bg)] px-6 text-center text-[var(--text)]">
+      <p className="text-2xl font-extrabold">Ops! Não consegui abrir este livro</p>
+      <p className="max-w-xs text-[var(--text-muted)]">
+        Talvez você precise de uma conta ou do plano Pro para acessar. Que tal começar agora?
+      </p>
+      <Link to="/planos" className="btn btn-primary">
+        Ver o plano Pro
+      </Link>
+      <Link to="/livros" className="btn btn-outline">
+        Voltar aos livros
+      </Link>
+    </div>
+  );
+}
 
 function Ler() {
   const { slug } = Route.useParams();
@@ -86,7 +104,8 @@ function Ler() {
     return fromBook.length > stored.length ? fromBook : stored;
   }, [book?.toc, textsQ.data]);
 
-  const totalPages = urlsQ.data?.length ?? 0;
+  // sem acesso: a capa + 5 páginas de prévia; com acesso: o livro todo
+  const totalPages = Math.min(urlsQ.data?.length ?? 0, need !== null ? 1 + PREVIEW_PAGES : Number.MAX_SAFE_INTEGER);
   const visible = useMemo(() => {
     if (!totalPages) return [];
     const p = Math.min(page, totalPages - 1);
@@ -146,11 +165,10 @@ function Ler() {
     else void router.navigate({ to: "/livros" });
   };
 
-  // sem permissão: só a capa aparece (o livro fica fechado e não folheia)
+  // sem acesso: todo livro mostra a capa + 5 páginas para a pessoa conhecer, depois pede conta ou Pro
   const locked = need !== null;
-  // livro Pro: todo mundo folheia a capa + 4 páginas de prévia; os demais bloqueados mostram só a capa
-  const preview = locked && book?.access === "pro";
-  const urls = locked ? (urlsQ.data ?? []).slice(0, preview ? 1 + PREVIEW_PAGES : 1) : (urlsQ.data ?? []);
+  const preview = locked;
+  const urls = locked ? (urlsQ.data ?? []).slice(0, 1 + PREVIEW_PAGES) : (urlsQ.data ?? []);
   const askAccess = () => (need === "account" ? openAuth("book") : openPlans("book-pro"));
   const ratio = book?.page_width && book.page_height ? book.page_width / book.page_height : 148 / 210;
   const total = urls.length;
@@ -449,7 +467,9 @@ function LockFooter({
   ctl: { canPrev: boolean; prev: () => void; next: () => void; label: string };
 }) {
   const text = preview
-    ? `Prévia grátis: ${PREVIEW_PAGES} páginas. O livro inteiro é para quem é Pro.`
+    ? kind === "account"
+      ? `Prévia grátis: ${PREVIEW_PAGES} páginas. Crie sua conta para continuar.`
+      : `Prévia grátis: ${PREVIEW_PAGES} páginas. O livro inteiro é para quem é Pro.`
     : kind === "account"
       ? "Crie sua conta grátis para folhear este livro"
       : "Só quem é Pro folheia este livro";
