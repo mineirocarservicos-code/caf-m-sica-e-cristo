@@ -50,6 +50,7 @@ export type QuotePrepared = {
   vignette: HTMLCanvasElement;
   rich: { t: string; b: boolean }[][];
   hero: HTMLImageElement | null;
+  bg: HTMLImageElement | null;
 };
 
 function canvas(w: number, h: number) {
@@ -82,9 +83,22 @@ function loadHero(): Promise<HTMLImageElement | null> {
   return heroCache;
 }
 
+/** Fundo padrão do tema claro (public/estudio/fundo-claro.png, 1080 × 1920). */
+let bgCache: Promise<HTMLImageElement | null> | null = null;
+function loadBg(): Promise<HTMLImageElement | null> {
+  bgCache ??= new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = "/estudio/fundo-claro.png";
+  });
+  return bgCache;
+}
+
 export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
   await fontsReady();
   const hero = await loadHero();
+  const bg = scene.style === "clean" ? await loadBg() : null;
   const pal = PALETTES[scene.style];
   // grão de filme (3 variações, trocadas a cada quadro)
   const grain: HTMLCanvasElement[] = [];
@@ -121,9 +135,9 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
   if (scene.style === "clean") {
     const hi = new Set(marked.length ? marked.flatMap((w) => w.split(/\s+/)) : autoHighlight(text));
     const words = text.split(/\s+/).map((w) => ({ w, b: hi.has(w.toLowerCase().replace(/[^\p{L}]/gu, "")) }));
-    const AREA_W = 740;
-    const AREA_H = 640;
-    let size = 92;
+    const AREA_W = 780;
+    const AREA_H = 880;
+    let size = 84;
     let rich: { t: string; b: boolean }[][] = [];
     for (; size >= 44; size -= 4) {
       const reg = `500 ${size}px Inter, sans-serif`;
@@ -147,7 +161,7 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
       if (line.length) rich.push(line);
       if (rich.length * size * 1.24 <= AREA_H) break;
     }
-    return { scene, pal, lines: rich.map((l) => l.map((x) => x.t).join(" ")), fontSize: size, grain, vignette, rich, hero };
+    return { scene, pal, lines: rich.map((l) => l.map((x) => x.t).join(" ")), fontSize: size, grain, vignette, rich, hero, bg };
   }
 
   // tamanho da letra: o maior que cabe na área do texto
@@ -160,7 +174,7 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
     lines = wrap(m, text, AREA_W);
     if (lines.length * fontSize * 1.28 <= AREA_H) break;
   }
-  return { scene, pal, lines, fontSize, grain, vignette, rich: [], hero };
+  return { scene, pal, lines, fontSize, grain, vignette, rich: [], hero, bg };
 }
 
 /** "342/365": dia do ano de uma data AAAA-MM-DD. */
@@ -302,6 +316,7 @@ function finishFilm(ctx: CanvasRenderingContext2D, p: QuotePrepared, frame: numb
   const { pal } = p;
   const light = p.scene.style === "clean";
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (light) return; // fundo liso e limpo, sem grão
   const gr = p.grain[frame % 3]!;
   const ox = (frame * 37) % 90;
   const oy = (frame * 53) % 160;
@@ -325,57 +340,42 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
   ctx.closePath();
 }
 
-/** Estilo clean: papel claro, cartão arredondado, palavra de destaque, disco e xícara pequenos. */
+/** Estilo clean: fundo padrão (imagem), selo, frase com palavra em destaque e referência. */
 function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
   const { pal, scene } = p;
-  // cartão e formas suaves (como camadas de papel)
-  ctx.save();
-  rr(ctx, 90, 130, 900, 1660, 80);
-  ctx.fillStyle = "rgba(255,255,255,0.78)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(78,47,24,0.14)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  rr(ctx, 90, 130, 900, 1660, 80);
-  ctx.clip();
-  rr(ctx, 560, 1480, 600, 600, 110);
-  ctx.fillStyle = "rgba(78,47,24,0.045)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(78,47,24,0.12)";
-  ctx.stroke();
-  ctx.restore();
-
-  // disco com a xícara (pequeno) e nome
-  drawVinyl(ctx, p, t, 540, 400, 150);
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#4e2f18";
-  ctx.globalAlpha = ease(t / 0.8);
-  ctx.font = "800 40px Inter, sans-serif";
-  ctx.fillText("Café, Música e Cristo", 540, 640);
-  ctx.globalAlpha = 1;
+  // fundo padrão do tema claro (a logo já vem na imagem)
+  if (p.bg) {
+    ctx.drawImage(p.bg, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = "#e8e4de";
+    ctx.fillRect(0, 0, W, H);
+    rr(ctx, 70, 77, 930, 1760, 90);
+    ctx.fillStyle = "#e6dac8";
+    ctx.fill();
+  }
+  const X = 150;
 
   // selo com o título
   const label = scene.kicker.toUpperCase();
   ctx.font = "800 36px Inter, sans-serif";
   const bw = ctx.measureText(label).width + 64;
-  const pa = ease((t - 0.2) / 0.6);
-  ctx.globalAlpha = pa;
-  rr(ctx, 170, 760, bw, 76, 22);
+  ctx.globalAlpha = ease(t / 0.6);
+  rr(ctx, X, 470, bw, 76, 22);
   ctx.fillStyle = "#4e2f18";
   ctx.fill();
   ctx.fillStyle = "#f4f0e8";
   ctx.textAlign = "left";
-  ctx.fillText(label, 202, 811);
+  ctx.fillText(label, X + 32, 521);
   ctx.globalAlpha = 1;
 
   // texto à esquerda, linha por linha, com destaque
   const lh = p.fontSize * 1.24;
-  const top = 900;
+  const top = 620;
   p.rich.forEach((line, i) => {
-    const a = ease((t - 0.8 - i * 0.5) / 0.7);
+    const a = ease((t - 0.6 - i * 0.5) / 0.7);
     if (a <= 0) return;
     ctx.globalAlpha = a;
-    let x = 170;
+    let x = X;
     const y = top + i * lh + p.fontSize + (1 - a) * 30;
     ctx.font = `500 ${p.fontSize}px Inter, sans-serif`;
     const space = ctx.measureText(" ").width;
@@ -390,26 +390,26 @@ function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
 
   // referência em caixinha
   const endY = top + p.rich.length * lh;
-  const ra = ease((t - 1.1 - p.rich.length * 0.5) / 0.7);
+  const ra = ease((t - 0.9 - p.rich.length * 0.5) / 0.7);
   if (ra > 0 && scene.reference) {
     ctx.globalAlpha = ra;
     ctx.font = "700 38px Inter, sans-serif";
     const rw = ctx.measureText(scene.reference).width + 56;
-    const ry = Math.min(1600, endY + 50);
-    rr(ctx, 170, ry, rw, 70, 20);
+    const ry = Math.min(1560, endY + 50);
+    rr(ctx, X, ry, rw, 70, 20);
     ctx.strokeStyle = "rgba(78,47,24,0.45)";
     ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = "#4e2f18";
-    ctx.fillText(scene.reference, 198, ry + 49);
+    ctx.fillText(scene.reference, X + 28, ry + 49);
     ctx.globalAlpha = 1;
   }
 
-  // rodapé
+  // rodapé (ao lado da xícara do fundo)
   ctx.textAlign = "left";
   ctx.font = "600 32px Inter, sans-serif";
   ctx.fillStyle = "rgba(78,47,24,0.6)";
-  ctx.fillText(scene.footer, 170, 1720);
+  ctx.fillText(scene.footer, 360, 1775);
 }
 
 
