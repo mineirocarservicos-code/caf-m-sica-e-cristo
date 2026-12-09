@@ -95,10 +95,13 @@ try {
   const put = await fetch(url, { method: "PUT", headers: { "content-type": "video/mp4", "x-upsert": "true" }, body: fs.readFileSync(out) });
   if (!put.ok) throw new Error(`envio ${put.status}: ${(await put.text()).slice(0, 200)}`);
 
-  const caption = job.caption
+  const link = `https://${job.footer}`;
+  let caption = job.caption
     .replaceAll("{texto}", text)
     .replaceAll("{ref}", reference || "Café, Música e Cristo")
-    .replaceAll("{site}", job.footer);
+    .replaceAll("{site}", link);
+  // o link do site sempre vai na descrição
+  if (!caption.includes("cafemusicaecristo")) caption += `\n\n🔗 ${link}`;
   if (!job.instagram) {
     // sem Instagram conectado: deixa o vídeo pronto e avisa no celular
     await api({ action: "ready", slot: job.slot, caption, kind: job.kind });

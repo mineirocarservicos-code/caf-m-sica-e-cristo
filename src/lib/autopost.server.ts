@@ -188,7 +188,8 @@ export async function claim(origin: string): Promise<Job | null> {
     }
   }
 
-  const host = origin.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+  const host = "www.cafemusicaecristo.com.br";
+  void origin;
   return {
     slot: due.slot,
     dateKey: brt().key,

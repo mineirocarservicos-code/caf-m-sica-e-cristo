@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
+import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "@/components/site/StoryEditor";
@@ -297,7 +297,7 @@ function VerseStudio() {
       style,
       footer,
       key: `${date}-${pick.verseRef}-${style}-${Date.now()}`,
-      share: `“${text}” — ${pick.verseRef}\n\n☕ Café, Música e Cristo`,
+      share: `“${text}” — ${pick.verseRef}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
@@ -367,7 +367,7 @@ function PhraseStudio() {
       style,
       footer,
       key: `frase-${Date.now()}`,
-      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo`,
+      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
       file: "frase",
       music: pickMusic(allSongs.data, mus),
     });
@@ -460,9 +460,12 @@ type QuotePreparedInput = {
   music?: { url: string; start: number; duration: number; title: string } | undefined;
 };
 
-function footerOf(siteUrl: string | null | undefined) {
-  const u = (siteUrl || (typeof window !== "undefined" ? window.location.origin : "")).replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
-  return u || "Café, Música e Cristo";
+const SITE_HOST = "www.cafemusicaecristo.com.br";
+const SITE_LINK = `https://${SITE_HOST}`;
+
+/** Endereço que aparece no rodapé do vídeo. */
+function footerOf(_siteUrl?: string | null) {
+  return SITE_HOST;
 }
 
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
@@ -586,6 +589,15 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
       <div className="mt-1 grid gap-2">
         <button type="button" disabled={!ready} onClick={() => void share()} className="btn-studio">
           <Send size={18} /> Compartilhar
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(scene.share).then(() => setMsg("Texto com o link copiado. Cole na descrição ou no status."));
+          }}
+          className="btn-studio btn-studio-alt"
+        >
+          <Copy size={18} /> Copiar texto com o link
         </button>
         <div className="grid grid-cols-2 gap-2">
           <button
