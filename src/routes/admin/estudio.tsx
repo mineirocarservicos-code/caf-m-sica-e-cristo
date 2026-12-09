@@ -85,6 +85,11 @@ const STUDIO_CSS = `
 .studio .btn-mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9999px;background:var(--surface-3);color:var(--text);border:1px solid var(--edge);font-size:13px;font-weight:700;white-space:nowrap}
 .studio .st-verse{border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--edge)}
 .studio .st-row{display:flex;gap:8px}
+.studio .st-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;font-size:13px;font-weight:800}
+.studio .st-badge-ok{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid rgba(34,197,94,.5)}
+.studio .st-badge-err{background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.5)}
+.studio .st-badge-wait{background:rgba(245,158,11,.16);color:#fbbf24;border:1px solid rgba(245,158,11,.5)}
+.studio .st-badge-off{background:var(--surface-3);color:var(--text-muted);border:1px solid var(--edge)}
 .studio .st-bar{position:relative;height:56px;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);touch-action:none;cursor:pointer;overflow:hidden;background-image:repeating-linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 8px)}
 .studio .st-win{position:absolute;top:0;bottom:0;min-width:34px;border-radius:10px;background:color-mix(in oklab,var(--brand) 55%,transparent);border:2px solid var(--brand);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--brand-ink);pointer-events:none}
 .studio .st-win b{background:var(--brand);padding:1px 6px;border-radius:6px}
@@ -652,6 +657,38 @@ function AutoStudio() {
     if (q.data && !cfg) setCfg(q.data.config);
   }, [q.data, cfg]);
 
+  // ao colar o token, conecta sozinho
+  const [tokState, setTokState] = useState<{ s: "idle" | "checking" | "error"; msg?: string }>({ s: "idle" });
+  const refetch = q.refetch;
+  useEffect(() => {
+    const tk = token.trim();
+    if (tk.length < 30) {
+      setTokState({ s: "idle" });
+      return;
+    }
+    setTokState({ s: "checking" });
+    let dead = false;
+    const id = setTimeout(() => {
+      void (async () => {
+        try {
+          await autoApi("POST", { action: "connect", token: tk });
+          if (dead) return;
+          setToken("");
+          setTokState({ s: "idle" });
+          const r = await refetch();
+          const fresh = r.data?.config;
+          if (fresh) setCfg((c) => (c ? { ...c, hasToken: fresh.hasToken, igUsername: fresh.igUsername } : fresh));
+        } catch (e) {
+          if (!dead) setTokState({ s: "error", msg: e instanceof Error ? e.message : "Token não aceito." });
+        }
+      })();
+    }, 700);
+    return () => {
+      dead = true;
+      clearTimeout(id);
+    };
+  }, [token, refetch]);
+
   if (q.isLoading || !cfg) return <p className="text-sm">Carregando…</p>;
   if (q.error) return <p className="text-sm font-semibold text-red-700">{(q.error as Error).message}</p>;
   const set = (v: Partial<AutoCfg>) => setCfg({ ...cfg, ...v });
@@ -683,27 +720,26 @@ function AutoStudio() {
       <section className="space-y-3 rounded-2xl bg-white/80 p-4">
         <h2 className="text-lg font-bold">Instagram automático (opcional)</h2>
         <p className="text-xs text-[var(--muted-ink)]">Sem conectar, o vídeo fica pronto no horário e você recebe um aviso para compartilhar.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {cfg.hasToken ? (
+            <span className="st-badge st-badge-ok">● Conectado{cfg.igUsername ? ` · @${cfg.igUsername}` : ""}</span>
+          ) : tokState.s === "checking" ? (
+            <span className="st-badge st-badge-wait">Verificando o token…</span>
+          ) : tokState.s === "error" ? (
+            <span className="st-badge st-badge-err">● Token não aceito</span>
+          ) : (
+            <span className="st-badge st-badge-off">● Não conectado</span>
+          )}
+        </div>
         {cfg.hasToken ? (
-          <div className="space-y-2">
-            <p className="text-sm font-semibold">Conectado{cfg.igUsername ? ` como @${cfg.igUsername}` : ""} ✅</p>
-            <button type="button" disabled={busy} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-black/10" onClick={() => void run(async () => { await autoApi("POST", { action: "disconnect" }); return "Desconectado."; })}>
-              Desconectar
-            </button>
-          </div>
+          <button type="button" disabled={busy} className="btn-mini" onClick={() => void run(async () => { await autoApi("POST", { action: "disconnect" }); return "Desconectado."; })}>
+            Desconectar
+          </button>
         ) : (
           <div className="space-y-2">
-            <p className="text-xs text-[var(--muted-ink)]">
-              Cole aqui o token do Instagram (a conta precisa ser Profissional: Criador ou Empresa). Eu te passo o passo a passo no chat.
-            </p>
-            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token do Instagram" className={field} />
-            <button
-              type="button"
-              disabled={busy || !token.trim()}
-              className="btn-studio"
-              onClick={() => void run(async () => { const r = (await autoApi("POST", { action: "connect", token })) as { username?: string }; setToken(""); return `Conectado como @${r.username ?? ""}!`; })}
-            >
-              Conectar
-            </button>
+            <p className="text-xs text-[var(--muted-ink)]">Cole o token do Instagram aqui. Ele conecta e salva sozinho (a conta precisa ser Profissional).</p>
+            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Cole o token do Instagram" className={field} />
+            {tokState.s === "error" && <p className="text-sm font-semibold text-red-700">{tokState.msg}</p>}
           </div>
         )}
       </section>
