@@ -33,7 +33,8 @@ export function useVerseShare(data: DailyVerse | undefined, ref?: string): Share
   const text = verseText(data.verses);
   return {
     title: `Versículo do dia — ${data.verseRef}`,
-    text: `“${text}” — ${data.verseRef}\n\n☕ Versículo do dia · Café, Música e Cristo`,
+    // a imagem já traz o versículo; na mensagem vai só o nome e o link
+    text: "☕ Café, Música e Cristo",
     url: `${origin.replace(/\/$/, "")}/versiculo-do-dia${ref ? `?v=${encodeURIComponent(ref)}` : ""}`,
     imageName: `versiculo-do-dia-${data.dateKey}.png`,
     getImage: () =>

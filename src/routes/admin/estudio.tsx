@@ -325,7 +325,7 @@ function VerseStudio() {
       style,
       footer,
       key: `${date}-${refText}-${style}-${Date.now()}`,
-      share: `“${text.trim().replace(/\*/g, "")}” — ${refText.trim()}\n\n☕ Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
+      share: `☕ Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
@@ -419,7 +419,7 @@ function PhraseStudio() {
       style,
       footer,
       key: `frase-${Date.now()}`,
-      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo\n🎧 ${siteLink()}`,
+      share: `☕ Café, Música e Cristo\n🎧 ${siteLink()}`,
       file: "frase",
       music: pickMusic(allSongs.data, mus),
     });

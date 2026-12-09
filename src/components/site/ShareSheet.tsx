@@ -35,10 +35,22 @@ export function ShareSheet({
   const [busy, setBusy] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [canNative, setCanNative] = useState(false);
+  const [pre, setPre] = useState<Blob | null>(null);
 
   useEffect(() => {
     setCanNative(typeof navigator !== "undefined" && !!navigator.share);
   }, []);
+
+  // prepara a imagem assim que a janela abre, para o compartilhar responder na hora
+  useEffect(() => {
+    if (!open || !payload.getImage) return;
+    let dead = false;
+    void payload.getImage().then((b) => !dead && setPre(b)).catch(() => undefined);
+    return () => {
+      dead = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, payload.imageName]);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +74,7 @@ export function ShareSheet({
     try {
       const nav = navigator as Nav;
       if (payload.getImage) {
-        const blob = await payload.getImage();
+        const blob = pre ?? (await payload.getImage());
         const file = new File([blob], payload.imageName ?? "cafe-musica-e-cristo.png", { type: "image/png" });
         if (nav.canShare?.({ files: [file] })) {
           await nav.share({ files: [file], text: message });
@@ -79,7 +91,13 @@ export function ShareSheet({
     }
   };
 
+  // com imagem, o WhatsApp só recebe a figura pelo compartilhar do celular (o wa.me manda só texto)
+  const sendsImage = !!payload.getImage && canNative;
   const whatsapp = () => {
+    if (sendsImage) {
+      void native();
+      return;
+    }
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank", "noopener");
   };
 
@@ -165,7 +183,7 @@ export function ShareSheet({
         <Option
           icon={<MessageCircle size={22} />}
           label="WhatsApp"
-          hint="Enviar para um contato ou grupo"
+          hint={sendsImage ? "Envia a imagem: escolha o WhatsApp, o contato ou o grupo" : "Enviar para um contato ou grupo"}
           onClick={whatsapp}
           accent="#25D366"
         />
