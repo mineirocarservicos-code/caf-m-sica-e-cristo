@@ -444,6 +444,17 @@ export async function getDailyVerse(key = todayKey()): Promise<DailyVerse> {
   };
 }
 
+/** Versículo da lista do site pela posição (para "trocar versículo") ou por uma referência digitada. */
+export async function getVerseOption(opt: { index: number } | { ref: string }): Promise<{ verseRef: string; verses: Verse[] }> {
+  const books = await loadBooks();
+  const refText = "ref" in opt ? opt.ref : DAILY[((opt.index % DAILY.length) + DAILY.length) % DAILY.length]!.verse;
+  const ref = parseReference(refText, books);
+  if (!ref) throw new Error("Não achei essa referência. Tente assim: Sl 23:1 ou João 3:16");
+  const verses = finishText(await getVerses(ref));
+  if (!verses.length) throw new Error("Não achei esse versículo.");
+  return { verseRef: formatRef(ref), verses };
+}
+
 export function verseText(verses: Verse[]): string {
   return verses.map((v) => v.text).join(" ");
 }

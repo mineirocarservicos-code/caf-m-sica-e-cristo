@@ -49,6 +49,7 @@ export type QuotePrepared = {
   grain: HTMLCanvasElement[];
   vignette: HTMLCanvasElement;
   rich: { t: string; b: boolean }[][];
+  hero: HTMLImageElement | null;
 };
 
 function canvas(w: number, h: number) {
@@ -69,8 +70,21 @@ function rand(seed: number) {
 
 const SERIF = "Georgia, 'Times New Roman', serif";
 
+/** Imagem da caneca (public/estudio/caneca.png). Se não existir, usa o disco desenhado. */
+let heroCache: Promise<HTMLImageElement | null> | null = null;
+function loadHero(): Promise<HTMLImageElement | null> {
+  heroCache ??= new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = "/estudio/caneca.png";
+  });
+  return heroCache;
+}
+
 export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
   await fontsReady();
+  const hero = await loadHero();
   const pal = PALETTES[scene.style];
   // grão de filme (3 variações, trocadas a cada quadro)
   const grain: HTMLCanvasElement[] = [];
@@ -133,7 +147,7 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
       if (line.length) rich.push(line);
       if (rich.length * size * 1.24 <= AREA_H) break;
     }
-    return { scene, pal, lines: rich.map((l) => l.map((x) => x.t).join(" ")), fontSize: size, grain, vignette, rich };
+    return { scene, pal, lines: rich.map((l) => l.map((x) => x.t).join(" ")), fontSize: size, grain, vignette, rich, hero };
   }
 
   // tamanho da letra: o maior que cabe na área do texto
@@ -146,7 +160,7 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
     lines = wrap(m, text, AREA_W);
     if (lines.length * fontSize * 1.28 <= AREA_H) break;
   }
-  return { scene, pal, lines, fontSize, grain, vignette, rich: [] };
+  return { scene, pal, lines, fontSize, grain, vignette, rich: [], hero };
 }
 
 /** "342/365": dia do ano de uma data AAAA-MM-DD. */
@@ -173,7 +187,26 @@ const ease = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
 const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
 
+function drawHero(ctx: CanvasRenderingContext2D, img: HTMLImageElement, t: number, cx: number, cy: number, R: number) {
+  const h = R * 2.5;
+  const w = h * (img.naturalWidth / img.naturalHeight);
+  const bob = Math.sin(t * 1.6) * 8;
+  ctx.save();
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + h * 0.46, w * 0.34, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(cx, cy + bob);
+  ctx.rotate(Math.sin(t * 0.9) * 0.025);
+  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.restore();
+}
+
 function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number, cx = 540, cy = 520, R = 250) {
+  if (p.hero) {
+    drawHero(ctx, p.hero, t, cx, cy, R);
+    return;
+  }
   const k = R / 250;
   const rot = t * ((Math.PI * 2 * 33.3) / 60) * 3; // um pouco mais rápido que o real, para ver o giro
   ctx.save();
@@ -321,8 +354,8 @@ function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
   ctx.fillText("Café, Música e Cristo", 540, 640);
   ctx.globalAlpha = 1;
 
-  // selo (dia do ano ou título)
-  const label = (scene.badge ?? scene.kicker).toUpperCase();
+  // selo com o título
+  const label = scene.kicker.toUpperCase();
   ctx.font = "800 36px Inter, sans-serif";
   const bw = ctx.measureText(label).width + 64;
   const pa = ease((t - 0.2) / 0.6);
@@ -379,6 +412,159 @@ function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
   ctx.fillText(scene.footer, 170, 1720);
 }
 
+
+function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.quadraticCurveTo(x, y, x, y + r);
+  ctx.quadraticCurveTo(x, y, x - r, y);
+  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.fill();
+}
+
+/** Um fundo diferente para cada estilo. */
+function drawBackdrop(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
+  const { pal, scene } = p;
+  const r = rand(scene.style === "cafe" ? 11 : scene.style === "papel" ? 23 : 5);
+
+  if (scene.style === "cafe") {
+    // luz quente de cima e bolhas de luz (bokeh) subindo devagar, como um café à noite
+    const top = ctx.createRadialGradient(540, 0, 0, 540, 0, 1300);
+    top.addColorStop(0, "rgba(227,168,92,0.30)");
+    top.addColorStop(1, "rgba(227,168,92,0)");
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 16; i++) {
+      const x = r() * W;
+      const rad = 50 + r() * 110;
+      const sp = 14 + r() * 24;
+      const y = H + rad - ((r() * (H + 2 * rad) + t * sp) % (H + 2 * rad));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(240,184,100,${0.16 + r() * 0.14})`);
+      g.addColorStop(0.7, "rgba(240,184,100,0.05)");
+      g.addColorStop(1, "rgba(240,184,100,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // vapor de café subindo
+    ctx.strokeStyle = "rgba(244,226,190,0.07)";
+    ctx.lineWidth = 36;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const x = 200 + i * 230;
+      const ph = t * 0.5 + i * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x, H);
+      ctx.bezierCurveTo(x + Math.sin(ph) * 90, H * 0.7, x - Math.sin(ph + 1) * 90, H * 0.4, x + Math.sin(ph + 2) * 60, 0);
+      ctx.stroke();
+    }
+    // filete fino no topo e embaixo
+    ctx.strokeStyle = "rgba(227,168,92,0.5)";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(140, 220);
+    ctx.lineTo(940, 220);
+    ctx.moveTo(140, 1740);
+    ctx.lineTo(940, 1740);
+    ctx.stroke();
+    return;
+  }
+
+  if (scene.style === "papel") {
+    // manchas de tempo
+    for (let i = 0; i < 9; i++) {
+      const x = r() * W;
+      const y = r() * H;
+      const rad = 140 + r() * 260;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(120,70,30,${0.07 + r() * 0.08})`);
+      g.addColorStop(1, "rgba(120,70,30,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // fibras do papel
+    ctx.strokeStyle = "rgba(90,55,25,0.10)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 160; i++) {
+      const x = r() * W;
+      const y = r() * H;
+      const a = r() * Math.PI;
+      const l = 14 + r() * 36;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+    // pauta de partitura (cinco linhas) no topo e embaixo
+    ctx.strokeStyle = "rgba(90,50,20,0.35)";
+    ctx.lineWidth = 2.5;
+    for (const y0 of [195, 1700]) {
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(110, y0 + i * 16);
+        ctx.lineTo(970, y0 + i * 16);
+        ctx.stroke();
+      }
+    }
+    // moldura de livro antigo com cantos
+    ctx.strokeStyle = "rgba(90,50,20,0.7)";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(50, 50, W - 100, H - 100);
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(68, 68, W - 136, H - 136);
+    ctx.fillStyle = "rgba(90,50,20,0.7)";
+    for (const [x, y] of [[50, 50], [W - 50, 50], [50, H - 50], [W - 50, H - 50]] as const) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillRect(-14, -14, 28, 28);
+      ctx.restore();
+    }
+    return;
+  }
+
+  // vinho: cortina de veludo, raios dourados e brilhos que piscam
+  for (let i = 0; i < 9; i++) {
+    const x = (i / 9) * W;
+    const g = ctx.createLinearGradient(x, 0, x + W / 9, 0);
+    g.addColorStop(0, "rgba(0,0,0,0.22)");
+    g.addColorStop(0.5, "rgba(255,160,170,0.07)");
+    g.addColorStop(1, "rgba(0,0,0,0.22)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x, 0, W / 9 + 1, H);
+  }
+  ctx.save();
+  ctx.translate(540, 520);
+  ctx.rotate(t * 0.1);
+  for (let i = 0; i < 14; i++) {
+    ctx.rotate((Math.PI * 2) / 14);
+    ctx.fillStyle = `rgba(${pal.rays},0.08)`;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(1500, -90);
+    ctx.lineTo(1500, 90);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.fillStyle = `rgba(${pal.dust},0.9)`;
+  for (let i = 0; i < 26; i++) {
+    const x = r() * W;
+    const y = r() * H;
+    const tw = Math.max(0, Math.sin(t * 2 + i * 1.7));
+    ctx.globalAlpha = tw * 0.9;
+    sparkle(ctx, x, y, 8 + r() * 14);
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = `rgba(${pal.rays},0.6)`;
+  ctx.lineWidth = 3;
+  rr(ctx, 54, 54, W - 108, H - 108, 40);
+  ctx.stroke();
+}
+
 /** Desenha um quadro (canvas de 720 × 1280). `t` = segundos desde o início. */
 export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number, frame = 0) {
   const { pal, scene } = p;
@@ -396,51 +582,7 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
     return;
   }
 
-  // brilho que passeia
-  const gx = 540 + Math.sin(t * 0.6) * 220;
-  const gy = 520 + Math.cos(t * 0.45) * 160;
-  const glow = ctx.createRadialGradient(gx, gy, 20, gx, gy, 900);
-  glow.addColorStop(0, `rgba(${pal.rays},0.28)`);
-  glow.addColorStop(1, `rgba(${pal.rays},0)`);
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  // raios giratórios atrás do disco
-  ctx.save();
-  ctx.translate(540, 520);
-  ctx.rotate(t * 0.12);
-  for (let i = 0; i < 18; i++) {
-    ctx.rotate((Math.PI * 2) / 18);
-    ctx.fillStyle = `rgba(${pal.rays},0.07)`;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(1500, -80);
-    ctx.lineTo(1500, 80);
-    ctx.closePath();
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // moldura vintage
-  ctx.strokeStyle = `rgba(${pal.rays},0.55)`;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(46, 46, W - 92, H - 92);
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(62, 62, W - 124, H - 124);
-
-  // poeira subindo
-  const r = rand(5);
-  for (let i = 0; i < 38; i++) {
-    const x0 = r() * W;
-    const sp = 25 + r() * 55;
-    const size = 2 + r() * 5;
-    const y = H - ((r() * H + t * sp) % H);
-    const x = x0 + Math.sin(t * 0.8 + i) * 30;
-    ctx.fillStyle = `rgba(${pal.dust},${0.12 + r() * 0.3})`;
-    ctx.beginPath();
-    ctx.arc(x, y, size, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  drawBackdrop(ctx, p, t);
 
   // topo
   const a0 = ease(t / 0.8);

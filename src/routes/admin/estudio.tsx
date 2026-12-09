@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Download, Loader2, Music2, Play, Quote, Send, Sparkles } from "lucide-react";
+import { BookOpen, CalendarClock, Download, Loader2, Music2, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "@/components/site/StoryEditor";
@@ -9,7 +9,7 @@ import { adminListSongs, toTrack, type Song } from "@/lib/api";
 import { loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
 import { db, songLink } from "@/lib/db";
-import { getDailyVerse, todayKey, verseText } from "@/lib/dailyVerse";
+import { dayIndex, getDailyVerse, getVerseOption, todayKey, verseText } from "@/lib/dailyVerse";
 import {
   Q_H,
   Q_W,
@@ -22,7 +22,6 @@ import {
   type QuoteMusic,
   type QuotePrepared,
   type QuoteStyle,
-  dayBadge,
 } from "@/lib/quoteVideo";
 import { downloadBlob } from "@/lib/verseImage";
 
@@ -32,14 +31,14 @@ export const Route = createFileRoute("/admin/estudio")({
 
 type Tab = "versiculo" | "frase" | "musica" | "auto";
 
-const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
-  { id: "versiculo", label: "Versículo do dia", icon: BookOpen },
-  { id: "frase", label: "Frase de impacto", icon: Quote },
-  { id: "musica", label: "Trecho de música", icon: Music2 },
-  { id: "auto", label: "Automático", icon: CalendarClock },
+const TABS: { id: Tab; label: string; short: string; icon: typeof BookOpen }[] = [
+  { id: "versiculo", label: "Versículo do dia", short: "Versículo", icon: BookOpen },
+  { id: "frase", label: "Frase de impacto", short: "Frase", icon: Quote },
+  { id: "musica", label: "Trecho de música", short: "Música", icon: Music2 },
+  { id: "auto", label: "Automático", short: "Auto", icon: CalendarClock },
 ];
 
-const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
+const field = "st-field";
 
 function Estudio() {
   const [tab, setTab] = useState<Tab>("versiculo");
@@ -47,23 +46,14 @@ function Estudio() {
     if (new URLSearchParams(window.location.search).get("aba") === "auto") setTab("auto");
   }, []);
   return (
-    <div className="max-w-3xl">
+    <div className="studio max-w-3xl">
       <h1>Estúdio</h1>
-      <p className="mt-1 text-sm text-[var(--muted-ink)]">
-        Crie vídeos curtos para TikTok, Instagram e Status. Escolha, gere, veja como ficou e compartilhe ou baixe.
-      </p>
-      <div className="mt-4 grid grid-cols-4 gap-2">
+      <p className="mt-1 text-sm text-[var(--muted-ink)]">Vídeos curtos para TikTok, Instagram e Status.</p>
+      <div className="st-tabs mt-4" role="tablist">
         {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-xs font-extrabold transition sm:text-sm ${
-              tab === t.id ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text)]"
-            }`}
-          >
-            <t.icon size={20} />
-            {t.label}
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="st-tab" data-on={tab === t.id}>
+            <t.icon size={16} />
+            <span>{t.short}</span>
           </button>
         ))}
       </div>
@@ -73,25 +63,49 @@ function Estudio() {
         {tab === "musica" && <MusicStudio />}
         {tab === "auto" && <AutoStudio />}
       </div>
+      <style>{STUDIO_CSS}</style>
     </div>
   );
 }
 
+const STUDIO_CSS = `
+.studio .st-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--surface-2);border:1px solid var(--edge)}
+.studio .st-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 6px;border-radius:10px;font-size:13px;font-weight:700;color:var(--text-muted);transition:background .15s,color .15s}
+.studio .st-tab[data-on="true"]{background:var(--brand);color:var(--brand-ink)}
+.studio .st-card{background:var(--surface);border:1px solid var(--edge);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.studio .st-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.studio .st-field{width:100%;min-height:44px;border-radius:12px;padding:10px 12px;font-weight:600}
+.studio .st-styles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.studio .st-style{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text-muted)}
+.studio .st-style i{display:block;width:100%;aspect-ratio:9/12;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
+.studio .st-style[data-on="true"]{border-color:var(--brand);color:var(--text)}
+.studio .btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:9999px;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:800;width:100%}
+.studio .btn-studio:disabled{opacity:.45}
+.studio .btn-studio-alt{background:transparent;color:var(--text);border:1.5px solid var(--edge)}
+.studio .btn-mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9999px;background:var(--surface-3);color:var(--text);border:1px solid var(--edge);font-size:13px;font-weight:700;white-space:nowrap}
+.studio .st-verse{border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--edge)}
+.studio .st-row{display:flex;gap:8px}
+`;
+
+const STYLE_SWATCH: Record<QuoteStyle, string> = {
+  clean: "linear-gradient(#f8f2e8,#eee2cc)",
+  cafe: "radial-gradient(circle at 30% 30%,#7a4a22 0,#2a1a10 45%,#120d0a)",
+  papel: "linear-gradient(135deg,#eadcc0,#c9ad7d)",
+  vinho: "radial-gradient(circle at 50% 20%,#7a2a34 0,#4a1c22 50%,#1f0a0d)",
+};
+
 function StyleChips({ value, onChange }: { value: QuoteStyle; onChange: (s: QuoteStyle) => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((s) => (
-        <button
-          key={s}
-          type="button"
-          onClick={() => onChange(s)}
-          className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
-            value === s ? "bg-[var(--coffee)] text-[var(--cream)]" : "bg-white text-[var(--coffee)] ring-1 ring-black/10"
-          }`}
-        >
-          {STYLE_LABEL[s]}
-        </button>
-      ))}
+    <div>
+      <div className="st-label mb-2">Estilo</div>
+      <div className="st-styles">
+        {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((s) => (
+          <button key={s} type="button" className="st-style" data-on={value === s} onClick={() => onChange(s)}>
+            <i style={{ background: STYLE_SWATCH[s] }} />
+            {STYLE_LABEL[s]}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -102,10 +116,10 @@ type MusicChoice = { songId: string; start: number };
 function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v: MusicChoice) => void }) {
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   return (
-    <div className="space-y-2 rounded-xl bg-[var(--cream)]/60 p-3">
-      <label className="block text-sm font-semibold">
-        Música de fundo (opcional)
-        <select value={value.songId} onChange={(e) => onChange({ ...value, songId: e.target.value })} className={`${field} mt-1 font-normal`}>
+    <div className="st-verse space-y-2">
+      <label className="block">
+        <span className="st-label">Música de fundo (opcional)</span>
+        <select value={value.songId} onChange={(e) => onChange({ ...value, songId: e.target.value })} className={`${field} mt-1`}>
           <option value="">Sem música</option>
           {songs.data?.filter((s) => s.audio_path).map((s) => (
             <option key={s.id} value={s.id}>
@@ -115,15 +129,15 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
         </select>
       </label>
       {value.songId && (
-        <label className="block text-sm font-semibold">
-          Começar no segundo
+        <label className="block">
+          <span className="st-label">Começar no segundo</span>
           <input
             type="number"
             min={0}
             max={600}
             value={value.start}
             onChange={(e) => onChange({ ...value, start: Math.max(0, Number(e.target.value) || 0) })}
-            className={`${field} mt-1 font-normal`}
+            className={`${field} mt-1`}
           />
         </label>
       )}
@@ -145,45 +159,107 @@ function VerseStudio() {
   const [scene, setScene] = useState<QuotePreparedInput | null>(null);
   const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
   const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const [pick, setPick] = useState<{ verseRef: string; verses: { number: number; text: string }[] } | null>(null);
+  const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [offset, setOffset] = useState(0);
   const footer = footerOf(settings.site_url);
 
-  const generate = async () => {
+  // carrega o versículo do dia escolhido (some a escolha manual ao mudar a data)
+  useEffect(() => {
+    let dead = false;
+    setErr(null);
+    setOffset(0);
+    getDailyVerse(date)
+      .then((v) => !dead && setPick({ verseRef: v.verseRef, verses: v.verses }))
+      .catch(() => !dead && setErr("Não consegui buscar o versículo agora."));
+    return () => {
+      dead = true;
+    };
+  }, [date]);
+
+  const swap = async () => {
     setBusy(true);
     setErr(null);
     try {
-      const v = await getDailyVerse(date);
-      setScene({
-        text: verseText(v.verses),
-        reference: v.verseRef,
-        kicker: `Versículo do dia · ${dateLabel(v.dateKey)}`,
-        badge: dayBadge(v.dateKey),
-        style,
-        footer,
-        key: `${v.dateKey}-${style}-${Date.now()}`,
-        share: `“${verseText(v.verses)}” — ${v.verseRef}\n\n☕ Café, Música e Cristo`,
-        file: `versiculo-${v.dateKey}`,
-        music: pickMusic(allSongs.data, mus),
-      });
+      const next = offset + 1;
+      setOffset(next);
+      setPick(await getVerseOption({ index: dayIndex(date) + next }));
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Não consegui buscar o versículo agora.");
+      setErr(e instanceof Error ? e.message : "Não consegui trocar agora.");
     } finally {
       setBusy(false);
     }
   };
 
+  const useTyped = async () => {
+    if (!typed.trim()) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      setPick(await getVerseOption({ ref: typed.trim() }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Não achei esse versículo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const generate = () => {
+    if (!pick) return;
+    const text = verseText(pick.verses);
+    setScene({
+      text,
+      reference: pick.verseRef,
+      kicker: "Versículo do dia",
+      style,
+      footer,
+      key: `${date}-${pick.verseRef}-${style}-${Date.now()}`,
+      share: `“${text}” — ${pick.verseRef}\n\n☕ Café, Música e Cristo`,
+      file: `versiculo-${date}`,
+      music: pickMusic(allSongs.data, mus),
+    });
+  };
+
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-2xl bg-white/80 p-4">
-        <label className="block text-sm font-semibold">
-          Dia do versículo
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayKey())} className={`${field} mt-1 font-normal`} />
-        </label>
+      <div className="st-card" data-card>
+        <div>
+          <div className="st-label mb-2">Versículo</div>
+          <div className="st-verse">
+            {pick ? (
+              <>
+                <p className="text-sm font-semibold leading-relaxed">{verseText(pick.verses)}</p>
+                <p className="mt-2 text-sm font-extrabold text-[var(--brand)]">{pick.verseRef}</p>
+              </>
+            ) : (
+              <Loader2 className="animate-spin" size={18} />
+            )}
+          </div>
+          <div className="st-row mt-2">
+            <button type="button" disabled={busy} onClick={() => void swap()} className="btn-mini">
+              <Shuffle size={15} /> Trocar versículo
+            </button>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayKey())} className="st-field" aria-label="Dia" style={{ minWidth: 0 }} />
+          </div>
+          <div className="st-row mt-2">
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value.slice(0, 40))}
+              onKeyDown={(e) => e.key === "Enter" && void useTyped()}
+              placeholder="Ou digite: Sl 23:1, João 3:16…"
+              className="st-field"
+            />
+            <button type="button" disabled={busy || !typed.trim()} onClick={() => void useTyped()} className="btn-mini" aria-label="Buscar">
+              <Search size={15} /> Buscar
+            </button>
+          </div>
+        </div>
         <StyleChips value={style} onChange={setStyle} />
         <BackgroundMusic value={mus} onChange={setMus} />
-        <button type="button" disabled={busy} onClick={() => void generate()} className="btn-studio">
-          {busy ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />} Gerar versículo do dia
+        <button type="button" disabled={!pick || busy} onClick={generate} className="btn-studio">
+          <Sparkles size={18} /> Gerar vídeo
         </button>
         {err && <p className="text-sm font-semibold text-red-700">{err}</p>}
       </div>
@@ -217,25 +293,25 @@ function PhraseStudio() {
   };
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-2xl bg-white/80 p-4">
-        <label className="block text-sm font-semibold">
-          Frase de impacto
+      <div className="st-card">
+        <label className="block">
+          <span className="st-label">Frase de impacto</span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, 220))}
             rows={4}
             placeholder="Escreva a frase. Coloque *asteriscos* na palavra que quer destacar"
-            className={`${field} mt-1 font-normal`}
+            className={`${field} mt-1`}
           />
         </label>
-        <label className="block text-sm font-semibold">
-          Assinatura (opcional)
-          <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Salmos 23:1 ou nome da música" className={`${field} mt-1 font-normal`} />
+        <label className="block">
+          <span className="st-label">Assinatura (opcional)</span>
+          <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Salmos 23:1 ou nome da música" className={`${field} mt-1`} />
         </label>
         <StyleChips value={style} onChange={setStyle} />
         <BackgroundMusic value={mus} onChange={setMus} />
         <button type="button" disabled={!text.trim()} onClick={generate} className="btn-studio">
-          <Sparkles size={18} /> Gerar vídeo da frase
+          <Sparkles size={18} /> Gerar vídeo
         </button>
       </div>
       {scene && <Result scene={scene} />}
@@ -252,7 +328,7 @@ function MusicStudio() {
   const track = song ? toTrack(song) : null;
   const url = song ? songLink(song.slug) : "";
   return (
-    <div className="space-y-3 rounded-2xl bg-white/80 p-4">
+    <div className="st-card">
       <p className="text-sm text-[var(--muted-ink)]">
         Escolha a música. Depois você marca o trecho de 15 segundos com a letra passando e o disco girando, vê como fica e compartilha.
       </p>
@@ -265,7 +341,7 @@ function MusicStudio() {
         ))}
       </select>
       <button type="button" disabled={!track} onClick={() => setOpen(true)} className="btn-studio">
-        <Music2 size={18} /> Gerar trecho de música com áudio
+        <Music2 size={18} /> Criar trecho com áudio
       </button>
       {song && !track && <p className="text-sm font-semibold text-red-700">Esta música ainda não tem áudio.</p>}
       {open && song && track && (
@@ -403,8 +479,8 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
   };
 
   return (
-    <div className="rounded-2xl bg-white/80 p-4">
-      <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-2xl bg-black shadow-lg">
+    <div className="st-card">
+      <div className="mx-auto w-full max-w-[280px] overflow-hidden rounded-2xl bg-black shadow-lg">
         {prepared ? (
           <canvas ref={cvRef} width={Q_W} height={Q_H} className="block h-auto w-full" />
         ) : (
@@ -432,7 +508,6 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
       {!ready && prepared && <p className="mt-2 flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> Os botões liberam quando o vídeo termina.</p>}
       {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
       {msg && <p className="mt-2 text-sm font-semibold">{msg}</p>}
-      <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
     </div>
   );
 }
@@ -546,19 +621,19 @@ function AutoStudio() {
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm font-semibold">
             Frequência
-            <select value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as AutoCfg["frequency"] })} className={`${field} mt-1 font-normal`}>
+            <select value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as AutoCfg["frequency"] })} className={`${field} mt-1`}>
               <option value="daily">Todo dia</option>
               <option value="alternate">Dia sim, dia não</option>
             </select>
           </label>
           <label className="text-sm font-semibold">
             Horário (Brasília)
-            <input type="time" value={cfg.time} onChange={(e) => set({ time: e.target.value })} className={`${field} mt-1 font-normal`} />
+            <input type="time" value={cfg.time} onChange={(e) => set({ time: e.target.value })} className={`${field} mt-1`} />
           </label>
         </div>
         <label className="block text-sm font-semibold">
           Conteúdo
-          <select value={cfg.mode} onChange={(e) => set({ mode: e.target.value as AutoCfg["mode"] })} className={`${field} mt-1 font-normal`}>
+          <select value={cfg.mode} onChange={(e) => set({ mode: e.target.value as AutoCfg["mode"] })} className={`${field} mt-1`}>
             <option value="verse">Versículo do dia</option>
             <option value="phrases">Minhas frases (em rodízio)</option>
             <option value="alternate">Alterna: versículo e minhas frases</option>
@@ -567,12 +642,12 @@ function AutoStudio() {
         {cfg.mode !== "verse" && (
           <label className="block text-sm font-semibold">
             Minhas frases (uma por linha; se quiser, use “frase | assinatura”)
-            <textarea value={cfg.phrases} onChange={(e) => set({ phrases: e.target.value })} rows={6} className={`${field} mt-1 font-normal`} placeholder={"Deus não se esqueceu de você | Isaías 49:15\nO café esfria, mas o amor de Cristo não."} />
+            <textarea value={cfg.phrases} onChange={(e) => set({ phrases: e.target.value })} rows={6} className={`${field} mt-1`} placeholder={"Deus não se esqueceu de você | Isaías 49:15\nO café esfria, mas o amor de Cristo não."} />
           </label>
         )}
         <label className="block text-sm font-semibold">
           Estilo do vídeo
-          <select value={cfg.style} onChange={(e) => set({ style: e.target.value as AutoCfg["style"] })} className={`${field} mt-1 font-normal`}>
+          <select value={cfg.style} onChange={(e) => set({ style: e.target.value as AutoCfg["style"] })} className={`${field} mt-1`}>
             <option value="alternar">Alterna entre os estilos</option>
             {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((k) => (
               <option key={k} value={k}>{STYLE_LABEL[k]}</option>
@@ -581,7 +656,7 @@ function AutoStudio() {
         </label>
         <label className="block text-sm font-semibold">
           Música de fundo
-          <select value={cfg.musicMode} onChange={(e) => set({ musicMode: e.target.value as AutoCfg["musicMode"] })} className={`${field} mt-1 font-normal`}>
+          <select value={cfg.musicMode} onChange={(e) => set({ musicMode: e.target.value as AutoCfg["musicMode"] })} className={`${field} mt-1`}>
             <option value="random">Sorteia uma das minhas músicas</option>
             <option value="fixed">Sempre a mesma música</option>
             <option value="none">Sem música</option>
@@ -597,7 +672,7 @@ function AutoStudio() {
         )}
         <label className="block text-sm font-semibold">
           Legenda do post
-          <textarea value={cfg.caption} onChange={(e) => set({ caption: e.target.value })} rows={5} className={`${field} mt-1 font-normal`} />
+          <textarea value={cfg.caption} onChange={(e) => set({ caption: e.target.value })} rows={5} className={`${field} mt-1`} />
           <span className="text-xs font-normal text-[var(--muted-ink)]">Use {"{texto}"}, {"{ref}"} e {"{site}"} onde quiser.</span>
         </label>
         <div className="flex flex-wrap gap-2">
@@ -630,7 +705,6 @@ function AutoStudio() {
         )}
         <p className="mt-3 text-xs text-[var(--muted-ink)]">TikTok: entra depois, quando o TikTok aprovar o aplicativo (até lá só posta como privado).</p>
       </section>
-      <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
     </div>
   );
 }
