@@ -43,7 +43,7 @@ async function vapidAuthHeader(endpoint: string): Promise<string> {
 
 // ---------------- envio ----------------
 
-export type PushContent = { title: string; body: string; url: string; tag?: string };
+export type PushContent = { title: string; body: string; url: string; tag?: string; alert?: boolean };
 
 type Sub = { id: string; endpoint: string; p256dh: string; auth: string };
 
@@ -57,7 +57,7 @@ async function sendOne(sub: Sub, content: PushContent): Promise<"ok" | "gone" | 
         "Content-Encoding": "aes128gcm",
         "Content-Type": "application/octet-stream",
         TTL: "86400",
-        Urgency: "normal",
+        Urgency: content.alert ? "high" : "normal",
       },
       body: body as BodyInit,
     });
@@ -102,7 +102,7 @@ export async function sendToAdminDevices(content: PushContent): Promise<{ sent: 
   let sent = 0;
   let failed = 0;
   const gone: string[] = [];
-  const results = await Promise.all(subs.map((s) => sendOne(s, content)));
+  const results = await Promise.all(subs.map((s) => sendOne(s, { ...content, alert: true })));
   results.forEach((r, i) => {
     if (r === "ok") sent++;
     else {

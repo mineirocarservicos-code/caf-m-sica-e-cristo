@@ -2,7 +2,7 @@
 // - Páginas: busca na internet primeiro; sem internet, usa a última versão salva.
 // - Bíblia e ícones: guarda no aparelho para abrir rápido (e sem internet).
 // - Nunca guarda áudio/imagens enviadas (/f/), API (/api/) nem o painel (/admin).
-const VERSION = "cmc-v6";
+const VERSION = "cmc-v7";
 const PAGES = `${VERSION}-pages`;
 const STATIC = `${VERSION}-static`;
 
@@ -66,16 +66,27 @@ self.addEventListener("push", (event) => {
     data = { title: "Café, Música e Cristo", body: event.data ? event.data.text() : "" };
   }
   const title = data.title || "Café, Música e Cristo";
+  const alert = !!data.alert; // avisos do painel: ficam na tela, vibram e tocam o som do aparelho
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body: data.body || "",
-      icon: "/icons/icon-192.png",
-      badge: "/icons/badge-96.png",
-      tag: data.tag || undefined,
-      renotify: !!data.tag,
-      data: { url: data.url || "/" },
-      lang: "pt-BR",
-    }),
+    (async () => {
+      await self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        tag: data.tag || undefined,
+        renotify: !!data.tag,
+        data: { url: data.url || "/" },
+        lang: "pt-BR",
+        silent: false,
+        requireInteraction: alert,
+        vibrate: alert ? [200, 100, 200, 100, 400] : undefined,
+      });
+      if (alert) {
+        // se o painel estiver aberto, ele também mostra o aviso na tela e toca um som
+        const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        for (const c of wins) c.postMessage({ type: "cmc-alert", title, body: data.body || "", url: data.url || "/admin" });
+      }
+    })(),
   );
 });
 

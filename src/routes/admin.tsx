@@ -30,6 +30,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { hasAdmin, isAdmin } from "@/lib/api";
 import { db } from "@/lib/db";
 import { CoffeeCup } from "@/components/site/Decor";
+import { AdminAlerts } from "@/components/admin/AdminAlerts";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -298,6 +299,7 @@ function AdminShell({ email }: { email: string }) {
 
       <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-44">
         <Outlet />
+        <AdminAlerts />
       </main>
     </div>
   );
