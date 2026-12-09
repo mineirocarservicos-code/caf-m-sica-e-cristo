@@ -2,8 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Portal } from "@/components/Portal";
-import { StoryEditor } from "@/components/site/StoryEditor";
+import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
 import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
 import { loadClipAudio } from "@/lib/songStory";
@@ -402,17 +401,36 @@ function PhraseStudio() {
 
 function MusicStudio() {
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
-  const settings = useSiteSettings();
   const [id, setId] = useState("");
   const [open, setOpen] = useState(false);
   const song = songs.data?.find((s) => s.id === id);
   const track = song ? toTrack(song) : null;
   const url = song ? songLink(song.slug) : "";
+  const noLyrics = !!song && !(Array.isArray(song.lyrics_sync) && song.lyrics_sync.length);
+
+  // mesma janela do botão compartilhar da página de músicas (letra, fundo e disco iguais)
+  const payload: SharePayload | null =
+    song && track
+      ? {
+          title: track.title,
+          text: `🎧 Ouça "${track.title}" — Café, Música e Cristo`,
+          url,
+          story: {
+            title: track.title,
+            artist: track.artist,
+            coverUrl: track.coverUrl,
+            audioUrl: track.audioUrl,
+            url,
+            slug: song.slug,
+            duration: track.duration ?? null,
+            startAt: 0,
+          },
+        }
+      : null;
+
   return (
     <div className="st-card">
-      <p className="text-sm text-[var(--muted-ink)]">
-        Escolha a música. Depois você marca o trecho de 15 segundos com a letra passando e o disco girando, vê como fica e compartilha.
-      </p>
+      <p className="text-sm text-[var(--muted-ink)]">Escolha a música. Abre a mesma tela de compartilhar do site, com a letra passando.</p>
       <select value={id} onChange={(e) => setId(e.target.value)} className={field}>
         <option value="">Escolha uma música…</option>
         {songs.data?.map((s) => (
@@ -425,24 +443,10 @@ function MusicStudio() {
         <Music2 size={18} /> Criar trecho com áudio
       </button>
       {song && !track && <p className="text-sm font-semibold text-red-700">Esta música ainda não tem áudio.</p>}
-      {open && song && track && (
-        <Portal>
-          <StoryEditor
-            story={{
-              title: track.title,
-              artist: track.artist,
-              coverUrl: track.coverUrl,
-              audioUrl: track.audioUrl,
-              url,
-              slug: song.slug,
-              duration: track.duration ?? null,
-              startAt: 0,
-            }}
-            message={`🎧 Ouça "${track.title}" — Café, Música e Cristo\n\n${url || settings.site_url || ""}`}
-            onClose={() => setOpen(false)}
-          />
-        </Portal>
+      {song && track && noLyrics && (
+        <p className="text-sm font-semibold text-[var(--brand)]">Esta música ainda não tem a letra sincronizada, por isso a letra não aparece. Marque em Músicas → a música → Letra sincronizada.</p>
       )}
+      {payload && <ShareSheet open={open} onClose={() => setOpen(false)} payload={payload} />}
     </div>
   );
 }
