@@ -667,3 +667,60 @@ body {
   padding: 0 0.6rem;
   font-weight: 800;
 }
+
+/* painel: cores fixas antigas (avisos, bordas, fundos claros) adaptadas ao escuro */
+.admin-ui .bg-red-50,
+.admin-ui .bg-red-100 {
+  background: oklch(0.3 0.09 25 / 55%);
+}
+.admin-ui .bg-green-50,
+.admin-ui .bg-green-100 {
+  background: oklch(0.32 0.07 155 / 55%);
+}
+.admin-ui .bg-amber-50,
+.admin-ui .bg-amber-100 {
+  background: oklch(0.34 0.07 75 / 55%);
+}
+.admin-ui .text-red-700,
+.admin-ui .text-red-800,
+.admin-ui .text-red-600 {
+  color: #ff9f98;
+}
+.admin-ui .text-green-700,
+.admin-ui .text-green-800 {
+  color: #8fe3ae;
+}
+.admin-ui .text-amber-900,
+.admin-ui .text-amber-800,
+.admin-ui .text-amber-600 {
+  color: #f3c77f;
+}
+.admin-ui .text-gray-700,
+.admin-ui [class*="text-black/"] {
+  color: var(--text-muted);
+}
+.admin-ui .bg-gray-200,
+.admin-ui [class*="bg-black/5"] {
+  background: var(--surface-3);
+}
+.admin-ui [class*="border-black/"],
+.admin-ui .border-b,
+.admin-ui .border-t {
+  border-color: var(--edge);
+}
+.admin-ui [class*="ring-black/"] {
+  --tw-ring-color: var(--edge);
+}
+.admin-ui [class*="hover:bg-[var(--sand)]"]:hover {
+  background: var(--surface-3);
+}
+.admin-ui table {
+  border-collapse: collapse;
+}
+.admin-ui th,
+.admin-ui td {
+  border-color: var(--edge);
+}
+.admin-ui a:not(.admin-nav-link):not(.admin-tab):not(.rounded-full) {
+  color: inherit;
+}
