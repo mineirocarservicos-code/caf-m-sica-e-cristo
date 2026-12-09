@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, Download, Loader2, Music2, Play, Quote, Send, Sparkles } from "lucide-react";
+import { BookOpen, CalendarClock, Download, Loader2, Music2, Play, Quote, Send, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "@/components/site/StoryEditor";
@@ -8,7 +8,7 @@ import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
 import { loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
-import { songLink } from "@/lib/db";
+import { db, songLink } from "@/lib/db";
 import { getDailyVerse, todayKey, verseText } from "@/lib/dailyVerse";
 import {
   Q_H,
@@ -29,12 +29,13 @@ export const Route = createFileRoute("/admin/estudio")({
   component: Estudio,
 });
 
-type Tab = "versiculo" | "frase" | "musica";
+type Tab = "versiculo" | "frase" | "musica" | "auto";
 
 const TABS: { id: Tab; label: string; icon: typeof BookOpen }[] = [
   { id: "versiculo", label: "Versículo do dia", icon: BookOpen },
   { id: "frase", label: "Frase de impacto", icon: Quote },
   { id: "musica", label: "Trecho de música", icon: Music2 },
+  { id: "auto", label: "Automático", icon: CalendarClock },
 ];
 
 const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
@@ -47,7 +48,7 @@ function Estudio() {
       <p className="mt-1 text-sm text-[var(--muted-ink)]">
         Crie vídeos curtos para TikTok, Instagram e Status. Escolha, gere, veja como ficou e compartilhe ou baixe.
       </p>
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="mt-4 grid grid-cols-4 gap-2">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -66,6 +67,7 @@ function Estudio() {
         {tab === "versiculo" && <VerseStudio />}
         {tab === "frase" && <PhraseStudio />}
         {tab === "musica" && <MusicStudio />}
+        {tab === "auto" && <AutoStudio />}
       </div>
     </div>
   );
@@ -424,6 +426,201 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
       {!ready && prepared && <p className="mt-2 flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> Os botões liberam quando o vídeo termina.</p>}
       {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
       {msg && <p className="mt-2 text-sm font-semibold">{msg}</p>}
+      <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- postagem automática
+
+type AutoCfg = {
+  enabled: boolean;
+  frequency: "daily" | "alternate";
+  time: string;
+  mode: "verse" | "phrases" | "alternate";
+  phrases: string;
+  style: "cafe" | "papel" | "vinho" | "alternar";
+  musicMode: "none" | "fixed" | "random";
+  songId: string;
+  caption: string;
+  hasToken: boolean;
+  igUsername: string;
+};
+type AutoLog = { slot: string; status: string; attempts: number; error: string | null; updated_at: string };
+
+async function autoApi(method: "GET" | "POST", body?: unknown) {
+  const { data } = await db().auth.getSession();
+  const res = await fetch("/api/admin-postagem", {
+    method,
+    headers: { authorization: `Bearer ${data.session?.access_token ?? ""}`, "content-type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "Não foi possível agora.");
+  return json;
+}
+
+function AutoStudio() {
+  const q = useQuery({
+    queryKey: ["auto-post"],
+    queryFn: () => autoApi("GET") as Promise<{ config: AutoCfg; log: AutoLog[] }>,
+  });
+  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const [cfg, setCfg] = useState<AutoCfg | null>(null);
+  const [token, setToken] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (q.data && !cfg) setCfg(q.data.config);
+  }, [q.data, cfg]);
+
+  if (q.isLoading || !cfg) return <p className="text-sm">Carregando…</p>;
+  if (q.error) return <p className="text-sm font-semibold text-red-700">{(q.error as Error).message}</p>;
+  const set = (v: Partial<AutoCfg>) => setCfg({ ...cfg, ...v });
+
+  const run = async (fn: () => Promise<string | void>) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const m = await fn();
+      if (m) setMsg(m);
+      const r = await q.refetch();
+      const fresh = r.data?.config;
+      if (fresh) setCfg((c) => (c ? { ...c, hasToken: fresh.hasToken, igUsername: fresh.igUsername } : fresh));
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Não foi possível agora.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = () =>
+    run(async () => {
+      await autoApi("POST", { action: "save", config: cfg });
+      return "Salvo!";
+    });
+
+  return (
+    <div className="space-y-4">
+      <section className="space-y-3 rounded-2xl bg-white/80 p-4">
+        <h2 className="text-lg font-bold">1. Conectar o Instagram</h2>
+        {cfg.hasToken ? (
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">Conectado{cfg.igUsername ? ` como @${cfg.igUsername}` : ""} ✅</p>
+            <button type="button" disabled={busy} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-black/10" onClick={() => void run(async () => { await autoApi("POST", { action: "disconnect" }); return "Desconectado."; })}>
+              Desconectar
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs text-[var(--muted-ink)]">
+              Cole aqui o token do Instagram (a conta precisa ser Profissional: Criador ou Empresa). Eu te passo o passo a passo no chat.
+            </p>
+            <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Token do Instagram" className={field} />
+            <button
+              type="button"
+              disabled={busy || !token.trim()}
+              className="btn-studio"
+              onClick={() => void run(async () => { const r = (await autoApi("POST", { action: "connect", token })) as { username?: string }; setToken(""); return `Conectado como @${r.username ?? ""}!`; })}
+            >
+              Conectar
+            </button>
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl bg-white/80 p-4">
+        <h2 className="text-lg font-bold">2. Quando e o quê</h2>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="h-5 w-5 accent-[var(--coffee)]" />
+          Postagem automática ligada
+        </label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">
+            Frequência
+            <select value={cfg.frequency} onChange={(e) => set({ frequency: e.target.value as AutoCfg["frequency"] })} className={`${field} mt-1 font-normal`}>
+              <option value="daily">Todo dia</option>
+              <option value="alternate">Dia sim, dia não</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold">
+            Horário (Brasília)
+            <input type="time" value={cfg.time} onChange={(e) => set({ time: e.target.value })} className={`${field} mt-1 font-normal`} />
+          </label>
+        </div>
+        <label className="block text-sm font-semibold">
+          Conteúdo
+          <select value={cfg.mode} onChange={(e) => set({ mode: e.target.value as AutoCfg["mode"] })} className={`${field} mt-1 font-normal`}>
+            <option value="verse">Versículo do dia</option>
+            <option value="phrases">Minhas frases (em rodízio)</option>
+            <option value="alternate">Alterna: versículo e minhas frases</option>
+          </select>
+        </label>
+        {cfg.mode !== "verse" && (
+          <label className="block text-sm font-semibold">
+            Minhas frases (uma por linha; se quiser, use “frase | assinatura”)
+            <textarea value={cfg.phrases} onChange={(e) => set({ phrases: e.target.value })} rows={6} className={`${field} mt-1 font-normal`} placeholder={"Deus não se esqueceu de você | Isaías 49:15\nO café esfria, mas o amor de Cristo não."} />
+          </label>
+        )}
+        <label className="block text-sm font-semibold">
+          Estilo do vídeo
+          <select value={cfg.style} onChange={(e) => set({ style: e.target.value as AutoCfg["style"] })} className={`${field} mt-1 font-normal`}>
+            <option value="alternar">Alterna entre os três</option>
+            {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((k) => (
+              <option key={k} value={k}>{STYLE_LABEL[k]}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          Música de fundo
+          <select value={cfg.musicMode} onChange={(e) => set({ musicMode: e.target.value as AutoCfg["musicMode"] })} className={`${field} mt-1 font-normal`}>
+            <option value="random">Sorteia uma das minhas músicas</option>
+            <option value="fixed">Sempre a mesma música</option>
+            <option value="none">Sem música</option>
+          </select>
+        </label>
+        {cfg.musicMode === "fixed" && (
+          <select value={cfg.songId} onChange={(e) => set({ songId: e.target.value })} className={field}>
+            <option value="">Escolha a música…</option>
+            {songs.data?.filter((s) => s.audio_path).map((s) => (
+              <option key={s.id} value={s.id}>{s.title}</option>
+            ))}
+          </select>
+        )}
+        <label className="block text-sm font-semibold">
+          Legenda do post
+          <textarea value={cfg.caption} onChange={(e) => set({ caption: e.target.value })} rows={5} className={`${field} mt-1 font-normal`} />
+          <span className="text-xs font-normal text-[var(--muted-ink)]">Use {"{texto}"}, {"{ref}"} e {"{site}"} onde quiser.</span>
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy} onClick={() => void save()} className="btn-studio">Salvar</button>
+          <button
+            type="button"
+            disabled={busy || !cfg.hasToken}
+            onClick={() => void run(async () => { await autoApi("POST", { action: "save", config: cfg }); await autoApi("POST", { action: "now" }); return "Combinado! Uma postagem sai em até 15 minutos."; })}
+            className="btn-studio btn-studio-alt"
+          >
+            Postar uma agora
+          </button>
+        </div>
+        {msg && <p className="text-sm font-semibold">{msg}</p>}
+      </section>
+
+      <section className="rounded-2xl bg-white/80 p-4">
+        <h2 className="text-lg font-bold">Últimas postagens</h2>
+        {q.data?.log.length ? (
+          <ul className="mt-2 space-y-1 text-sm">
+            {q.data.log.map((l) => (
+              <li key={l.slot}>
+                {l.status === "ok" ? "✅" : l.status === "erro" ? "⚠️" : "⏳"} {new Date(l.updated_at).toLocaleString("pt-BR")}
+                {l.error ? ` — ${l.error}` : ""}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-1 text-sm text-[var(--muted-ink)]">Ainda não há postagens.</p>
+        )}
+        <p className="mt-3 text-xs text-[var(--muted-ink)]">TikTok: entra depois, quando o TikTok aprovar o aplicativo (até lá só posta como privado).</p>
+      </section>
       <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
     </div>
   );

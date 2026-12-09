@@ -1,0 +1,46 @@
+name: Postagem automática
+
+# A cada 15 minutos pergunta ao site se está na hora de postar (horário e dias escolhidos
+# no painel, em Estúdio > Automático). Se estiver: desenha o vídeo, monta o MP4 e publica no Instagram.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: postagem-automatica
+  cancel-in-progress: false
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  postar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Está na hora de postar?
+        id: check
+        run: |
+          d=$(curl -s --max-time 30 "$SITE_URL/api/postagem-auto" | python3 -c "import sys,json
+          try: print('1' if json.load(sys.stdin).get('due') else '0')
+          except Exception: print('0')")
+          echo "Na hora de postar: $d"
+          echo "due=$d" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.due == '1'
+      - uses: oven-sh/setup-bun@v2
+        if: steps.check.outputs.due == '1'
+      - name: Preparar ferramentas
+        if: steps.check.outputs.due == '1'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Fazer o vídeo e postar
+        if: steps.check.outputs.due == '1'
+        run: node scripts/auto-post/run.mjs
