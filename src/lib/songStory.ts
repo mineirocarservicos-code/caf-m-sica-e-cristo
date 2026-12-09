@@ -34,7 +34,7 @@ export type ClipOptions = {
   cues: Cue[];
 };
 
-export const CLIP_SECONDS = 15;
+export const CLIP_SECONDS = 50;
 const FPS = 24;
 
 const W = 1080;

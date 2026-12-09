@@ -36,7 +36,7 @@ const LEAD = 0.4;
  * Compartilhar no Status (estilo Instagram).
  * - Enquanto escolhe: a música toca direto do site (nada é baixado à parte) e a
  *   letra sincronizada rola junto. A pessoa toca na frase e a música pula para ela.
- * - Ao tocar em Compartilhar: baixa só os 15 segundos escolhidos, monta o vídeo e envia.
+ * - Ao tocar em Compartilhar: baixa só os 50 segundos escolhidos, monta o vídeo e envia.
  */
 export function StoryEditor({
   story,
