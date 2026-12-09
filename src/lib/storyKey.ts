@@ -2,7 +2,7 @@
 // aparece no vídeo (áudio, capa, título, cantor, link ou letra sincronizada).
 // Assim o vídeo pronto é refeito sozinho quando você edita a música.
 
-export const STORY_RENDER_VERSION = 2;
+export const STORY_RENDER_VERSION = 3; // 3: sem a xícara ao lado do disco
 
 export type StoryKeyInput = {
   slug: string;
