@@ -212,7 +212,7 @@ export function StoryEditor({
 
   const sendFile = async (blob: Blob) => {
     try {
-      await navigator.clipboard.writeText(story.url);
+      await navigator.clipboard.writeText(message);
     } catch {
       /* sem permissão: segue */
     }

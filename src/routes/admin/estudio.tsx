@@ -1,3 +1,4 @@
+import { songShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
@@ -466,7 +467,7 @@ function MusicStudio() {
     song && track
       ? {
           title: track.title,
-          text: `🎧 Ouça "${track.title}" — Café, Música e Cristo`,
+          text: songShareText(track.title),
           url,
           story: {
             title: track.title,

@@ -4,6 +4,7 @@ import { ShareButton } from "./ShareSheet";
 import { CoffeeHeart } from "./Decor";
 import { Portal } from "@/components/Portal";
 import { AddToPlaylistButton } from "./MyPlaylists";
+import { songShareText } from "@/lib/shareText";
 import { useState, type FormEvent } from "react";
 import { songLink } from "@/lib/db";
 import { usePlayer } from "@/components/player/PlayerProvider";
@@ -28,7 +29,7 @@ export async function shareSong(title: string, slug: string): Promise<"shared" |
   const url = songLink(slug);
   try {
     if (navigator.share) {
-      await navigator.share({ title, text: `Ouça "${title}" — Café, Música e Cristo`, url });
+      await navigator.share({ title, text: songShareText(title), url });
       return "shared";
     }
     await navigator.clipboard.writeText(url);
@@ -207,7 +208,7 @@ export function SocialActions({
       <ShareButton
         payload={{
           title,
-          text: `🎧 Ouça "${title}" — Café, Música e Cristo`,
+          text: songShareText(title),
           url,
           story: media
             ? {
