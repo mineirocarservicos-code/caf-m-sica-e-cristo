@@ -586,6 +586,7 @@ body {
   opacity: 0.45;
 }
 .admin-ui button.rounded-full[class*="bg-[var(--coffee)]"],
+.admin-ui a.rounded-full[class*="bg-[var(--coffee)]"],
 .admin-ui button.rounded-full[class*="bg-[var(--brand)]"],
 .admin-ui .btn-studio {
   background: var(--brand);
