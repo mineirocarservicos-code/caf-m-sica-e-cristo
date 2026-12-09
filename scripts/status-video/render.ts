@@ -33,6 +33,7 @@ window.takeBytes = (from, to) => b64(window.__bytes.subarray(from, to));
 
 window.renderSong = async (inp) => {
   const p = await prepareStory({ title: inp.title, artist: inp.artist, coverUrl: inp.coverUrl, url: inp.url });
+  if (inp.coverUrl && !p.cover) console.error("a capa da música não carregou; o disco saiu com o rótulo padrão");
   const big = newStoryCanvas();
   const bctx = big.getContext("2d")!;
   const small = document.createElement("canvas");

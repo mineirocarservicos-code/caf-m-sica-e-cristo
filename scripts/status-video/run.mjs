@@ -40,6 +40,19 @@ async function download(url, file) {
   fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
 }
 
+function sniffType(f, b) {
+  if (f.endsWith(".html")) return "text/html; charset=utf-8";
+  if (f.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (b[0] === 0x89 && b[1] === 0x50) return "image/png";
+  if (b[0] === 0xff && b[1] === 0xd8) return "image/jpeg";
+  if (b.subarray(0, 4).toString() === "RIFF" && b.subarray(8, 12).toString() === "WEBP") return "image/webp";
+  if (b.subarray(0, 3).toString() === "GIF") return "image/gif";
+  if (b.subarray(4, 12).toString().includes("ftypavif")) return "image/avif";
+  const head = b.subarray(0, 300).toString().trimStart();
+  if (head.startsWith("<svg") || head.startsWith("<?xml")) return "image/svg+xml";
+  return "application/octet-stream";
+}
+
 // Quadros AAC (ADTS) → [{data (sem cabeçalho)}], config
 function parseAdts(buf) {
   const frames = [];
@@ -91,7 +104,9 @@ const server = http
       rsp.writeHead(404).end();
       return;
     }
-    rsp.writeHead(200).end(fs.readFileSync(f));
+    const buf = fs.readFileSync(f);
+    // a capa precisa sair com o tipo certo (PNG, JPG, WebP ou SVG), senão o navegador não desenha
+    rsp.writeHead(200, { "content-type": sniffType(f, buf) }).end(buf);
   })
   .listen(8766);
 
@@ -119,7 +134,8 @@ for (const s of songs) {
       try {
         await download(s.cover, path.join(WORK, "c.img"));
         cover = `/c.img?${Date.now()}`;
-      } catch {
+      } catch (e) {
+        console.log(`  ⚠ capa não baixou: ${e instanceof Error ? e.message : e}`);
         cover = null;
       }
     }
