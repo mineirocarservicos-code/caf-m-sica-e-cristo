@@ -132,6 +132,26 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       );
     };
     const onPause = () => setIsPlaying(false);
+    // Troca de faixa direto no elemento de áudio (sem esperar o React): é o que mantém
+    // a playlist tocando com a tela bloqueada ou o app em segundo plano.
+    const playAt = (ni: number) => {
+      const t = stateRef.current.queue[ni];
+      if (!t) return;
+      autoplayRef.current = true;
+      setIndex(ni);
+      if (!audio.src.endsWith(t.audioUrl)) {
+        setError(null);
+        audio.src = t.audioUrl;
+        setCurrentTime(0);
+        setDuration(t.duration ?? 0);
+        listenedRef.current = 0;
+        lastTimeRef.current = 0;
+        countedRef.current = null;
+      } else {
+        audio.currentTime = 0;
+      }
+      void audio.play().catch(() => setIsPlaying(false));
+    };
     const onEnded = () => {
       const { queue: q, index: i, repeat: r } = stateRef.current;
       if (r === "one") {
@@ -140,13 +160,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (i < q.length - 1) {
-        setIndex(i + 1);
+        playAt(i + 1);
       } else if (r === "all" && q.length > 0) {
-        setIndex(0);
-        if (q.length === 1) {
-          audio.currentTime = 0;
-          void audio.play();
-        }
+        playAt(0);
       } else {
         setIsPlaying(false);
       }
@@ -360,6 +376,24 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     });
   }, [current, queue, originalQueue]);
 
+  // Estado e barra de progresso na tela de bloqueio
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = current ? (isPlaying ? "playing" : "paused") : "none";
+  }, [isPlaying, current]);
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !duration) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration,
+        position: Math.min(currentTime, duration),
+        playbackRate: 1,
+      });
+    } catch {
+      /* não suportado */
+    }
+  }, [currentTime, duration]);
+
   // Botões da tela de bloqueio
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
@@ -376,6 +410,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     set("stop", () => stop());
     set("nexttrack", () => next());
     set("previoustrack", () => previous());
+    set("seekbackward", (d) => seek(Math.max(0, (audioRef.current?.currentTime ?? 0) - (d.seekOffset ?? 10))));
+    set("seekforward", (d) => seek((audioRef.current?.currentTime ?? 0) + (d.seekOffset ?? 10)));
     set("seekto", (d) => {
       if (d.seekTime != null) seek(d.seekTime);
     });
