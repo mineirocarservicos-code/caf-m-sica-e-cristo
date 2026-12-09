@@ -7,7 +7,7 @@ import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
 import { loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
-import { db, songLink } from "@/lib/db";
+import { db, siteOrigin, songLink } from "@/lib/db";
 import { dayIndex, getDailyVerse, getVerseOption, todayKey, verseText } from "@/lib/dailyVerse";
 import {
   Q_H,
@@ -325,7 +325,7 @@ function VerseStudio() {
       style,
       footer,
       key: `${date}-${refText}-${style}-${Date.now()}`,
-      share: `“${text.trim().replace(/\*/g, "")}” — ${refText.trim()}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
+      share: `“${text.trim().replace(/\*/g, "")}” — ${refText.trim()}\n\n☕ Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
@@ -419,7 +419,7 @@ function PhraseStudio() {
       style,
       footer,
       key: `frase-${Date.now()}`,
-      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
+      share: `${text.trim()}${ref.trim() ? ` — ${ref.trim()}` : ""}\n\n☕ Café, Música e Cristo\n🎧 ${siteLink()}`,
       file: "frase",
       music: pickMusic(allSongs.data, mus),
     });
@@ -517,12 +517,28 @@ type QuotePreparedInput = {
   music?: { url: string; start: number; duration: number; title: string } | undefined;
 };
 
-const SITE_HOST = "www.cafemusicaecristo.com.br";
-const SITE_LINK = `https://${SITE_HOST}`;
+/** Endereço do site (o mesmo que o site usa nos links das músicas). */
+function siteLink() {
+  return siteOrigin() || "https://cafemusicaecristo.com.br";
+}
 
 /** Endereço que aparece no rodapé do vídeo. */
 function footerOf(_siteUrl?: string | null) {
-  return SITE_HOST;
+  return siteLink().replace(/^https?:\/\//, "").replace(/^www\./, "");
+}
+
+/** Link do versículo: abre a tela do devocional já com o estudo daquele versículo. */
+function verseLink(ref: string) {
+  // versículos soltos ("23:1,3") viram um trecho contínuo ("23:1-3"), que o site entende
+  const m = ref.match(/^(.*?:)\s*(\d[\d\s,-]*)$/);
+  let r = ref.trim();
+  if (m) {
+    const nums = (m[2] ?? "").split(/[^\d]+/).filter(Boolean).map(Number);
+    const lo = Math.min(...nums);
+    const hi = Math.max(...nums);
+    r = `${m[1]!.trim()}${lo}${hi > lo ? `-${hi}` : ""}`;
+  }
+  return `${siteLink()}/versiculo-do-dia?v=${encodeURIComponent(r)}`;
 }
 
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */

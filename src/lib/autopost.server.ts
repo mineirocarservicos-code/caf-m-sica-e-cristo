@@ -188,8 +188,8 @@ export async function claim(origin: string): Promise<Job | null> {
     }
   }
 
-  const host = "www.cafemusicaecristo.com.br";
-  void origin;
+  // o mesmo endereço que o site usa nos links (sem "www")
+  const host = origin.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
   return {
     slot: due.slot,
     dateKey: brt().key,

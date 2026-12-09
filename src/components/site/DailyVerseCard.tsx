@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Headphones, Music2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getDailyVerse, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
+import { getDailyVerse, getVerseStudy, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
 import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { renderVerseImage } from "@/lib/verseImage";
@@ -13,19 +13,20 @@ export function dateLabel(key: string): string {
   return new Date(y, m - 1, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
 }
 
-export function useDailyVerse() {
+/** Versículo do dia; com `ref` (link compartilhado) abre o estudo daquele versículo. */
+export function useDailyVerse(ref?: string) {
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => setKey(todayKey()), []);
   return useQuery({
-    queryKey: ["daily-verse", key],
-    queryFn: () => getDailyVerse(key!),
+    queryKey: ["daily-verse", key, ref ?? null],
+    queryFn: () => (ref ? getVerseStudy(ref) : getDailyVerse(key!)),
     enabled: !!key,
     staleTime: 1000 * 60 * 30,
   });
 }
 
 /** Dados para compartilhar/baixar a imagem do versículo. */
-export function useVerseShare(data: DailyVerse | undefined): SharePayload | null {
+export function useVerseShare(data: DailyVerse | undefined, ref?: string): SharePayload | null {
   const settings = useSiteSettings();
   if (!data) return null;
   const origin = settings.site_url || (typeof window !== "undefined" ? window.location.origin : "");
@@ -33,7 +34,7 @@ export function useVerseShare(data: DailyVerse | undefined): SharePayload | null
   return {
     title: `Versículo do dia — ${data.verseRef}`,
     text: `“${text}” — ${data.verseRef}\n\n☕ Versículo do dia · Café, Música e Cristo`,
-    url: `${origin.replace(/\/$/, "")}/versiculo-do-dia`,
+    url: `${origin.replace(/\/$/, "")}/versiculo-do-dia${ref ? `?v=${encodeURIComponent(ref)}` : ""}`,
     imageName: `versiculo-do-dia-${data.dateKey}.png`,
     getImage: () =>
       renderVerseImage({

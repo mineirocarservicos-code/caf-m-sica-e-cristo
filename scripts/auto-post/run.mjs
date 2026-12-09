@@ -95,7 +95,8 @@ try {
   const put = await fetch(url, { method: "PUT", headers: { "content-type": "video/mp4", "x-upsert": "true" }, body: fs.readFileSync(out) });
   if (!put.ok) throw new Error(`envio ${put.status}: ${(await put.text()).slice(0, 200)}`);
 
-  const link = `https://${job.footer}`;
+  // versículo: o link abre a tela do devocional já com o estudo daquele versículo
+  const link = job.kind === "verse" && reference ? `https://${job.footer}/versiculo-do-dia?v=${encodeURIComponent(reference)}` : `https://${job.footer}`;
   let caption = job.caption
     .replaceAll("{texto}", text)
     .replaceAll("{ref}", reference || "Café, Música e Cristo")

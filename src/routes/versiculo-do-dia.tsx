@@ -19,13 +19,19 @@ export const Route = createFileRoute("/versiculo-do-dia")({
       { name: "description", content: "Um versículo, uma mensagem e um café com Deus todos os dias." },
     ],
   }),
+  // ?v=Salmos 23:1-2 abre o estudo daquele versículo (link do Estúdio)
+  validateSearch: (s: Record<string, unknown>): { v?: string } => {
+    const v = typeof s["v"] === "string" ? s["v"].trim().slice(0, 60) : "";
+    return v ? { v } : {};
+  },
   component: VersiculoDoDia,
 });
 
 function VersiculoDoDia() {
   const router = useRouter();
-  const { data, isLoading } = useDailyVerse();
-  const payload = useVerseShare(data);
+  const { v } = Route.useSearch();
+  const { data, isLoading, isError } = useDailyVerse(v);
+  const payload = useVerseShare(data, v);
   const books = useQuery({ queryKey: ["bible-books"], queryFn: loadBooks });
   const song = useQuery({
     queryKey: ["song-by-id", data?.songId],
@@ -50,7 +56,7 @@ function VersiculoDoDia() {
         <button type="button" onClick={back} aria-label="Voltar" className={iconBtn}>
           <ArrowLeft size={22} />
         </button>
-        <p className="text-sm font-bold tracking-wide text-[var(--text-muted)]">Versículo do dia</p>
+        <p className="text-sm font-bold tracking-wide text-[var(--text-muted)]">{v ? "Estudo do versículo" : "Versículo do dia"}</p>
         <div className="flex items-center">
           {payload && <ShareButton payload={payload} size={20} className={iconBtn} />}
           {payload && (
@@ -75,12 +81,19 @@ function VersiculoDoDia() {
         </div>
       </header>
 
-      {isLoading || !data ? (
+      {isError ? (
+        <div className="py-24 text-center text-[var(--text-muted)]">
+          <p>Não encontrei esse versículo.</p>
+          <Link to="/versiculo-do-dia" className="mt-3 inline-block font-bold text-[var(--brand)]">
+            Ver o versículo do dia
+          </Link>
+        </div>
+      ) : isLoading || !data ? (
         <p className="py-24 text-center text-[var(--text-muted)]">Carregando…</p>
       ) : (
         <article className="mx-auto max-w-2xl px-5 pb-40 pt-4 sm:pt-10">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--brand)]">
-            {dateLabel(data.dateKey)}
+            {v ? "Estudo do versículo" : dateLabel(data.dateKey)}
           </p>
           <h1 className="mt-2 break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{data.title}</h1>
 

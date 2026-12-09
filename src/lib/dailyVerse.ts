@@ -455,6 +455,36 @@ export async function getVerseOption(opt: { index: number } | { ref: string }): 
   return { verseRef: formatRef(ref), verses };
 }
 
+/** Estudo de um versículo escolhido (link compartilhado): o próprio versículo, o capítulo e a mensagem. */
+export async function getVerseStudy(refText: string): Promise<DailyVerse> {
+  const books = await loadBooks();
+  const ref = parseReference(refText, books);
+  if (!ref) throw new Error("Versículo não encontrado");
+  const verses = finishText(await getVerses(ref));
+  if (!verses.length) throw new Error("Versículo não encontrado");
+  const chapter: Ref = { book: ref.book, chapter: ref.chapter };
+  // se for um dos versículos da lista do site, usa a mensagem que já existe para ele
+  const known = DAILY.find((e) => {
+    const r = parseReference(e.verse, books);
+    return !!r && r.book.slug === ref.book.slug && r.chapter === ref.chapter && r.verseStart === ref.verseStart;
+  });
+  return {
+    dateKey: todayKey(),
+    verseRef: formatRef(ref),
+    passageRef: formatRef(chapter),
+    verses,
+    passage: await getVerses(chapter),
+    title: known?.title ?? `Estudo: ${formatRef(ref)}`,
+    message:
+      known?.message ??
+      "Leia este versículo devagar, em voz alta, e peça a Deus que fale com você por ele. Depois leia o capítulo inteiro logo abaixo, para ver o que vem antes e depois e entender o versículo no lugar dele.",
+    note: known?.note ?? "",
+    coverPath: null,
+    songId: null,
+    fromDevotional: false,
+  };
+}
+
 export function verseText(verses: Verse[]): string {
   return verses.map((v) => v.text).join(" ");
 }
