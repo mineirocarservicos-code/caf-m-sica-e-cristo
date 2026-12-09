@@ -9,6 +9,7 @@ import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
 import { STATES, useAuth } from "@/lib/authContext";
 import { useNotice } from "@/lib/notice";
+import { MyPlaylists } from "@/components/site/MyPlaylists";
 import { useProfileOptions } from "@/lib/profileOptions";
 
 export const Route = createFileRoute("/_site/conta")({
@@ -98,6 +99,7 @@ function Conta() {
       {profile && <MemberCard />}
 
       <Favorites />
+      <MyPlaylists />
 
       <button
         type="button"

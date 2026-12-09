@@ -120,13 +120,27 @@ function PlaylistCard({ playlist }: { playlist: MyPlaylist }) {
   );
 }
 
-/** "Minhas playlists" (na página Playlists). */
-export function MyPlaylists() {
-  const { ready, plan, needPro } = useAuth();
+/** "Minhas playlists" (página Playlists, aba Músicas e perfil). `compact`: versão discreta, recolhida. */
+export function MyPlaylists({ compact = false }: { compact?: boolean }) {
+  const { ready, plan, needPro, session } = useAuth();
   const q = useMyPlaylists();
+  const [adding, setAdding] = useState(false);
+  const [openList, setOpenList] = useState(false);
   if (!ready) return null;
+  if (compact && !session) return null;
 
   if (plan !== "pro") {
+    if (compact) {
+      return (
+        <button
+          type="button"
+          onClick={() => needPro("playlist")}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--surface-2)] px-4 py-2 text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text)]"
+        >
+          <ListMusic size={16} /> Criar minha playlist <Crown size={14} className="text-amber-400" />
+        </button>
+      );
+    }
     return (
       <section className="mt-6 flex items-center gap-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-amber-400 text-amber-950">
@@ -139,6 +153,55 @@ export function MyPlaylists() {
         <button type="button" onClick={() => needPro("playlist")} className="btn btn-primary btn-sm shrink-0">
           Criar
         </button>
+      </section>
+    );
+  }
+
+  if (compact) {
+    const n = q.data?.length ?? 0;
+    return (
+      <section className="mt-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOpenList((v) => !v)}
+            aria-expanded={openList}
+            className="inline-flex items-center gap-2 rounded-full bg-[var(--surface-2)] px-4 py-2 text-sm font-semibold hover:bg-[var(--surface-3)]"
+          >
+            <ListMusic size={16} /> Minhas playlists{n > 0 ? ` (${n})` : ""}
+            <ChevronDown size={14} className={`transition ${openList ? "rotate-180" : ""}`} />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAdding((v) => !v);
+              setOpenList(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-white/5"
+          >
+            <Plus size={16} /> Nova playlist
+          </button>
+        </div>
+        {(openList || adding) && (
+          <div className="mt-3 max-w-xl">
+            {adding && (
+              <div className="mb-3">
+                <NewPlaylistForm autoFocus onCreated={() => setAdding(false)} />
+              </div>
+            )}
+            {q.isLoading ? (
+              <p className="text-sm text-[var(--text-muted)]">Carregando…</p>
+            ) : !n ? (
+              <p className="text-sm text-[var(--text-muted)]">Nenhuma playlist ainda. Toque em “Nova playlist” para criar a sua.</p>
+            ) : (
+              <ul className="space-y-2">
+                {q.data!.map((p) => (
+                  <PlaylistCard key={p.id} playlist={p} />
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
     );
   }

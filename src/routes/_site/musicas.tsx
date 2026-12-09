@@ -10,6 +10,7 @@ import { SongList } from "@/components/site/SongList";
 import { EmptyState, ErrorState, SongListSkeleton } from "@/components/site/States";
 import { pageMeta, safe } from "@/lib/ssr";
 import { Chip } from "@/components/site/ContentBits";
+import { MyPlaylists } from "@/components/site/MyPlaylists";
 import { listCategories, songCategoryMap } from "@/lib/content";
 
 export const Route = createFileRoute("/_site/musicas")({
@@ -81,6 +82,8 @@ function Musicas() {
           )}
         </label>
       </div>
+
+      <MyPlaylists compact />
 
       {(categories.data?.length ?? 0) > 0 && (
         <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
