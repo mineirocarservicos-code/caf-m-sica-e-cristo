@@ -325,7 +325,7 @@ function VerseStudio() {
       style,
       footer,
       key: `${date}-${refText}-${style}-${Date.now()}`,
-      share: `☕ Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
+      share: `☕ Versículo do dia · Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
