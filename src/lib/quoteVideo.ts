@@ -182,7 +182,7 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
   }
 
   // selo com o título
-  const label = scene.kicker.toUpperCase();
+  const label = "CAFÉ, MÚSICA E CRISTO"; // o selo sempre leva o nome do projeto
   ctx.font = "800 36px Inter, sans-serif";
   const bw = ctx.measureText(label).width + 64;
   ctx.globalAlpha = ease(t / 0.6);
