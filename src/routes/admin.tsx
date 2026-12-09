@@ -157,16 +157,15 @@ const MENU: { group: string; items: MenuLink[] }[] = [
   },
 ];
 
-const linkCls =
-  "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--cream)]/75 transition hover:bg-white/10 hover:text-[var(--cream)]";
-const activeCls = { className: "!bg-[var(--cream)] !text-[var(--coffee)] font-semibold" };
+const linkCls = "admin-nav-link";
+const activeCls = { className: "admin-nav-active" };
 
 function AdminMenu({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav className="space-y-5">
       {MENU.map((g) => (
         <div key={g.group}>
-          <p className="mb-1 px-3 text-[11px] font-bold uppercase tracking-widest text-[var(--cream)]/45">
+          <p className="mb-1 px-3 text-[11px] font-black uppercase tracking-widest text-[var(--bk)]/55">
             {g.group}
           </p>
           <ul className="space-y-0.5">
@@ -205,16 +204,16 @@ function AdminMenu({ onNavigate }: { onNavigate?: () => void }) {
 function AdminShell({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const brand = (
-    <Link to="/admin" className="flex items-center gap-2 text-[var(--cream)]">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--cream)] text-[var(--coffee)]">
-        <Lock size={16} />
+    <Link to="/admin" className="flex items-center gap-2 text-[var(--bk)]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-xl border-[3px] border-[var(--bk)] bg-[var(--caramel)] shadow-[3px_3px_0_var(--bk)]">
+        <Lock size={18} />
       </span>
-      <span className="font-bold">Painel</span>
+      <span className="text-xl font-black">Painel</span>
     </Link>
   );
   const footer = (
-    <div className="space-y-1 border-t border-white/10 pt-3">
-      <p className="truncate px-3 text-xs text-[var(--cream)]/50">{email}</p>
+    <div className="space-y-1 border-t-[3px] border-[var(--bk)] pt-3">
+      <p className="truncate px-3 text-xs font-bold text-[var(--bk)]/60">{email}</p>
       <Link to="/" className={linkCls}>
         <ExternalLink size={17} /> Ver o site
       </Link>
@@ -223,11 +222,17 @@ function AdminShell({ email }: { email: string }) {
       </button>
     </div>
   );
+  const tabs: { label: string; icon: LucideIcon; to: AdminPath; exact?: boolean }[] = [
+    { label: "Resumo", icon: LayoutDashboard, to: "/admin", exact: true },
+    { label: "Músicas", icon: Music2, to: "/admin/musicas" },
+    { label: "Estúdio", icon: Clapperboard, to: "/admin/estudio" },
+    { label: "Contas", icon: Users, to: "/admin/contas" },
+  ];
 
   return (
-    <div className="min-h-screen bg-[var(--cream)] text-[var(--ink)] lg:flex">
+    <div className="admin-ui min-h-screen lg:flex">
       {/* Computador: menu lateral fixo */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto bg-[var(--coffee)] p-4 lg:flex">
+      <aside className="admin-side sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto p-4 lg:flex">
         {brand}
         <div className="flex-1">
           <AdminMenu />
@@ -235,18 +240,34 @@ function AdminShell({ email }: { email: string }) {
         {footer}
       </aside>
 
-      {/* Celular: barra de cima + menu deslizante */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-[var(--coffee)] px-4 py-2.5 lg:hidden">
+      {/* Celular: barra de cima */}
+      <header className="admin-top sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 lg:hidden">
         {brand}
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Abrir menu"
-          className="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-[var(--cream)] hover:bg-white/10"
-        >
-          Menu <MenuIcon size={22} />
-        </button>
+        <Link to="/" className="rounded-xl border-[3px] border-[var(--bk)] bg-white px-3 py-1.5 text-sm font-black shadow-[3px_3px_0_var(--bk)]">
+          Ver o site
+        </Link>
       </header>
+
+      {/* Celular: barra de baixo, estilo aplicativo */}
+      <nav className="admin-tabbar lg:hidden" aria-label="Navegação do painel">
+        {tabs.map((t) => (
+          <Link
+            key={t.to}
+            to={t.to}
+            activeOptions={{ exact: !!t.exact }}
+            activeProps={{ className: "admin-tab admin-tab-active" }}
+            inactiveProps={{ className: "admin-tab" }}
+          >
+            <t.icon size={22} />
+            {t.label}
+          </Link>
+        ))}
+        <button type="button" onClick={() => setOpen(true)} className="admin-tab">
+          <MenuIcon size={22} />
+          Menu
+        </button>
+      </nav>
+
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
@@ -255,16 +276,16 @@ function AdminShell({ email }: { email: string }) {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/50"
           />
-          <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-5 overflow-y-auto bg-[var(--coffee)] p-4 animate-in slide-in-from-left duration-200">
+          <aside className="admin-side absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-5 overflow-y-auto border-r-[3px] p-4 animate-in slide-in-from-left duration-200">
             <div className="flex items-center justify-between">
               {brand}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-full p-2 text-[var(--cream)] hover:bg-white/10"
+                className="rounded-xl border-[3px] border-[var(--bk)] bg-white p-2 shadow-[3px_3px_0_var(--bk)]"
               >
-                <X size={22} />
+                <X size={20} />
               </button>
             </div>
             <div className="flex-1">
@@ -275,7 +296,7 @@ function AdminShell({ email }: { email: string }) {
         </div>
       )}
 
-      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-40">
+      <main className="mx-auto w-full min-w-0 max-w-5xl flex-1 px-4 py-6 pb-44">
         <Outlet />
       </main>
     </div>
@@ -284,7 +305,7 @@ function AdminShell({ email }: { email: string }) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--cream)] p-6 text-center text-[var(--ink)]">
+    <div className="admin-ui flex min-h-screen items-center justify-center p-6 text-center">
       <div>{children}</div>
     </div>
   );
@@ -334,7 +355,7 @@ function Login() {
 
   return (
     <Centered>
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white/70 p-8 text-left shadow-lg">
+      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl bg-white/70 p-8 text-left">
         <CoffeeCup className="mx-auto h-14 w-14 text-[var(--coffee)]" />
         <h1 className="mt-2 text-center font-hand text-3xl text-[var(--coffee)]">
           {mode === "login" ? "Entrar no painel" : "Criar conta de admin"}

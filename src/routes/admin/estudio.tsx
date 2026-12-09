@@ -48,7 +48,7 @@ function Estudio() {
   }, []);
   return (
     <div className="max-w-3xl">
-      <h1 className="font-hand text-4xl text-[var(--coffee)]">Estúdio</h1>
+      <h1>Estúdio</h1>
       <p className="mt-1 text-sm text-[var(--muted-ink)]">
         Crie vídeos curtos para TikTok, Instagram e Status. Escolha, gere, veja como ficou e compartilhe ou baixe.
       </p>
@@ -58,8 +58,10 @@ function Estudio() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center gap-1 rounded-2xl px-2 py-3 text-xs font-bold sm:text-sm ${
-              tab === t.id ? "bg-[var(--coffee)] text-[var(--cream)]" : "bg-white/80 text-[var(--coffee)]"
+            className={`flex flex-col items-center gap-1 rounded-2xl border-[3px] border-[var(--bk)] px-1 py-3 text-xs font-black transition sm:text-sm ${
+              tab === t.id
+                ? "translate-x-[3px] translate-y-[3px] bg-[var(--caramel)] shadow-none"
+                : "bg-white shadow-[4px_4px_0_var(--bk)]"
             }`}
           >
             <t.icon size={20} />
