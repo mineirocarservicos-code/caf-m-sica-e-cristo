@@ -43,6 +43,9 @@ const field = "w-full rounded-xl border border-black/10 bg-white px-3 py-2";
 
 function Estudio() {
   const [tab, setTab] = useState<Tab>("versiculo");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("aba") === "auto") setTab("auto");
+  }, []);
   return (
     <div className="max-w-3xl">
       <h1 className="font-hand text-4xl text-[var(--coffee)]">Estúdio</h1>
@@ -449,6 +452,7 @@ type AutoCfg = {
   hasToken: boolean;
   igUsername: string;
 };
+type ReadyVideo = { slot: string; url: string; caption: string; at: string; posted: boolean };
 type AutoLog = { slot: string; status: string; attempts: number; error: string | null; updated_at: string };
 
 async function autoApi(method: "GET" | "POST", body?: unknown) {
@@ -466,7 +470,7 @@ async function autoApi(method: "GET" | "POST", body?: unknown) {
 function AutoStudio() {
   const q = useQuery({
     queryKey: ["auto-post"],
-    queryFn: () => autoApi("GET") as Promise<{ config: AutoCfg; log: AutoLog[] }>,
+    queryFn: () => autoApi("GET") as Promise<{ config: AutoCfg; log: AutoLog[]; videos: ReadyVideo[] }>,
   });
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   const [cfg, setCfg] = useState<AutoCfg | null>(null);
@@ -504,8 +508,10 @@ function AutoStudio() {
 
   return (
     <div className="space-y-4">
+      <ReadyVideos videos={q.data?.videos ?? []} />
       <section className="space-y-3 rounded-2xl bg-white/80 p-4">
-        <h2 className="text-lg font-bold">1. Conectar o Instagram</h2>
+        <h2 className="text-lg font-bold">Instagram automático (opcional)</h2>
+        <p className="text-xs text-[var(--muted-ink)]">Sem conectar, o vídeo fica pronto no horário e você recebe um aviso para compartilhar.</p>
         {cfg.hasToken ? (
           <div className="space-y-2">
             <p className="text-sm font-semibold">Conectado{cfg.igUsername ? ` como @${cfg.igUsername}` : ""} ✅</p>
@@ -532,7 +538,7 @@ function AutoStudio() {
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white/80 p-4">
-        <h2 className="text-lg font-bold">2. Quando e o quê</h2>
+        <h2 className="text-lg font-bold">Quando e o quê</h2>
         <label className="flex items-center gap-2 text-sm font-semibold">
           <input type="checkbox" checked={cfg.enabled} onChange={(e) => set({ enabled: e.target.checked })} className="h-5 w-5 accent-[var(--coffee)]" />
           Postagem automática ligada
@@ -598,11 +604,11 @@ function AutoStudio() {
           <button type="button" disabled={busy} onClick={() => void save()} className="btn-studio">Salvar</button>
           <button
             type="button"
-            disabled={busy || !cfg.hasToken}
-            onClick={() => void run(async () => { await autoApi("POST", { action: "save", config: cfg }); await autoApi("POST", { action: "now" }); return "Combinado! Uma postagem sai em até 15 minutos."; })}
+            disabled={busy}
+            onClick={() => void run(async () => { await autoApi("POST", { action: "save", config: cfg }); await autoApi("POST", { action: "now" }); return "Combinado! O vídeo fica pronto em até 15 minutos e você recebe um aviso."; })}
             className="btn-studio btn-studio-alt"
           >
-            Postar uma agora
+            Fazer um vídeo agora
           </button>
         </div>
         {msg && <p className="text-sm font-semibold">{msg}</p>}
@@ -626,5 +632,66 @@ function AutoStudio() {
       </section>
       <style>{`.btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:9999px;background:var(--coffee);color:var(--cream);padding:.65rem 1.1rem;font-weight:700}.btn-studio:disabled{opacity:.45}.btn-studio-alt{background:transparent;color:var(--coffee);border:2px solid var(--coffee)}`}</style>
     </div>
+  );
+}
+
+function ReadyVideos({ videos }: { videos: ReadyVideo[] }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const getFile = async (v: ReadyVideo) => {
+    const res = await fetch(v.url);
+    if (!res.ok) throw new Error("Não consegui abrir o vídeo.");
+    return new File([await res.blob()], `cafe-${v.slot}.mp4`, { type: "video/mp4" });
+  };
+  const share = async (v: ReadyVideo) => {
+    setMsg(null);
+    try {
+      const file = await getFile(v);
+      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+      if (nav.share && nav.canShare?.({ files: [file] })) {
+        await nav.share({ files: [file], text: v.caption });
+        return;
+      }
+      downloadBlob(file, file.name);
+      setMsg("Baixei o vídeo. Poste pela galeria.");
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setMsg(e instanceof Error ? e.message : "Não foi possível agora.");
+    }
+  };
+  const download = async (v: ReadyVideo) => {
+    try {
+      const file = await getFile(v);
+      downloadBlob(file, file.name);
+    } catch {
+      window.open(v.url, "_blank");
+    }
+  };
+  const copy = async (v: ReadyVideo) => {
+    try {
+      await navigator.clipboard.writeText(v.caption);
+      setMsg("Legenda copiada!");
+    } catch {
+      setMsg("Não consegui copiar. Selecione o texto da legenda.");
+    }
+  };
+  return (
+    <section className="space-y-3 rounded-2xl bg-white/80 p-4">
+      <h2 className="text-lg font-bold">Vídeos prontos</h2>
+      {!videos.length && <p className="text-sm text-[var(--muted-ink)]">Quando o robô fizer um vídeo, ele aparece aqui e você recebe um aviso no celular.</p>}
+      {videos.map((v) => (
+        <div key={v.slot} className="flex gap-3 rounded-xl bg-[var(--cream)]/60 p-3">
+          <video src={v.url} controls playsInline preload="metadata" className="h-40 w-24 shrink-0 rounded-lg bg-black object-cover" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-xs font-semibold">{new Date(v.at).toLocaleString("pt-BR")}{v.posted ? " · postado no Instagram ✅" : ""}</p>
+            <p className="line-clamp-3 text-xs text-[var(--muted-ink)]">{v.caption}</p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => void share(v)} className="btn-studio !px-3 !py-1.5 text-sm"><Send size={14} /> Compartilhar</button>
+              <button type="button" onClick={() => void download(v)} className="btn-studio btn-studio-alt !px-3 !py-1.5 text-sm"><Download size={14} /> Baixar</button>
+              <button type="button" onClick={() => void copy(v)} className="btn-studio btn-studio-alt !px-3 !py-1.5 text-sm">Copiar legenda</button>
+            </div>
+          </div>
+        </div>
+      ))}
+      {msg && <p className="text-sm font-semibold">{msg}</p>}
+    </section>
   );
 }

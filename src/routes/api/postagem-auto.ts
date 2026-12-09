@@ -44,6 +44,9 @@ export const Route = createFileRoute("/api/postagem-auto")({
               return json(await m.igStatus(String(b.container)));
             case "publish":
               return json({ mediaId: await m.igPublish(String(b.container)) });
+            case "ready":
+              await m.ready(String(b.slot), String(b.caption ?? ""), String(b.kind ?? ""), origin);
+              return json({ ok: true });
             case "done":
               await m.finish(String(b.slot), true, { ...(b.mediaId ? { mediaId: b.mediaId } : {}), ...(b.kind ? { kind: b.kind } : {}) }, origin);
               return json({ ok: true });

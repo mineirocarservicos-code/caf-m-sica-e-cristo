@@ -101,6 +101,12 @@ try {
     .replaceAll("{texto}", text)
     .replaceAll("{ref}", reference || "Café, Música e Cristo")
     .replaceAll("{site}", job.footer);
+  if (!job.instagram) {
+    // sem Instagram conectado: deixa o vídeo pronto e avisa no celular
+    await api({ action: "ready", slot: job.slot, caption, kind: job.kind });
+    console.log("  ✓ vídeo pronto (aviso enviado)");
+    process.exit(0);
+  }
   const { container } = await api({ action: "start", slot: job.slot, caption });
   let finished = false;
   for (let i = 0; i < 40; i++) {

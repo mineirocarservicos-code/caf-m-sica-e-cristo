@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/admin-postagem")({
         if (denied) return json({ error: denied }, 401);
         const m = await import("@/lib/autopost.server");
         const { igToken, ...cfg } = await m.getConfig();
-        return json({ config: { ...cfg, hasToken: !!igToken }, log: await m.recentLog() });
+        return json({ config: { ...cfg, hasToken: !!igToken }, log: await m.recentLog(), videos: await m.readyVideos() });
       },
       POST: async ({ request }) => {
         const { requireAdmin } = await import("@/lib/migrations.server");

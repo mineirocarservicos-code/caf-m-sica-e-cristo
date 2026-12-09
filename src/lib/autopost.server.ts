@@ -93,7 +93,7 @@ async function getLog(slot: string): Promise<LogRow | null> {
 
 function canRun(row: LogRow | null) {
   if (!row) return true;
-  if (row.status === "ok") return false;
+  if (row.status === "ok" || row.status === "pronto") return false;
   if (row.status === "rodando") return Date.now() - new Date(row.updated_at).getTime() > 45 * 60 * 1000 && row.attempts < 3;
   return row.attempts < 3; // erro: tenta de novo até 3 vezes
 }
@@ -101,10 +101,10 @@ function canRun(row: LogRow | null) {
 /** Tem algo para postar agora? Devolve o "slot" (identificador único da postagem). */
 export async function dueSlot(cfg: AutoConfig): Promise<{ slot: string; postIndex: number; manual: boolean } | null> {
   const t = brt();
-  if (cfg.force && cfg.igToken) {
+  if (cfg.force) {
     return { slot: `manual-${Date.now()}`, postIndex: t.dayNum, manual: true };
   }
-  if (!cfg.enabled || !cfg.igToken) return null;
+  if (!cfg.enabled) return null;
   if (cfg.frequency === "alternate" && t.dayNum % 2 !== 0) return null;
   const at = parseTime(cfg.time);
   if (t.minutes < at || t.minutes > at + 240) return null;
@@ -131,6 +131,7 @@ export type Job = {
   footer: string;
   caption: string;
   music: { audio: string; start: number; title: string } | null;
+  instagram: boolean;
 };
 
 const STYLES = ["clean", "cafe", "papel", "vinho"] as const;
@@ -195,6 +196,7 @@ export async function claim(origin: string): Promise<Job | null> {
     footer: host,
     caption: cfg.caption || DEFAULT_CAPTION,
     music,
+    instagram: !!(cfg.igToken && cfg.igUserId),
   };
 }
 
@@ -271,6 +273,7 @@ export async function finish(slot: string, ok: boolean, info: { mediaId?: string
       media_id: info.mediaId ?? null,
       error: info.error ? info.error.slice(0, 500) : null,
       kind: info.kind ?? null,
+      ...(ok ? { video_path: `auto/${slot}.mp4` } : {}),
       updated_at: new Date().toISOString(),
     })
     .eq("slot", slot);
@@ -280,6 +283,39 @@ export async function finish(slot: string, ok: boolean, info: { mediaId?: string
   } else if ((row?.attempts ?? 0) >= 3) {
     await sendAlert("Não consegui postar ⚠️", `Erro: ${info.error ?? "desconhecido"}`, `${origin}/admin/estudio`).catch(() => undefined);
   }
+}
+
+/** Vídeo pronto (sem Instagram conectado): guarda a legenda e avisa no celular. */
+export async function ready(slot: string, caption: string, kind: string, origin: string) {
+  await db
+    .from("auto_post_log")
+    .update({
+      status: "pronto",
+      kind,
+      caption: caption.slice(0, 2200),
+      video_path: `auto/${slot}.mp4`,
+      error: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("slot", slot);
+  await sendAlert("Vídeo de hoje pronto ☕", "Toque para compartilhar no Instagram e no TikTok.", `${origin}/admin/estudio?aba=auto`).catch(() => undefined);
+}
+
+/** Últimos vídeos prontos, com link temporário para ver, baixar e compartilhar. */
+export async function readyVideos() {
+  const { data } = await db
+    .from("auto_post_log")
+    .select("slot,status,caption,video_path,updated_at")
+    .not("video_path", "is", null)
+    .order("updated_at", { ascending: false })
+    .limit(7);
+  const rows = (data ?? []) as { slot: string; status: string; caption: string | null; video_path: string; updated_at: string }[];
+  const out: { slot: string; url: string; caption: string; at: string; posted: boolean }[] = [];
+  for (const r of rows) {
+    const s = await supabaseAdmin.storage.from("audio").createSignedUrl(r.video_path, 3600);
+    if (s.data?.signedUrl) out.push({ slot: r.slot, url: s.data.signedUrl, caption: r.caption ?? "", at: r.updated_at, posted: r.status === "ok" });
+  }
+  return out;
 }
 
 export async function recentLog() {
