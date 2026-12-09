@@ -10,7 +10,7 @@ export type AutoConfig = {
   time: string; // HH:MM (Brasília)
   mode: "verse" | "phrases" | "alternate";
   phrases: string; // uma por linha: "texto | referência"
-  style: "cafe" | "papel" | "vinho" | "alternar";
+  style: "clean" | "cafe" | "papel" | "vinho" | "alternar";
   musicMode: "none" | "fixed" | "random";
   songId: string;
   caption: string;
@@ -29,7 +29,7 @@ const DEFAULTS: AutoConfig = {
   time: "19:00",
   mode: "verse",
   phrases: "",
-  style: "alternar",
+  style: "clean",
   musicMode: "random",
   songId: "",
   caption: DEFAULT_CAPTION,
@@ -127,13 +127,13 @@ export type Job = {
   text: string;
   reference: string;
   kicker: string;
-  style: "cafe" | "papel" | "vinho";
+  style: "clean" | "cafe" | "papel" | "vinho";
   footer: string;
   caption: string;
   music: { audio: string; start: number; title: string } | null;
 };
 
-const STYLES = ["cafe", "papel", "vinho"] as const;
+const STYLES = ["clean", "cafe", "papel", "vinho"] as const;
 
 export async function claim(origin: string): Promise<Job | null> {
   const cfg = await getConfig();
@@ -164,7 +164,7 @@ export async function claim(origin: string): Promise<Job | null> {
       kind = "phrase";
     }
   }
-  const style = cfg.style === "alternar" ? STYLES[due.postIndex % 3]! : cfg.style;
+  const style = cfg.style === "alternar" ? STYLES[due.postIndex % STYLES.length]! : cfg.style;
 
   let music: Job["music"] = null;
   if (cfg.musicMode !== "none") {
@@ -190,7 +190,7 @@ export async function claim(origin: string): Promise<Job | null> {
     kind,
     text,
     reference,
-    kicker: kind === "verse" ? "Versículo do dia" : "Café, Música e Cristo",
+    kicker: kind === "verse" ? "Versículo do dia" : "Frase do dia",
     style,
     footer: host,
     caption: cfg.caption || DEFAULT_CAPTION,

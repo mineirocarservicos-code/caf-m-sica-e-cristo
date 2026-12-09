@@ -22,6 +22,7 @@ import {
   type QuoteMusic,
   type QuotePrepared,
   type QuoteStyle,
+  dayBadge,
 } from "@/lib/quoteVideo";
 import { downloadBlob } from "@/lib/verseImage";
 
@@ -137,7 +138,7 @@ function pickMusic(songs: Song[] | undefined, c: MusicChoice): QuotePreparedInpu
 function VerseStudio() {
   const settings = useSiteSettings();
   const [date, setDate] = useState(todayKey());
-  const [style, setStyle] = useState<QuoteStyle>("cafe");
+  const [style, setStyle] = useState<QuoteStyle>("clean");
   const [scene, setScene] = useState<QuotePreparedInput | null>(null);
   const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
   const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
@@ -154,6 +155,7 @@ function VerseStudio() {
         text: verseText(v.verses),
         reference: v.verseRef,
         kicker: `Versículo do dia · ${dateLabel(v.dateKey)}`,
+        badge: dayBadge(v.dateKey),
         style,
         footer,
         key: `${v.dateKey}-${style}-${Date.now()}`,
@@ -191,7 +193,7 @@ function PhraseStudio() {
   const settings = useSiteSettings();
   const [text, setText] = useState("");
   const [ref, setRef] = useState("");
-  const [style, setStyle] = useState<QuoteStyle>("cafe");
+  const [style, setStyle] = useState<QuoteStyle>("clean");
   const [scene, setScene] = useState<QuotePreparedInput | null>(null);
   const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
   const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
@@ -201,7 +203,7 @@ function PhraseStudio() {
     setScene({
       text: text.trim(),
       reference: ref.trim(),
-      kicker: "Café, Música e Cristo",
+      kicker: "Frase do dia",
       style,
       footer,
       key: `frase-${Date.now()}`,
@@ -219,7 +221,7 @@ function PhraseStudio() {
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, 220))}
             rows={4}
-            placeholder="Escreva a frase, um versículo ou um trecho da letra"
+            placeholder="Escreva a frase. Coloque *asteriscos* na palavra que quer destacar"
             className={`${field} mt-1 font-normal`}
           />
         </label>
@@ -286,6 +288,7 @@ function MusicStudio() {
 }
 
 type QuotePreparedInput = {
+  badge?: string | undefined;
   text: string;
   reference: string;
   kicker: string;
@@ -439,7 +442,7 @@ type AutoCfg = {
   time: string;
   mode: "verse" | "phrases" | "alternate";
   phrases: string;
-  style: "cafe" | "papel" | "vinho" | "alternar";
+  style: "clean" | "cafe" | "papel" | "vinho" | "alternar";
   musicMode: "none" | "fixed" | "random";
   songId: string;
   caption: string;
@@ -564,7 +567,7 @@ function AutoStudio() {
         <label className="block text-sm font-semibold">
           Estilo do vídeo
           <select value={cfg.style} onChange={(e) => set({ style: e.target.value as AutoCfg["style"] })} className={`${field} mt-1 font-normal`}>
-            <option value="alternar">Alterna entre os três</option>
+            <option value="alternar">Alterna entre os estilos</option>
             {(Object.keys(STYLE_LABEL) as QuoteStyle[]).map((k) => (
               <option key={k} value={k}>{STYLE_LABEL[k]}</option>
             ))}

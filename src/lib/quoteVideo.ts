@@ -16,8 +16,9 @@ export const Q_W = 720;
 export const Q_H = 1280;
 const K = Q_W / W;
 
-export type QuoteStyle = "cafe" | "papel" | "vinho";
+export type QuoteStyle = "clean" | "cafe" | "papel" | "vinho";
 export const STYLE_LABEL: Record<QuoteStyle, string> = {
+  clean: "Clean (claro)",
   cafe: "Café escuro",
   papel: "Papel antigo",
   vinho: "Vinho",
@@ -25,6 +26,7 @@ export const STYLE_LABEL: Record<QuoteStyle, string> = {
 
 type Palette = { bg1: string; bg2: string; text: string; accent: string; rays: string; vignette: string; dust: string };
 const PALETTES: Record<QuoteStyle, Palette> = {
+  clean: { bg1: "#f8f2e8", bg2: "#eee2cc", text: "#2b1a0f", accent: "#a8601a", rays: "168,96,26", vignette: "150,110,60", dust: "120,80,40" },
   cafe: { bg1: "#2a1a10", bg2: "#120d0a", text: "#f4f0e8", accent: "#e3a85c", rays: "227,168,92", vignette: "10,6,3", dust: "244,226,190" },
   papel: { bg1: "#eadcc0", bg2: "#c9ad7d", text: "#3a2414", accent: "#8a4b1f", rays: "120,70,30", vignette: "70,40,15", dust: "110,70,35" },
   vinho: { bg1: "#4a1c22", bg2: "#1f0a0d", text: "#f6ece4", accent: "#e8b46a", rays: "232,180,106", vignette: "12,3,5", dust: "250,220,190" },
@@ -36,6 +38,7 @@ export type QuoteScene = {
   kicker: string; // ex.: "Versículo do dia"
   style: QuoteStyle;
   footer: string; // ex.: cafemusicaecristo.com.br
+  badge?: string | undefined; // ex.: "342/365" (estilo clean)
 };
 
 export type QuotePrepared = {
@@ -45,6 +48,7 @@ export type QuotePrepared = {
   fontSize: number;
   grain: HTMLCanvasElement[];
   vignette: HTMLCanvasElement;
+  rich: { t: string; b: boolean }[][];
 };
 
 function canvas(w: number, h: number) {
@@ -90,13 +94,49 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
   const vx = vignette.getContext("2d")!;
   const vg = vx.createRadialGradient(Q_W / 2, Q_H / 2, Q_H * 0.25, Q_W / 2, Q_H / 2, Q_H * 0.75);
   vg.addColorStop(0, `rgba(${pal.vignette},0)`);
-  vg.addColorStop(1, `rgba(${pal.vignette},0.6)`);
+  vg.addColorStop(1, `rgba(${pal.vignette},${scene.style === "clean" ? 0.18 : 0.6})`);
   vx.fillStyle = vg;
   vx.fillRect(0, 0, Q_W, Q_H);
 
-  // tamanho da letra: o maior que cabe na área do texto
+  // *palavra* = destaque; nos outros estilos os asteriscos somem
+  const raw = scene.text.trim();
+  const marked = [...raw.matchAll(/\*([^*]+)\*/g)].map((x) => x[1]!.toLowerCase());
+  const text = raw.replace(/\*/g, "");
   const m = canvas(10, 10).getContext("2d")!;
-  const text = scene.text.trim();
+
+  if (scene.style === "clean") {
+    const hi = new Set(marked.length ? marked.flatMap((w) => w.split(/\s+/)) : autoHighlight(text));
+    const words = text.split(/\s+/).map((w) => ({ w, b: hi.has(w.toLowerCase().replace(/[^\p{L}]/gu, "")) }));
+    const AREA_W = 740;
+    const AREA_H = 640;
+    let size = 92;
+    let rich: { t: string; b: boolean }[][] = [];
+    for (; size >= 44; size -= 4) {
+      const reg = `500 ${size}px Inter, sans-serif`;
+      const bold = `800 ${size}px Inter, sans-serif`;
+      m.font = reg;
+      const space = m.measureText(" ").width;
+      rich = [];
+      let line: { t: string; b: boolean }[] = [];
+      let wLine = 0;
+      for (const { w, b } of words) {
+        m.font = b ? bold : reg;
+        const ww = m.measureText(w).width;
+        if (line.length && wLine + space + ww > AREA_W) {
+          rich.push(line);
+          line = [];
+          wLine = 0;
+        }
+        wLine += (line.length ? space : 0) + ww;
+        line.push({ t: w, b });
+      }
+      if (line.length) rich.push(line);
+      if (rich.length * size * 1.24 <= AREA_H) break;
+    }
+    return { scene, pal, lines: rich.map((l) => l.map((x) => x.t).join(" ")), fontSize: size, grain, vignette, rich };
+  }
+
+  // tamanho da letra: o maior que cabe na área do texto
   const AREA_W = 880;
   const AREA_H = 600;
   let fontSize = 96;
@@ -106,7 +146,26 @@ export async function prepareQuote(scene: QuoteScene): Promise<QuotePrepared> {
     lines = wrap(m, text, AREA_W);
     if (lines.length * fontSize * 1.28 <= AREA_H) break;
   }
-  return { scene, pal, lines, fontSize, grain, vignette };
+  return { scene, pal, lines, fontSize, grain, vignette, rich: [] };
+}
+
+/** "342/365": dia do ano de uma data AAAA-MM-DD. */
+export function dayBadge(key: string): string {
+  const [y, m, d] = key.split("-").map(Number) as [number, number, number];
+  const n = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86400000) + 1;
+  const total = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
+  return `${n}/${total}`;
+}
+
+const KEYWORDS = ["jesus", "cristo", "deus", "senhor", "amor", "graça", "paz", "fé", "esperança", "vida"];
+
+/** Escolhe a palavra de destaque quando a frase não traz *asteriscos*. */
+function autoHighlight(text: string): string[] {
+  const words = text.split(/\s+/).map((w) => w.toLowerCase().replace(/[^\p{L}]/gu, ""));
+  const key = KEYWORDS.find((k) => words.includes(k));
+  if (key) return [key];
+  const longest = [...words].sort((a, b) => b.length - a.length)[0];
+  return longest && longest.length >= 6 ? [longest] : [];
 }
 
 const ease = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -114,17 +173,15 @@ const ease = (x: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
 const CUP_BODY = "M18 46h76c0 28-14 52-38 52S18 74 18 46Z";
 const CUP_HANDLE = "M92 56c14-4 22 4 18 14-4 10-16 12-24 8";
 
-function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
-  const cx = 540;
-  const cy = 520;
-  const R = 250;
+function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number, cx = 540, cy = 520, R = 250) {
+  const k = R / 250;
   const rot = t * ((Math.PI * 2 * 33.3) / 60) * 3; // um pouco mais rápido que o real, para ver o giro
   ctx.save();
   ctx.translate(cx, cy);
   // sombra
   ctx.fillStyle = "rgba(0,0,0,0.35)";
   ctx.beginPath();
-  ctx.ellipse(0, R + 30, R * 0.9, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, R + 30 * k, R * 0.9, 26 * k, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.rotate(rot);
   ctx.fillStyle = "#15100c";
@@ -161,11 +218,11 @@ function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
   // xícara girando sobre o disco (volta de moeda)
   const spin = Math.cos(t * 1.5);
   const sx = Math.sign(spin || 1) * Math.max(0.18, Math.abs(spin));
-  const w = 210;
+  const w = 210 * k;
   const s = w / 120;
   const bob = Math.sin(t * 2) * 6;
   ctx.save();
-  ctx.translate(cx, cy - 20 + bob);
+  ctx.translate(cx, cy - 20 * k + bob * k);
   ctx.scale(sx, 1);
   ctx.translate(-60 * s, -55 * s);
   ctx.scale(s, s);
@@ -191,21 +248,135 @@ function drawVinyl(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
 
   // fumaça (sempre de frente)
   ctx.save();
-  ctx.strokeStyle = p.pal.text;
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = p.scene.style === "clean" ? "#8a6a4a" : p.pal.text;
+  ctx.lineWidth = 7 * k;
   ctx.lineCap = "round";
   for (let i = 0; i < 3; i++) {
     const ph = t * 1.8 + i * 1.7;
-    const x = cx - 40 + i * 40;
+    const x = cx + (-40 + i * 40) * k;
     const rise = (ph % 3) / 3;
     ctx.globalAlpha = 0.5 * Math.sin(rise * Math.PI);
     ctx.beginPath();
-    const y0 = cy - 130 - rise * 90;
-    ctx.moveTo(x, y0 + 40);
-    ctx.bezierCurveTo(x - 18 + Math.sin(ph) * 10, y0 + 20, x + 18, y0 + 10, x + Math.sin(ph * 1.3) * 12, y0 - 30);
+    const y0 = cy - (130 + rise * 90) * k;
+    ctx.moveTo(x, y0 + 40 * k);
+    ctx.bezierCurveTo(x + (-18 + Math.sin(ph) * 10) * k, y0 + 20 * k, x + 18 * k, y0 + 10 * k, x + Math.sin(ph * 1.3) * 12 * k, y0 - 30 * k);
     ctx.stroke();
   }
   ctx.restore();
+}
+
+function finishFilm(ctx: CanvasRenderingContext2D, p: QuotePrepared, frame: number) {
+  const { pal } = p;
+  const light = p.scene.style === "clean";
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const gr = p.grain[frame % 3]!;
+  const ox = (frame * 37) % 90;
+  const oy = (frame * 53) % 160;
+  ctx.globalAlpha = light ? 0.25 : pal === PALETTES.papel ? 0.55 : 0.8;
+  ctx.drawImage(gr, -ox, -oy, Q_W + 180, Q_H + 320);
+  ctx.globalAlpha = 1;
+  ctx.drawImage(p.vignette, 0, 0);
+  if (!light && frame % 29 < 2) {
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    ctx.fillRect(((frame * 97) % Q_W) | 0, 0, 1.5, Q_H);
+  }
+}
+
+function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** Estilo clean: papel claro, cartão arredondado, palavra de destaque, disco e xícara pequenos. */
+function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
+  const { pal, scene } = p;
+  // cartão e formas suaves (como camadas de papel)
+  ctx.save();
+  rr(ctx, 90, 130, 900, 1660, 80);
+  ctx.fillStyle = "rgba(255,255,255,0.78)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(78,47,24,0.14)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  rr(ctx, 90, 130, 900, 1660, 80);
+  ctx.clip();
+  rr(ctx, 560, 1480, 600, 600, 110);
+  ctx.fillStyle = "rgba(78,47,24,0.045)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(78,47,24,0.12)";
+  ctx.stroke();
+  ctx.restore();
+
+  // disco com a xícara (pequeno) e nome
+  drawVinyl(ctx, p, t, 540, 400, 150);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#4e2f18";
+  ctx.globalAlpha = ease(t / 0.8);
+  ctx.font = "800 40px Inter, sans-serif";
+  ctx.fillText("Café, Música e Cristo", 540, 640);
+  ctx.globalAlpha = 1;
+
+  // selo (dia do ano ou título)
+  const label = (scene.badge ?? scene.kicker).toUpperCase();
+  ctx.font = "800 36px Inter, sans-serif";
+  const bw = ctx.measureText(label).width + 64;
+  const pa = ease((t - 0.2) / 0.6);
+  ctx.globalAlpha = pa;
+  rr(ctx, 170, 760, bw, 76, 22);
+  ctx.fillStyle = "#4e2f18";
+  ctx.fill();
+  ctx.fillStyle = "#f4f0e8";
+  ctx.textAlign = "left";
+  ctx.fillText(label, 202, 811);
+  ctx.globalAlpha = 1;
+
+  // texto à esquerda, linha por linha, com destaque
+  const lh = p.fontSize * 1.24;
+  const top = 900;
+  p.rich.forEach((line, i) => {
+    const a = ease((t - 0.8 - i * 0.5) / 0.7);
+    if (a <= 0) return;
+    ctx.globalAlpha = a;
+    let x = 170;
+    const y = top + i * lh + p.fontSize + (1 - a) * 30;
+    ctx.font = `500 ${p.fontSize}px Inter, sans-serif`;
+    const space = ctx.measureText(" ").width;
+    for (const w of line) {
+      ctx.font = `${w.b ? 800 : 500} ${p.fontSize}px Inter, sans-serif`;
+      ctx.fillStyle = w.b ? pal.accent : pal.text;
+      ctx.fillText(w.t, x, y);
+      x += ctx.measureText(w.t).width + space;
+    }
+  });
+  ctx.globalAlpha = 1;
+
+  // referência em caixinha
+  const endY = top + p.rich.length * lh;
+  const ra = ease((t - 1.1 - p.rich.length * 0.5) / 0.7);
+  if (ra > 0 && scene.reference) {
+    ctx.globalAlpha = ra;
+    ctx.font = "700 38px Inter, sans-serif";
+    const rw = ctx.measureText(scene.reference).width + 56;
+    const ry = Math.min(1600, endY + 50);
+    rr(ctx, 170, ry, rw, 70, 20);
+    ctx.strokeStyle = "rgba(78,47,24,0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.fillStyle = "#4e2f18";
+    ctx.fillText(scene.reference, 198, ry + 49);
+    ctx.globalAlpha = 1;
+  }
+
+  // rodapé
+  ctx.textAlign = "left";
+  ctx.font = "600 32px Inter, sans-serif";
+  ctx.fillStyle = "rgba(78,47,24,0.6)";
+  ctx.fillText(scene.footer, 170, 1720);
 }
 
 /** Desenha um quadro (canvas de 720 × 1280). `t` = segundos desde o início. */
@@ -219,6 +390,11 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, Q_W, Q_H);
   ctx.setTransform(K, 0, 0, K, 0, 0);
+  if (scene.style === "clean") {
+    drawClean(ctx, p, t);
+    finishFilm(ctx, p, frame);
+    return;
+  }
 
   // brilho que passeia
   const gx = 540 + Math.sin(t * 0.6) * 220;
@@ -321,20 +497,7 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
   ctx.fillText(scene.footer, 540, 1800);
   ctx.globalAlpha = 1;
 
-  // efeitos de filme: grão, vinheta, risco ocasional
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1;
-  const gr = p.grain[frame % 3]!;
-  const ox = (frame * 37) % 90;
-  const oy = (frame * 53) % 160;
-  ctx.globalAlpha = pal === PALETTES.papel ? 0.55 : 0.8;
-  ctx.drawImage(gr, -ox, -oy, Q_W + 180, Q_H + 320);
-  ctx.globalAlpha = 1;
-  ctx.drawImage(p.vignette, 0, 0);
-  if (frame % 29 < 2) {
-    ctx.fillStyle = "rgba(255,255,255,0.12)";
-    ctx.fillRect(((frame * 97) % Q_W) | 0, 0, 1.5, Q_H);
-  }
+  finishFilm(ctx, p, frame);
 }
 
 // ---------------------------------------------------------------- vídeo

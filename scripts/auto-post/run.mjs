@@ -50,16 +50,18 @@ try {
   await page.waitForFunction(() => window.cmcReady === true, null, { timeout: 60000 });
 
   let { text, reference, kicker } = job;
+  let badge;
   if (job.kind === "verse") {
     const v = await page.evaluate((k) => window.cmcVerse(k), job.dateKey);
     text = v.text;
     reference = v.ref;
     kicker = v.kicker;
+    badge = v.badge;
   }
   if (!text) throw new Error("Sem texto para o vídeo");
   await page.evaluate(
     (s) => window.cmcPrepare(s),
-    { text, reference, kicker, style: job.style, footer: job.footer },
+    { text, reference, kicker, badge, style: job.style, footer: job.footer },
   );
 
   const frames = SECONDS * FPS;
