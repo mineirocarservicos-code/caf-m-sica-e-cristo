@@ -413,102 +413,47 @@ function drawClean(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
 }
 
 
-function sparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+/** Silhueta de montanhas/colinas: linha ondulada repetível, preenchida até o rodapé. */
+function ridge(ctx: CanvasRenderingContext2D, baseY: number, amp: number, seed: number, fill: string | CanvasGradient, peaky = true) {
+  const r = rand(seed);
+  const f1 = 0.004 + r() * 0.003;
+  const f2 = 0.011 + r() * 0.006;
+  const p1 = r() * 6;
+  const p2 = r() * 6;
   ctx.beginPath();
-  ctx.moveTo(x, y - r);
-  ctx.quadraticCurveTo(x, y, x + r, y);
-  ctx.quadraticCurveTo(x, y, x, y + r);
-  ctx.quadraticCurveTo(x, y, x - r, y);
-  ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.moveTo(0, H + 300);
+  for (let x = 0; x <= W; x += 12) {
+    const s = Math.sin(x * f1 + p1) * 0.6 + Math.sin(x * f2 + p2) * 0.4;
+    const y = baseY - (peaky ? Math.abs(s) : s * 0.6 + 0.4) * amp;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H + 300);
+  ctx.closePath();
+  ctx.fillStyle = fill;
   ctx.fill();
 }
 
-/** Um fundo diferente para cada estilo. */
-function drawBackdrop(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
-  const { pal, scene } = p;
-  const r = rand(scene.style === "cafe" ? 11 : scene.style === "papel" ? 23 : 5);
-
-  if (scene.style === "cafe") {
-    // luz quente de cima e bolhas de luz (bokeh) subindo devagar, como um café à noite
-    const top = ctx.createRadialGradient(540, 0, 0, 540, 0, 1300);
-    top.addColorStop(0, "rgba(227,168,92,0.30)");
-    top.addColorStop(1, "rgba(227,168,92,0)");
-    ctx.fillStyle = top;
-    ctx.fillRect(0, 0, W, H);
-    for (let i = 0; i < 16; i++) {
-      const x = r() * W;
-      const rad = 50 + r() * 110;
-      const sp = 14 + r() * 24;
-      const y = H + rad - ((r() * (H + 2 * rad) + t * sp) % (H + 2 * rad));
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, `rgba(240,184,100,${0.16 + r() * 0.14})`);
-      g.addColorStop(0.7, "rgba(240,184,100,0.05)");
-      g.addColorStop(1, "rgba(240,184,100,0)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // vapor de café subindo
-    ctx.strokeStyle = "rgba(244,226,190,0.07)";
-    ctx.lineWidth = 36;
-    ctx.lineCap = "round";
-    for (let i = 0; i < 4; i++) {
-      const x = 200 + i * 230;
-      const ph = t * 0.5 + i * 1.3;
-      ctx.beginPath();
-      ctx.moveTo(x, H);
-      ctx.bezierCurveTo(x + Math.sin(ph) * 90, H * 0.7, x - Math.sin(ph + 1) * 90, H * 0.4, x + Math.sin(ph + 2) * 60, 0);
-      ctx.stroke();
-    }
-    // filete fino no topo e embaixo
-    ctx.strokeStyle = "rgba(227,168,92,0.5)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(140, 220);
-    ctx.lineTo(940, 220);
-    ctx.moveTo(140, 1740);
-    ctx.lineTo(940, 1740);
-    ctx.stroke();
-    return;
+function pine(ctx: CanvasRenderingContext2D, x: number, y: number, h: number) {
+  ctx.beginPath();
+  for (let i = 0; i < 3; i++) {
+    const w = h * (0.34 - i * 0.07);
+    const y0 = y - h + i * h * 0.26;
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x + w, y0 + h * 0.42);
+    ctx.lineTo(x - w, y0 + h * 0.42);
+    ctx.closePath();
   }
+  ctx.fill();
+  ctx.fillRect(x - h * 0.03, y - h * 0.1, h * 0.06, h * 0.1);
+}
 
-  if (scene.style === "papel") {
-    // manchas de tempo
-    for (let i = 0; i < 9; i++) {
-      const x = r() * W;
-      const y = r() * H;
-      const rad = 140 + r() * 260;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, `rgba(120,70,30,${0.07 + r() * 0.08})`);
-      g.addColorStop(1, "rgba(120,70,30,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-    // fibras do papel
-    ctx.strokeStyle = "rgba(90,55,25,0.10)";
-    ctx.lineWidth = 1.5;
-    for (let i = 0; i < 160; i++) {
-      const x = r() * W;
-      const y = r() * H;
-      const a = r() * Math.PI;
-      const l = 14 + r() * 36;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
-      ctx.stroke();
-    }
-    // pauta de partitura (cinco linhas) no topo e embaixo
-    ctx.strokeStyle = "rgba(90,50,20,0.35)";
-    ctx.lineWidth = 2.5;
-    for (const y0 of [195, 1700]) {
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath();
-        ctx.moveTo(110, y0 + i * 16);
-        ctx.lineTo(970, y0 + i * 16);
-        ctx.stroke();
-      }
-    }
+/** Um fundo diferente para cada estilo (paisagens). */
+function drawBackdrop(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
+  ctx.save();
+  ctx.translate(0, -200); // a paisagem sobe para a letra ficar em área calma
+  drawScene(ctx, p, t);
+  ctx.restore();
+  if (p.scene.style === "papel") {
     // moldura de livro antigo com cantos
     ctx.strokeStyle = "rgba(90,50,20,0.7)";
     ctx.lineWidth = 5;
@@ -523,46 +468,272 @@ function drawBackdrop(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number
       ctx.fillRect(-14, -14, 28, 28);
       ctx.restore();
     }
+  }
+}
+
+function drawScene(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number) {
+  const { scene } = p;
+
+  if (scene.style === "cafe") {
+    // noite de chuva nas montanhas, cabana com a luz acesa
+    const sky = ctx.createLinearGradient(0, 0, 0, 1150);
+    sky.addColorStop(0, "#0d1520");
+    sky.addColorStop(0.6, "#243241");
+    sky.addColorStop(1, "#5b4636");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H + 300);
+    // nuvens pesadas andando devagar
+    const rc = rand(3);
+    for (let i = 0; i < 7; i++) {
+      const x = ((rc() * (W + 600) + t * (10 + rc() * 14)) % (W + 600)) - 300;
+      const y = 120 + rc() * 520;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 260 + rc() * 160);
+      g.addColorStop(0, "rgba(10,16,24,0.55)");
+      g.addColorStop(1, "rgba(10,16,24,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - 500, y - 400, 1000, 800);
+    }
+    ridge(ctx, 930, 230, 41, "#26303d");
+    ridge(ctx, 1010, 200, 52, "#1b232e");
+    ridge(ctx, 1130, 130, 63, "#121821", false);
+    // pinheiros
+    ctx.fillStyle = "#0c1118";
+    const rp = rand(9);
+    for (let i = 0; i < 11; i++) {
+      const x = i < 6 ? 30 + i * 70 + rp() * 30 : 640 + (i - 6) * 80 + rp() * 30;
+      if (x > 690 && x < 930) continue;
+      pine(ctx, x, 1180 + rp() * 40, 190 + rp() * 120);
+    }
+    // cabana (luz da janela e fumaça)
+    const cx = 800;
+    const cy = 1110;
+    ctx.fillStyle = "#0a0e14";
+    ctx.fillRect(cx - 80, cy - 70, 160, 90);
+    ctx.beginPath();
+    ctx.moveTo(cx - 105, cy - 66);
+    ctx.lineTo(cx, cy - 140);
+    ctx.lineTo(cx + 105, cy - 66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillRect(cx + 42, cy - 150, 20, 50);
+    const flick = 0.85 + Math.sin(t * 9) * 0.08 + Math.sin(t * 5.3) * 0.07;
+    const win = ctx.createRadialGradient(cx - 10, cy - 28, 0, cx - 10, cy - 28, 150);
+    win.addColorStop(0, `rgba(255,190,90,${0.55 * flick})`);
+    win.addColorStop(1, "rgba(255,190,90,0)");
+    ctx.fillStyle = win;
+    ctx.fillRect(cx - 200, cy - 180, 400, 300);
+    ctx.fillStyle = `rgba(255,200,110,${flick})`;
+    ctx.fillRect(cx - 40, cy - 48, 36, 32);
+    ctx.fillRect(cx + 14, cy - 48, 28, 32);
+    for (let i = 0; i < 6; i++) {
+      const ph = (t * 0.45 + i / 6) % 1;
+      ctx.fillStyle = `rgba(200,200,205,${0.22 * (1 - ph)})`;
+      ctx.beginPath();
+      ctx.arc(cx + 52 + Math.sin(ph * 6 + i) * 18 + ph * 40, cy - 158 - ph * 140, 10 + ph * 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // chão escuro e sombra para a letra aparecer
+    const gnd = ctx.createLinearGradient(0, 1150, 0, H);
+    gnd.addColorStop(0, "rgba(8,11,16,0.2)");
+    gnd.addColorStop(0.35, "rgba(8,11,16,0.78)");
+    gnd.addColorStop(1, "rgba(8,11,16,0.95)");
+    ctx.fillStyle = gnd;
+    ctx.fillRect(0, 900, W, H - 600);
+    // chuva
+    ctx.strokeStyle = "rgba(190,210,230,0.28)";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    const rr2 = rand(17);
+    ctx.beginPath();
+    for (let i = 0; i < 130; i++) {
+      const x0 = rr2() * (W + 300) - 150;
+      const sp = 1500 + rr2() * 900;
+      const y = ((rr2() * H + t * sp) % (H + 120)) - 60;
+      const x = x0 - (y / H) * 0;
+      const len = 36 + rr2() * 36;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - len * 0.22, y + len);
+    }
+    ctx.stroke();
     return;
   }
 
-  // vinho: cortina de veludo, raios dourados e brilhos que piscam
-  for (let i = 0; i < 9; i++) {
-    const x = (i / 9) * W;
-    const g = ctx.createLinearGradient(x, 0, x + W / 9, 0);
-    g.addColorStop(0, "rgba(0,0,0,0.22)");
-    g.addColorStop(0.5, "rgba(255,160,170,0.07)");
-    g.addColorStop(1, "rgba(0,0,0,0.22)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, W / 9 + 1, H);
-  }
-  ctx.save();
-  ctx.translate(540, 520);
-  ctx.rotate(t * 0.1);
-  for (let i = 0; i < 14; i++) {
-    ctx.rotate((Math.PI * 2) / 14);
-    ctx.fillStyle = `rgba(${pal.rays},0.08)`;
+  if (scene.style === "papel") {
+    // amanhecer no campo, em tinta sépia sobre papel velho
+    for (let i = 0; i < 9; i++) {
+      const rs = rand(100 + i);
+      const x = rs() * W;
+      const y = rs() * (H + 200);
+      const rad = 140 + rs() * 260;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, `rgba(120,70,30,${0.06 + rs() * 0.07})`);
+      g.addColorStop(1, "rgba(120,70,30,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    const rf = rand(23);
+    ctx.strokeStyle = "rgba(90,55,25,0.10)";
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 140; i++) {
+      const x = rf() * W;
+      const y = rf() * (H + 200);
+      const a = rf() * Math.PI;
+      const l = 14 + rf() * 36;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+      ctx.stroke();
+    }
+    // sol nascendo com raios
+    const sx = 760;
+    const sy = 930;
+    const sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, 520);
+    sg.addColorStop(0, "rgba(255,226,150,0.65)");
+    sg.addColorStop(1, "rgba(255,226,150,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, 300, W, 800);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(t * 0.05);
+    ctx.fillStyle = "rgba(190,120,50,0.10)";
+    for (let i = 0; i < 16; i++) {
+      ctx.rotate((Math.PI * 2) / 16);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(1400, -40);
+      ctx.lineTo(1400, 40);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = "rgba(176,98,40,0.85)";
     ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(1500, -90);
-    ctx.lineTo(1500, 90);
-    ctx.closePath();
+    ctx.arc(sx, sy, 92, 0, Math.PI * 2);
+    ctx.fill();
+    // colinas em camadas (tinta cada vez mais forte)
+    ridge(ctx, 960, 170, 71, "rgba(120,72,34,0.30)", false);
+    ridge(ctx, 1050, 150, 82, "rgba(100,60,28,0.42)", false);
+    ridge(ctx, 1150, 120, 93, "rgba(80,48,22,0.55)", false);
+    // faixa clara para a letra aparecer
+    const lg = ctx.createLinearGradient(0, 1150, 0, 1500);
+    lg.addColorStop(0, "rgba(234,220,192,0)");
+    lg.addColorStop(1, "rgba(234,220,192,0.95)");
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, 1150, W, H - 850);
+    // pássaros
+    ctx.strokeStyle = "rgba(70,40,18,0.75)";
+    ctx.lineWidth = 4;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 5; i++) {
+      const x = ((i * 260 + t * (40 + i * 6)) % (W + 200)) - 100;
+      const y = 300 + i * 70 + Math.sin(t * 1.2 + i) * 18;
+      const w = 22 + (i % 3) * 8;
+      const fl = Math.sin(t * 6 + i * 2) * 8;
+      ctx.beginPath();
+      ctx.moveTo(x - w, y - fl);
+      ctx.quadraticCurveTo(x - w / 2, y - 12, x, y);
+      ctx.quadraticCurveTo(x + w / 2, y - 12, x + w, y - fl);
+      ctx.stroke();
+    }
+    return;
+  }
+
+  // vinho: pôr do sol na praia, mar mexendo e espuma na areia
+  const HZ = 1010;
+  const sky = ctx.createLinearGradient(0, 0, 0, HZ);
+  sky.addColorStop(0, "#2a0d26");
+  sky.addColorStop(0.55, "#8e2a3c");
+  sky.addColorStop(1, "#f0a05a");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, HZ);
+  const glow = ctx.createRadialGradient(540, HZ, 0, 540, HZ, 700);
+  glow.addColorStop(0, "rgba(255,214,140,0.7)");
+  glow.addColorStop(1, "rgba(255,214,140,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 300, W, HZ - 300);
+  ctx.fillStyle = "#ffe2a6";
+  ctx.beginPath();
+  ctx.arc(540, HZ, 150, Math.PI, 0);
+  ctx.fill();
+  // nuvens
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 340 + t * (14 + i * 4)) % (W + 500)) - 250;
+    ctx.fillStyle = "rgba(255,170,150,0.25)";
+    ctx.beginPath();
+    ctx.ellipse(x, 700 + i * 60, 230, 22, 0, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.restore();
-  ctx.fillStyle = `rgba(${pal.dust},0.9)`;
-  for (let i = 0; i < 26; i++) {
-    const x = r() * W;
-    const y = r() * H;
-    const tw = Math.max(0, Math.sin(t * 2 + i * 1.7));
-    ctx.globalAlpha = tw * 0.9;
-    sparkle(ctx, x, y, 8 + r() * 14);
+  // mar
+  const sea = ctx.createLinearGradient(0, HZ, 0, 1560);
+  sea.addColorStop(0, "#7a2a45");
+  sea.addColorStop(1, "#2b0f24");
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, HZ, W, 1560 - HZ);
+  // brilho do sol na água
+  for (let i = 0; i < 22; i++) {
+    const y = HZ + 14 + i * 22;
+    const w = 220 * (1 - i / 30) + Math.sin(t * 2 + i) * 30;
+    ctx.fillStyle = `rgba(255,214,140,${0.55 - i * 0.02})`;
+    ctx.fillRect(540 - w / 2 + Math.sin(t * 1.5 + i * 0.7) * 24, y, w, 6);
   }
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = `rgba(${pal.rays},0.6)`;
+  // ondas indo e vindo
   ctx.lineWidth = 3;
-  rr(ctx, 54, 54, W - 108, H - 108, 40);
+  for (let i = 0; i < 16; i++) {
+    const y0 = HZ + 30 + i * 34;
+    ctx.strokeStyle = `rgba(255,200,170,${0.12 + i * 0.012})`;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 16) {
+      const y = y0 + Math.sin(x * 0.012 + t * 1.6 + i) * (3 + i * 0.7);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  // areia molhada e espuma que avança e recua
+  const edge = 1560 + Math.sin(t * 1.1) * 26;
+  ctx.fillStyle = "#3a1a22";
+  ctx.beginPath();
+  ctx.moveTo(0, H + 300);
+  for (let x = 0; x <= W; x += 16) ctx.lineTo(x, edge + Math.sin(x * 0.01 + t * 1.4) * 12);
+  ctx.lineTo(W, H + 300);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,235,225,0.65)";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 16) {
+    const y = edge + Math.sin(x * 0.01 + t * 1.4) * 12;
+    if (x === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
   ctx.stroke();
+  // ilha pequena com coqueiro, perto do horizonte
+  ctx.fillStyle = "#1a0a12";
+  ctx.beginPath();
+  ctx.ellipse(130, 905, 120, 22, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#1a0a12";
+  ctx.lineWidth = 11;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(120, 900);
+  ctx.quadraticCurveTo(140, 780, 190, 690);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  const sway = Math.sin(t * 1.3) * 6;
+  for (const [dx, dy] of [[-100, 30], [-60, -40], [10, -60], [80, -20], [105, 40]] as const) {
+    ctx.beginPath();
+    ctx.moveTo(190, 690);
+    ctx.quadraticCurveTo(190 + dx * 0.5, 690 + dy - 28 + sway, 190 + dx + sway, 690 + dy + 28);
+    ctx.stroke();
+  }
+  // sombra para a letra aparecer
+  const sh = ctx.createLinearGradient(0, 1000, 0, 1700);
+  sh.addColorStop(0, "rgba(20,5,12,0.25)");
+  sh.addColorStop(0.7, "rgba(20,5,12,0.7)");
+  sh.addColorStop(1, "rgba(20,5,12,0.8)");
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 1000, W, 1200);
 }
 
 /** Desenha um quadro (canvas de 720 × 1280). `t` = segundos desde o início. */
@@ -594,7 +765,7 @@ export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, 
   ctx.fillText(`☕  ${scene.kicker.toUpperCase()}`, 540, 150);
   ctx.globalAlpha = 1;
 
-  drawVinyl(ctx, p, t);
+  drawVinyl(ctx, p, t, 540, 430, 190);
 
   // aspas decorativas
   ctx.globalAlpha = 0.18 * ease((t - 0.3) / 1);
