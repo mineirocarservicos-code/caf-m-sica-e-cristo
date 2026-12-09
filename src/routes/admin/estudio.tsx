@@ -232,6 +232,20 @@ function pickMusic(songs: Song[] | undefined, c: MusicChoice): QuotePreparedInpu
   return { url: track.audioUrl, start: c.start, duration: track.duration ?? 0, title: song.title };
 }
 
+/** "Salmos 23:1-6" + versículos [1,2,3] → "Salmos 23:1-3". */
+function shortRef(ref: string, nums: number[]) {
+  const base = ref.replace(/:\d.*$/, "");
+  const parts: string[] = [];
+  let i = 0;
+  while (i < nums.length) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j]! + 1) j++;
+    parts.push(j > i ? `${nums[i]}-${nums[j]}` : `${nums[i]}`);
+    i = j + 1;
+  }
+  return `${base}:${parts.join(",")}`;
+}
+
 function VerseStudio() {
   const settings = useSiteSettings();
   const [date, setDate] = useState(todayKey());
@@ -244,6 +258,10 @@ function VerseStudio() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [offset, setOffset] = useState(0);
+  // trecho que vai para o vídeo: versículos marcados (e o texto pode ser editado à mão)
+  const [sel, setSel] = useState<number[]>([]);
+  const [text, setText] = useState("");
+  const [refText, setRefText] = useState("");
   const footer = footerOf(settings.site_url);
 
   // carrega o versículo do dia escolhido (some a escolha manual ao mudar a data)
@@ -258,6 +276,18 @@ function VerseStudio() {
       dead = true;
     };
   }, [date]);
+
+  useEffect(() => {
+    if (!pick) return;
+    setSel(pick.verses.map((v) => v.number));
+  }, [pick]);
+
+  useEffect(() => {
+    if (!pick) return;
+    const chosen = pick.verses.filter((v) => sel.includes(v.number));
+    setText(verseText(chosen.length ? chosen : pick.verses));
+    setRefText(chosen.length && chosen.length < pick.verses.length ? shortRef(pick.verseRef, chosen.map((v) => v.number)) : pick.verseRef);
+  }, [pick, sel]);
 
   const swap = async () => {
     setBusy(true);
@@ -287,16 +317,15 @@ function VerseStudio() {
   };
 
   const generate = () => {
-    if (!pick) return;
-    const text = verseText(pick.verses);
+    if (!pick || !text.trim()) return;
     setScene({
-      text,
-      reference: pick.verseRef,
+      text: text.trim(),
+      reference: refText.trim(),
       kicker: "Versículo do dia",
       style,
       footer,
-      key: `${date}-${pick.verseRef}-${style}-${Date.now()}`,
-      share: `“${text}” — ${pick.verseRef}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
+      key: `${date}-${refText}-${style}-${Date.now()}`,
+      share: `“${text.trim().replace(/\*/g, "")}” — ${refText.trim()}\n\n☕ Café, Música e Cristo\n🎧 ${SITE_LINK}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
@@ -307,11 +336,35 @@ function VerseStudio() {
       <div className="st-card" data-card>
         <div>
           <div className="st-label mb-2">Versículo</div>
-          <div className="st-verse">
+          <div className="st-verse space-y-2">
             {pick ? (
               <>
-                <p className="text-sm font-semibold leading-relaxed">{verseText(pick.verses)}</p>
-                <p className="mt-2 text-sm font-extrabold text-[var(--brand)]">{pick.verseRef}</p>
+                {pick.verses.length > 1 && (
+                  <div>
+                    <div className="st-label mb-1">Toque nos versículos que quer usar</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {pick.verses.map((v) => (
+                        <button
+                          key={v.number}
+                          type="button"
+                          className="btn-mini"
+                          style={sel.includes(v.number) ? { background: "var(--brand)", color: "var(--brand-ink)", minHeight: 34 } : { minHeight: 34 }}
+                          onClick={() => setSel((c) => (c.includes(v.number) ? c.filter((n) => n !== v.number) : [...c, v.number].sort((x, y) => x - y)))}
+                        >
+                          {v.number}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <label className="block">
+                  <span className="st-label">Texto do vídeo (apague o que não quer; *palavra* destaca)</span>
+                  <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} className={`${field} mt-1`} />
+                </label>
+                <label className="block">
+                  <span className="st-label">Referência</span>
+                  <input value={refText} onChange={(e) => setRefText(e.target.value.slice(0, 40))} className={`${field} mt-1`} />
+                </label>
               </>
             ) : (
               <Loader2 className="animate-spin" size={18} />
@@ -328,7 +381,7 @@ function VerseStudio() {
               value={typed}
               onChange={(e) => setTyped(e.target.value.slice(0, 40))}
               onKeyDown={(e) => e.key === "Enter" && void useTyped()}
-              placeholder="Ou digite: Sl 23:1, João 3:16…"
+              placeholder="Ou digite: Sl 23 ou João 3:16-18"
               className="st-field"
             />
             <button type="button" disabled={busy || !typed.trim()} onClick={() => void useTyped()} className="btn-mini" aria-label="Buscar">
@@ -338,7 +391,7 @@ function VerseStudio() {
         </div>
         <StyleChips value={style} onChange={setStyle} />
         <BackgroundMusic value={mus} onChange={setMus} />
-        <button type="button" disabled={!pick || busy} onClick={generate} className="btn-studio">
+        <button type="button" disabled={!pick || busy || !text.trim()} onClick={generate} className="btn-studio">
           <Sparkles size={18} /> Gerar vídeo
         </button>
         {err && <p className="text-sm font-semibold text-red-700">{err}</p>}
