@@ -165,7 +165,7 @@ function AdminMenu({ onNavigate }: { onNavigate?: () => void }) {
     <nav className="space-y-5">
       {MENU.map((g) => (
         <div key={g.group}>
-          <p className="mb-1 px-3 text-[11px] font-black uppercase tracking-widest text-[var(--bk)]/55">
+          <p className="mb-1 px-3 text-[11px] font-black uppercase tracking-widest text-[var(--text-muted)]">
             {g.group}
           </p>
           <ul className="space-y-0.5">
@@ -204,16 +204,16 @@ function AdminMenu({ onNavigate }: { onNavigate?: () => void }) {
 function AdminShell({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const brand = (
-    <Link to="/admin" className="flex items-center gap-2 text-[var(--bk)]">
-      <span className="flex h-10 w-10 items-center justify-center rounded-xl border-[3px] border-[var(--bk)] bg-[var(--caramel)] shadow-[3px_3px_0_var(--bk)]">
+    <Link to="/admin" className="flex items-center gap-2 text-[var(--text)]">
+      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
         <Lock size={18} />
       </span>
       <span className="text-xl font-black">Painel</span>
     </Link>
   );
   const footer = (
-    <div className="space-y-1 border-t-[3px] border-[var(--bk)] pt-3">
-      <p className="truncate px-3 text-xs font-bold text-[var(--bk)]/60">{email}</p>
+    <div className="space-y-1 border-t border-[var(--edge)] pt-3">
+      <p className="truncate px-3 text-xs font-bold text-[var(--text-muted)]">{email}</p>
       <Link to="/" className={linkCls}>
         <ExternalLink size={17} /> Ver o site
       </Link>
@@ -243,7 +243,7 @@ function AdminShell({ email }: { email: string }) {
       {/* Celular: barra de cima */}
       <header className="admin-top sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 lg:hidden">
         {brand}
-        <Link to="/" className="rounded-xl border-[3px] border-[var(--bk)] bg-white px-3 py-1.5 text-sm font-black shadow-[3px_3px_0_var(--bk)]">
+        <Link to="/" className="rounded-full bg-[var(--surface-3)] px-4 py-2 text-sm font-extrabold">
           Ver o site
         </Link>
       </header>
@@ -276,14 +276,14 @@ function AdminShell({ email }: { email: string }) {
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-black/50"
           />
-          <aside className="admin-side absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-5 overflow-y-auto border-r-[3px] p-4 animate-in slide-in-from-left duration-200">
+          <aside className="admin-side absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col gap-5 overflow-y-auto p-4 animate-in slide-in-from-left duration-200">
             <div className="flex items-center justify-between">
               {brand}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Fechar menu"
-                className="rounded-xl border-[3px] border-[var(--bk)] bg-white p-2 shadow-[3px_3px_0_var(--bk)]"
+                className="rounded-full bg-[var(--surface-3)] p-2"
               >
                 <X size={20} />
               </button>

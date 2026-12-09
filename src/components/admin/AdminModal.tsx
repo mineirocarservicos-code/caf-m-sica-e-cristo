@@ -22,15 +22,15 @@ export function AdminModal({
         <div
           role="dialog"
           aria-label={title}
-          className="admin-ui relative max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border-[3px] border-[var(--bk)] bg-[var(--cream)] shadow-[6px_6px_0_var(--bk)] sm:rounded-3xl"
+          className="admin-ui relative max-h-[94dvh] w-full max-w-3xl overflow-y-auto rounded-t-3xl border border-[var(--edge)] bg-[var(--surface)] shadow-2xl sm:rounded-3xl"
         >
           {bare ? (
             <div className="[&>form]:mt-0 [&>form]:rounded-none [&>form]:shadow-none">{children}</div>
           ) : (
             <>
-              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-[3px] border-[var(--bk)] bg-[var(--card-bg)] px-5 py-3">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--edge)] bg-[var(--surface)] px-5 py-3">
                 <h2 className="font-hand text-3xl text-[var(--coffee)]">{title}</h2>
-                <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-xl border-[3px] border-[var(--bk)] bg-white p-2 shadow-[3px_3px_0_var(--bk)]">
+                <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full bg-[var(--surface-3)] p-2">
                   <X size={20} />
                 </button>
               </div>

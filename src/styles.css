@@ -450,141 +450,157 @@ body {
 }
 
 /* ===================================================================
-   PAINEL ADMIN — visual brutalista claro (cores do café)
+   PAINEL ADMIN — visual moderno e escuro (estilo aplicativo de música)
    Tudo fica dentro de .admin-ui, então o site público não muda.
+   As cores antigas do painel são invertidas aqui, assim nenhuma tela fica ilegível.
    =================================================================== */
 .admin-ui {
-  --bk: #1d120a;
-  --paper: #f6efe3;
-  --card-bg: #fffaf0;
-  --caramel: #e3a85c;
-  --shadow: 5px 5px 0 var(--bk);
-  font-family: "Nunito", "Varela Round", "Inter", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
-  color: var(--bk);
-  background-color: var(--paper);
-  background-image: radial-gradient(rgba(29, 18, 10, 0.13) 1.3px, transparent 1.3px);
-  background-size: 20px 20px;
+  --coffee: oklch(0.96 0.012 84);
+  --cream: var(--surface);
+  --sand: var(--surface-3);
+  --ink: var(--text);
+  --muted-ink: var(--text-muted);
+  --accent-brown: var(--brand);
+  --line: oklch(1 0 0 / 12%);
+  --bk: var(--text);
+  --edge: oklch(1 0 0 / 11%);
+  --caramel: var(--brand);
+  color-scheme: dark;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--bg);
 }
 .admin-ui h1,
 .admin-ui h2,
 .admin-ui h3,
 .admin-ui .font-hand {
-  font-family: "Nunito", "Varela Round", "Inter", sans-serif;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  color: var(--bk);
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text);
 }
 .admin-ui h1 {
-  font-size: 2.1rem;
+  font-size: 2rem;
   line-height: 1.1;
 }
 .admin-ui h2 {
-  font-size: 1.3rem;
+  font-size: 1.2rem;
 }
 
-/* cartões: tudo que era "caixa branca" vira cartão com borda e sombra dura */
+/* cartões */
 .admin-ui section,
 .admin-ui [class*="bg-white/80"],
 .admin-ui [class*="bg-white/70"],
 .admin-ui [class*="bg-white/60"] {
-  background: var(--card-bg);
-  border: 3px solid var(--bk);
+  background: var(--surface);
+  border: 1px solid var(--edge);
   border-radius: 22px;
-  box-shadow: var(--shadow);
+  color: var(--text);
 }
 .admin-ui section section,
 .admin-ui section [class*="bg-white/80"] {
-  box-shadow: none;
+  background: var(--surface-2);
 }
 .admin-ui [class*="bg-[var(--cream)]/60"],
 .admin-ui [class*="bg-[var(--sand)]/50"] {
-  background: #f3e6cf;
-  border: 2.5px solid var(--bk);
+  background: var(--surface-2);
   border-radius: 16px;
 }
+.admin-ui [class~="bg-white"] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+.admin-ui .text-red-700,
+.admin-ui .text-red-600 {
+  color: #ff8f87;
+}
 
-/* campos */
+/* campos (estilo editar perfil de aplicativo) */
 .admin-ui input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .admin-ui select,
 .admin-ui textarea {
-  background: #fff;
-  color: var(--bk);
-  border: 3px solid var(--bk);
-  border-radius: 14px;
-  padding: 0.65rem 0.8rem;
-  font-weight: 700;
+  background: transparent;
+  font-family: inherit;
+  color: var(--text);
+  border: 1px solid oklch(1 0 0 / 24%);
+  border-radius: 16px;
+  padding: 0.8rem 1rem;
+  font-weight: 600;
   outline: none;
-  box-shadow: 3px 3px 0 rgba(29, 18, 10, 0.18);
 }
 .admin-ui input:focus,
 .admin-ui select:focus,
 .admin-ui textarea:focus {
-  box-shadow: 4px 4px 0 var(--caramel);
-  border-color: var(--bk);
+  border-color: var(--brand);
+  box-shadow: 0 0 0 1px var(--brand);
+}
+.admin-ui select option {
+  background: var(--surface-2);
+  color: var(--text);
 }
 .admin-ui input::placeholder,
 .admin-ui textarea::placeholder {
-  color: rgba(29, 18, 10, 0.4);
-  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.6;
 }
 .admin-ui label {
-  font-weight: 800;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 .admin-ui input[type="checkbox"],
 .admin-ui input[type="radio"] {
-  accent-color: var(--bk);
-  width: 1.5rem;
-  height: 1.5rem;
+  accent-color: var(--brand);
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
-/* botões grandes */
+/* botões: pílulas grandes */
 .admin-ui button,
 .admin-ui a.rounded-full {
   font-family: inherit;
-  font-weight: 900;
+  font-weight: 800;
 }
 .admin-ui button.rounded-full,
 .admin-ui a.rounded-full,
 .admin-ui .btn-studio {
-  border: 3px solid var(--bk) !important;
-  border-radius: 16px !important;
-  box-shadow: 4px 4px 0 var(--bk);
-  padding-top: 0.7rem;
-  padding-bottom: 0.7rem;
-  transition: transform 0.08s, box-shadow 0.08s;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: none;
+  padding: 0.75rem 1.3rem;
+  transition: transform 0.1s, filter 0.1s;
 }
 .admin-ui button.rounded-full:hover:not(:disabled),
 .admin-ui a.rounded-full:hover,
 .admin-ui .btn-studio:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--bk);
+  filter: brightness(1.12);
 }
 .admin-ui button.rounded-full:active:not(:disabled),
 .admin-ui a.rounded-full:active,
 .admin-ui .btn-studio:active:not(:disabled) {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 var(--bk);
+  transform: scale(0.96);
 }
 .admin-ui button:disabled {
-  opacity: 0.5;
-  box-shadow: none !important;
+  opacity: 0.45;
 }
 .admin-ui button.rounded-full[class*="bg-[var(--coffee)]"],
+.admin-ui button.rounded-full[class*="bg-[var(--brand)]"],
 .admin-ui .btn-studio {
-  background: var(--caramel);
-  color: var(--bk);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 .admin-ui .btn-studio-alt {
-  background: #fff;
-  color: var(--bk);
+  background: var(--surface-3);
+  color: var(--text);
 }
 .admin-ui [class*="bg-[var(--brand)]"] {
-  background: var(--caramel);
-  color: var(--bk);
+  background: var(--brand);
+  color: var(--brand-ink);
 }
 .admin-ui details > summary {
-  font-weight: 900;
+  font-weight: 800;
 }
 
 /* menu: lateral e barra de baixo */
@@ -593,29 +609,28 @@ body {
   width: 100%;
   align-items: center;
   gap: 0.75rem;
-  border: 3px solid transparent;
-  border-radius: 16px;
-  padding: 0.6rem 0.8rem;
+  border-radius: 14px;
+  padding: 0.65rem 0.85rem;
   font-size: 0.95rem;
-  font-weight: 800;
-  color: var(--bk);
+  font-weight: 700;
+  color: var(--text-muted);
 }
 .admin-nav-link:hover {
-  border-color: var(--bk);
-  background: #fff;
+  background: var(--surface-2);
+  color: var(--text);
 }
 .admin-nav-active {
-  background: var(--caramel) !important;
-  border-color: var(--bk) !important;
-  box-shadow: 4px 4px 0 var(--bk);
+  background: var(--surface-3) !important;
+  color: var(--brand) !important;
 }
 .admin-side {
-  background: var(--card-bg);
-  border-right: 3px solid var(--bk);
+  background: var(--bg);
+  border-right: 1px solid var(--edge);
 }
 .admin-top {
-  background: var(--card-bg);
-  border-bottom: 3px solid var(--bk);
+  background: oklch(0.16 0.008 50 / 92%);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--edge);
 }
 .admin-tabbar {
   position: fixed;
@@ -623,34 +638,32 @@ body {
   z-index: 40;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-  background: var(--card-bg);
-  border-top: 3px solid var(--bk);
+  gap: 4px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  background: oklch(0.14 0.008 50 / 95%);
+  backdrop-filter: blur(14px);
+  border-top: 1px solid var(--edge);
 }
 .admin-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  border: 3px solid transparent;
+  gap: 3px;
   border-radius: 14px;
   padding: 6px 2px;
   font-size: 11px;
-  font-weight: 900;
-  color: var(--bk);
+  font-weight: 700;
+  color: var(--text-muted);
   background: transparent;
 }
 .admin-tab-active {
-  background: var(--caramel);
-  border-color: var(--bk);
-  box-shadow: 3px 3px 0 var(--bk);
+  color: var(--brand);
 }
 .admin-badge {
   display: inline-block;
-  border: 2.5px solid var(--bk);
   border-radius: 999px;
-  background: var(--caramel);
+  background: var(--brand);
+  color: var(--brand-ink);
   padding: 0 0.6rem;
-  font-weight: 900;
+  font-weight: 800;
 }

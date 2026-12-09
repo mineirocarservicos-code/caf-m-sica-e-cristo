@@ -58,10 +58,8 @@ function Estudio() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`flex flex-col items-center gap-1 rounded-2xl border-[3px] border-[var(--bk)] px-1 py-3 text-xs font-black transition sm:text-sm ${
-              tab === t.id
-                ? "translate-x-[3px] translate-y-[3px] bg-[var(--caramel)] shadow-none"
-                : "bg-white shadow-[4px_4px_0_var(--bk)]"
+            className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-xs font-extrabold transition sm:text-sm ${
+              tab === t.id ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)] text-[var(--text)]"
             }`}
           >
             <t.icon size={20} />
