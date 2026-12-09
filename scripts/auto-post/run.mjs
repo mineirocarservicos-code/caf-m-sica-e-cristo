@@ -8,7 +8,7 @@ import path from "node:path";
 
 const BASE = process.env.SITE_URL || "https://cafemusicaecristo.com.br";
 const WORK = path.resolve("work/auto");
-const SECONDS = 10;
+const SECONDS = 50;
 const FPS = 24;
 
 async function oidc() {

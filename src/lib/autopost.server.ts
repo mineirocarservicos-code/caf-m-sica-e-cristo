@@ -181,8 +181,8 @@ export async function claim(origin: string): Promise<Job | null> {
     const pick = cfg.musicMode === "fixed" ? songs.find((s) => s.id === cfg.songId) : songs[Math.floor(Math.random() * songs.length)];
     if (pick) {
       const dur = pick.duration_seconds ?? 0;
-      // no automático a música sempre começa no segundo 40 (se a música for curta, começa 11s antes do fim)
-      const start = dur > 0 && dur < 51 ? Math.max(0, Math.floor(dur) - 11) : 40;
+      // no automático a música sempre começa no segundo 40 (se a música for curta, começa 51 s antes do fim)
+      const start = dur > 0 && dur < 91 ? Math.max(0, Math.floor(dur) - 51) : 40;
       const signed = await supabaseAdmin.storage.from("audio").createSignedUrl(pick.audio_path, 3600);
       if (signed.data?.signedUrl) music = { audio: signed.data.signedUrl, start, title: pick.title };
     }

@@ -120,7 +120,7 @@ type MusicChoice = { songId: string; start: number };
 
 const fmt = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
 
-/** Música de fundo opcional: escolhe a música, ouve e arrasta a janela de 10 segundos. */
+/** Música de fundo opcional: escolhe a música, ouve e arrasta a janela de 50 segundos. */
 function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v: MusicChoice) => void }) {
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   const song = songs.data?.find((s) => s.id === value.songId);
@@ -529,8 +529,8 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
     let raf = 0;
     const t0 = performance.now();
     const tick = () => {
-      const t = ((performance.now() - t0) / 1000) % (QUOTE_SECONDS + 1.5);
-      drawQuoteFrame(ctx, prepared, Math.min(t, QUOTE_SECONDS), Math.floor(t * 24));
+      const t = ((performance.now() - t0) / 1000) % 11.5; // a prévia repete os primeiros 10 s
+      drawQuoteFrame(ctx, prepared, Math.min(t, 10), Math.floor(t * 24));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

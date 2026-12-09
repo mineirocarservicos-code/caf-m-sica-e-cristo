@@ -8,7 +8,7 @@ import { pickAudioCodec, pickVideoCodec, recorderMime, sliceAudio, type AudioCod
 export type QuoteMusic = { audio: ClipAudio; start: number };
 
 export const QUOTE_FPS = 24;
-export const QUOTE_SECONDS = 10;
+export const QUOTE_SECONDS = 50;
 const W = 1080;
 const H = 1920;
 export const Q_W = 720;
