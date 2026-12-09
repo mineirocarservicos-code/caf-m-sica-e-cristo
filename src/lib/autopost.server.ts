@@ -10,7 +10,7 @@ export type AutoConfig = {
   time: string; // HH:MM (Brasília)
   mode: "verse" | "phrases" | "alternate";
   phrases: string; // uma por linha: "texto | referência"
-  style: "clean" | "cafe" | "papel" | "vinho" | "alternar";
+  style: "clean" | "cafe" | "alternar";
   musicMode: "none" | "fixed" | "random";
   songId: string;
   caption: string;
@@ -43,7 +43,10 @@ const DEFAULTS: AutoConfig = {
 export async function getConfig(): Promise<AutoConfig> {
   const { data } = await db.from("app_secrets").select("value").eq("key", "auto_post").maybeSingle();
   try {
-    return { ...DEFAULTS, ...(data?.value ? (JSON.parse(data.value) as Partial<AutoConfig>) : {}) };
+    const cfg = { ...DEFAULTS, ...(data?.value ? (JSON.parse(data.value) as Partial<AutoConfig>) : {}) };
+    // estilos antigos (papel, vinho) já não existem
+    if (!["clean", "cafe", "alternar"].includes(cfg.style)) cfg.style = "clean";
+    return cfg;
   } catch {
     return { ...DEFAULTS };
   }
@@ -127,14 +130,14 @@ export type Job = {
   text: string;
   reference: string;
   kicker: string;
-  style: "clean" | "cafe" | "papel" | "vinho";
+  style: "clean" | "cafe";
   footer: string;
   caption: string;
   music: { audio: string; start: number; title: string } | null;
   instagram: boolean;
 };
 
-const STYLES = ["clean", "cafe", "papel", "vinho"] as const;
+const STYLES = ["clean", "cafe"] as const;
 
 export async function claim(origin: string): Promise<Job | null> {
   const cfg = await getConfig();
@@ -165,7 +168,7 @@ export async function claim(origin: string): Promise<Job | null> {
       kind = "phrase";
     }
   }
-  const style = cfg.style === "alternar" ? STYLES[due.postIndex % STYLES.length]! : cfg.style;
+  const style: "clean" | "cafe" = cfg.style === "alternar" ? STYLES[due.postIndex % STYLES.length]! : cfg.style === "cafe" ? "cafe" : "clean";
 
   let music: Job["music"] = null;
   if (cfg.musicMode !== "none") {
@@ -178,7 +181,8 @@ export async function claim(origin: string): Promise<Job | null> {
     const pick = cfg.musicMode === "fixed" ? songs.find((s) => s.id === cfg.songId) : songs[Math.floor(Math.random() * songs.length)];
     if (pick) {
       const dur = pick.duration_seconds ?? 0;
-      const start = cfg.musicMode === "random" && dur > 40 ? Math.floor(5 + Math.random() * (dur - 30)) : 0;
+      // no automático a música sempre começa no segundo 40 (se a música for curta, começa 11s antes do fim)
+      const start = dur > 0 && dur < 51 ? Math.max(0, Math.floor(dur) - 11) : 40;
       const signed = await supabaseAdmin.storage.from("audio").createSignedUrl(pick.audio_path, 3600);
       if (signed.data?.signedUrl) music = { audio: signed.data.signedUrl, start, title: pick.title };
     }

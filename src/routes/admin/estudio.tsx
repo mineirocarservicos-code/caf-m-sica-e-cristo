@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Download, Loader2, Music2, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
+import { BookOpen, CalendarClock, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "@/components/site/StoryEditor";
@@ -75,9 +75,9 @@ const STUDIO_CSS = `
 .studio .st-card{background:var(--surface);border:1px solid var(--edge);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:14px}
 .studio .st-label{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
 .studio .st-field{width:100%;min-height:44px;border-radius:12px;padding:10px 12px;font-weight:600}
-.studio .st-styles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.studio .st-style{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text-muted)}
-.studio .st-style i{display:block;width:100%;aspect-ratio:9/12;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
+.studio .st-styles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.studio .st-style{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface-2);font-size:12px;font-weight:700;color:var(--text-muted)}
+.studio .st-style i{display:block;width:44px;aspect-ratio:9/12;border-radius:8px;border:1px solid rgba(255,255,255,.12)}
 .studio .st-style[data-on="true"]{border-color:var(--brand);color:var(--text)}
 .studio .btn-studio{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:9999px;background:var(--brand);color:var(--brand-ink);font-size:14px;font-weight:800;width:100%}
 .studio .btn-studio:disabled{opacity:.45}
@@ -85,13 +85,14 @@ const STUDIO_CSS = `
 .studio .btn-mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9999px;background:var(--surface-3);color:var(--text);border:1px solid var(--edge);font-size:13px;font-weight:700;white-space:nowrap}
 .studio .st-verse{border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--edge)}
 .studio .st-row{display:flex;gap:8px}
+.studio .st-bar{position:relative;height:56px;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);touch-action:none;cursor:pointer;overflow:hidden;background-image:repeating-linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 8px)}
+.studio .st-win{position:absolute;top:0;bottom:0;min-width:34px;border-radius:10px;background:color-mix(in oklab,var(--brand) 55%,transparent);border:2px solid var(--brand);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--brand-ink);pointer-events:none}
+.studio .st-win b{background:var(--brand);padding:1px 6px;border-radius:6px}
 `;
 
 const STYLE_SWATCH: Record<QuoteStyle, string> = {
-  clean: "linear-gradient(#f8f2e8,#eee2cc)",
-  cafe: "radial-gradient(circle at 30% 30%,#7a4a22 0,#2a1a10 45%,#120d0a)",
-  papel: "linear-gradient(135deg,#eadcc0,#c9ad7d)",
-  vinho: "radial-gradient(circle at 50% 20%,#7a2a34 0,#4a1c22 50%,#1f0a0d)",
+  clean: "linear-gradient(#e8e4de,#e6dac8)",
+  cafe: "linear-gradient(#000,#1a1a1a)",
 };
 
 function StyleChips({ value, onChange }: { value: QuoteStyle; onChange: (s: QuoteStyle) => void }) {
@@ -112,14 +113,65 @@ function StyleChips({ value, onChange }: { value: QuoteStyle; onChange: (s: Quot
 
 type MusicChoice = { songId: string; start: number };
 
-/** Música de fundo opcional (as músicas do site). */
+const fmt = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, "0")}`;
+
+/** Música de fundo opcional: escolhe a música, ouve e arrasta a janela de 10 segundos. */
 function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v: MusicChoice) => void }) {
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const song = songs.data?.find((s) => s.id === value.songId);
+  const track = song ? toTrack(song) : null;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [dur, setDur] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const total = dur || track?.duration || 0;
+  const win = Math.min(QUOTE_SECONDS, total || QUOTE_SECONDS);
+  const maxStart = Math.max(0, total - win);
+  const start = Math.min(value.start, maxStart);
+
+  useEffect(() => {
+    setDur(0);
+    setPlaying(false);
+  }, [value.songId]);
+
+  // para de tocar quando passa do fim da janela
+  const onTime = () => {
+    const a = audioRef.current;
+    if (a && playing && a.currentTime >= start + win) {
+      a.pause();
+      setPlaying(false);
+    }
+  };
+
+  const toggle = () => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) {
+      a.pause();
+      setPlaying(false);
+    } else {
+      a.currentTime = start;
+      void a.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+    }
+  };
+
+  // arrastar (ou tocar na barra) move a janela
+  const move = (clientX: number) => {
+    const el = barRef.current;
+    if (!el || !total) return;
+    const r = el.getBoundingClientRect();
+    const frac = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    const s = Math.round(Math.min(maxStart, Math.max(0, frac * total - win / 2)));
+    onChange({ ...value, start: s });
+    const a = audioRef.current;
+    if (a && playing) a.currentTime = s;
+  };
+
   return (
     <div className="st-verse space-y-2">
       <label className="block">
         <span className="st-label">Música de fundo (opcional)</span>
-        <select value={value.songId} onChange={(e) => onChange({ ...value, songId: e.target.value })} className={`${field} mt-1`}>
+        <select value={value.songId} onChange={(e) => onChange({ songId: e.target.value, start: 0 })} className={`${field} mt-1`}>
           <option value="">Sem música</option>
           {songs.data?.filter((s) => s.audio_path).map((s) => (
             <option key={s.id} value={s.id}>
@@ -128,18 +180,42 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
           ))}
         </select>
       </label>
-      {value.songId && (
-        <label className="block">
-          <span className="st-label">Começar no segundo</span>
-          <input
-            type="number"
-            min={0}
-            max={600}
-            value={value.start}
-            onChange={(e) => onChange({ ...value, start: Math.max(0, Number(e.target.value) || 0) })}
-            className={`${field} mt-1`}
+      {track && (
+        <div className="space-y-2">
+          <audio
+            ref={audioRef}
+            src={track.audioUrl}
+            preload="metadata"
+            onLoadedMetadata={(e) => setDur(e.currentTarget.duration || 0)}
+            onTimeUpdate={onTime}
+            onEnded={() => setPlaying(false)}
           />
-        </label>
+          <div
+            ref={barRef}
+            className="st-bar"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              move(e.clientX);
+            }}
+            onPointerMove={(e) => e.buttons > 0 && move(e.clientX)}
+          >
+            {total > 0 && (
+              <div className="st-win" style={{ left: `${(start / total) * 100}%`, width: `${(win / total) * 100}%` }}>
+                <b>{fmt(start)}</b>
+              </div>
+            )}
+          </div>
+          <div className="st-row" style={{ alignItems: "center", justifyContent: "space-between" }}>
+            <button type="button" onClick={toggle} className="btn-mini">
+              {playing ? <Pause size={15} /> : <Play size={15} />} {playing ? "Parar" : "Ouvir o trecho"}
+            </button>
+            <span className="text-xs font-bold text-[var(--muted-ink)]">
+              {fmt(start)} – {fmt(start + win)}
+              {total ? ` de ${fmt(total)}` : ""}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--muted-ink)]">Arraste o quadrado para escolher onde a música começa.</p>
+        </div>
       )}
     </div>
   );
@@ -456,6 +532,16 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
     return () => cancelAnimationFrame(raf);
   }, [prepared]);
 
+  const [png, setPng] = useState<Blob | null>(null);
+  useEffect(() => {
+    let dead = false;
+    setPng(null);
+    if (prepared) void quoteImage(prepared).then((b) => !dead && setPng(b)).catch(() => undefined);
+    return () => {
+      dead = true;
+    };
+  }, [prepared]);
+
   const blob = video ?? fallback;
   const isVideo = !!video;
   const name = `${scene.file}.${isVideo ? "mp4" : "png"}`;
@@ -492,20 +578,30 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
       <p className="mt-2 text-center text-xs text-[var(--muted-ink)]">
         {ready ? "Pronto! É assim que vai ficar (a prévia repete)." : prepared ? `Preparando o vídeo… ${Math.round(progress * 100)}%` : "Montando…"}
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-1 grid gap-2">
         <button type="button" disabled={!ready} onClick={() => void share()} className="btn-studio">
           <Send size={18} /> Compartilhar
         </button>
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={() => blob && downloadBlob(blob, name)}
-          className="btn-studio btn-studio-alt"
-        >
-          <Download size={18} /> Baixar
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            disabled={!video}
+            onClick={() => video && downloadBlob(video, `${scene.file}.mp4`)}
+            className="btn-studio btn-studio-alt"
+          >
+            <Download size={18} /> Baixar vídeo
+          </button>
+          <button
+            type="button"
+            disabled={!png}
+            onClick={() => png && downloadBlob(png, `${scene.file}.png`)}
+            className="btn-studio btn-studio-alt"
+          >
+            <ImageIcon size={18} /> Baixar PNG
+          </button>
+        </div>
       </div>
-      {!ready && prepared && <p className="mt-2 flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> Os botões liberam quando o vídeo termina.</p>}
+      {!video && prepared && !fallback && <p className="flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> O vídeo libera quando terminar de preparar. O PNG já pode baixar.</p>}
       {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
       {msg && <p className="mt-2 text-sm font-semibold">{msg}</p>}
     </div>
@@ -520,7 +616,7 @@ type AutoCfg = {
   time: string;
   mode: "verse" | "phrases" | "alternate";
   phrases: string;
-  style: "clean" | "cafe" | "papel" | "vinho" | "alternar";
+  style: "clean" | "cafe" | "alternar";
   musicMode: "none" | "fixed" | "random";
   songId: string;
   caption: string;
@@ -662,6 +758,7 @@ function AutoStudio() {
             <option value="none">Sem música</option>
           </select>
         </label>
+        {cfg.musicMode !== "none" && <p className="text-xs text-[var(--muted-ink)]">No automático a música sempre começa no segundo 40.</p>}
         {cfg.musicMode === "fixed" && (
           <select value={cfg.songId} onChange={(e) => set({ songId: e.target.value })} className={field}>
             <option value="">Escolha a música…</option>
