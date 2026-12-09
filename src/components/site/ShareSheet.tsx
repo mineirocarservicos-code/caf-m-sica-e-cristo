@@ -71,6 +71,12 @@ export function ShareSheet({
 
   const native = async () => {
     setBusy("native");
+    // Instagram/Reels ignoram o texto enviado junto da imagem: deixa a legenda copiada para colar na descrição
+    try {
+      await navigator.clipboard.writeText(message);
+    } catch {
+      /* sem permissão de área de transferência */
+    }
     try {
       const nav = navigator as Nav;
       if (payload.getImage) {
@@ -174,7 +180,7 @@ export function ShareSheet({
           <Option
             icon={<Smartphone size={22} />}
             label="Opções do celular"
-            hint="WhatsApp, Status, Instagram, Stories…"
+            hint="WhatsApp, Status, Instagram, Reels… (a legenda já fica copiada para colar)"
             onClick={native}
             accent="var(--brand-strong)"
             loading={busy === "native"}
