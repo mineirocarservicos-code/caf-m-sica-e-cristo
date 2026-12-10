@@ -121,6 +121,7 @@ export function ShareSheet({
     if (!payload.getImage) return;
     setBusy("download");
     try {
+      await navigator.clipboard.writeText(message).catch(() => undefined);
       downloadBlob(await payload.getImage(), payload.imageName ?? "cafe-musica-e-cristo.png");
     } finally {
       setBusy(null);

@@ -8,3 +8,13 @@ export function songShareText(title: string): string {
     "Ouça aqui:"
   );
 }
+
+/** Texto que acompanha o versículo do dia (o link vai embaixo). */
+export function verseShareText(): string {
+  return (
+    "Espero que este versículo toque o seu coração, alegre o seu dia ou mude a sua direção. " +
+    "E não esqueça: Jesus ama você. 🤍\n\n" +
+    "☕ Café, Música e Cristo\n\n" +
+    "Leia o estudo aqui:"
+  );
+}

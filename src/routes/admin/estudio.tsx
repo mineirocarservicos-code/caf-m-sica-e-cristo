@@ -1,4 +1,4 @@
-import { songShareText } from "@/lib/shareText";
+import { songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
@@ -326,7 +326,7 @@ function VerseStudio() {
       style,
       footer,
       key: `${date}-${refText}-${style}-${Date.now()}`,
-      share: `☕ Versículo do dia · Café, Música e Cristo\n🎧 ${verseLink(refText.trim())}`,
+      share: `${verseShareText()}\n${verseLink(refText.trim())}`,
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
@@ -632,6 +632,8 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
 
   const share = async () => {
     if (!blob) return;
+    // Instagram e TikTok ignoram o texto: deixa a legenda copiada para colar
+    await navigator.clipboard?.writeText(scene.share).catch(() => undefined);
     const file = new File([blob], name, { type });
     const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
     if (nav.share && nav.canShare?.({ files: [file] })) {
@@ -677,7 +679,11 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
           <button
             type="button"
             disabled={!video}
-            onClick={() => video && downloadBlob(video, `${scene.file}.mp4`)}
+            onClick={() => {
+              if (!video) return;
+              void navigator.clipboard?.writeText(scene.share).catch(() => undefined);
+              downloadBlob(video, `${scene.file}.mp4`);
+            }}
             className="btn-studio btn-studio-alt"
           >
             <Download size={18} /> Baixar vídeo
@@ -685,7 +691,11 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
           <button
             type="button"
             disabled={!png}
-            onClick={() => png && downloadBlob(png, `${scene.file}.png`)}
+            onClick={() => {
+              if (!png) return;
+              void navigator.clipboard?.writeText(scene.share).catch(() => undefined);
+              downloadBlob(png, `${scene.file}.png`);
+            }}
             className="btn-studio btn-studio-alt"
           >
             <ImageIcon size={18} /> Baixar PNG
