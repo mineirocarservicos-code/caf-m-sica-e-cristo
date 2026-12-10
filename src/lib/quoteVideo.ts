@@ -169,8 +169,10 @@ function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: n
 }
 
 /** Desenha um quadro (canvas de 720 × 1280). `t` = segundos desde o início. */
-export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, t: number, _frame = 0) {
+export function drawQuoteFrame(ctx: CanvasRenderingContext2D, p: QuotePrepared, _t: number, _frame = 0) {
   const { pal, scene } = p;
+  // Tudo já aparece desde o primeiro quadro: é ele que o WhatsApp mostra de capa do vídeo.
+  const t = 60;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.textBaseline = "alphabetic";
