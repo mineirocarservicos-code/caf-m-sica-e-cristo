@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Loader2, Play, Send, X } from "lucide-react";
+import { Check, Download, Loader2, Play, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { getSongBySlug } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
@@ -210,7 +210,7 @@ export function StoryEditor({
     jump(startRef.current);
   };
 
-  const sendFile = async (blob: Blob) => {
+  const sendFile = async (blob: Blob, onlyDownload = false) => {
     try {
       await navigator.clipboard.writeText(message);
     } catch {
@@ -220,6 +220,11 @@ export function StoryEditor({
     const name = `cafe-musica-e-cristo.${isVideo ? "mp4" : "png"}`;
     const file = new File([blob], name, { type: isVideo ? "video/mp4" : "image/png" });
     const nav = navigator as Nav;
+    if (onlyDownload) {
+      downloadBlob(blob, name);
+      setNote("Vídeo salvo no aparelho!");
+      return;
+    }
     if (nav.share && nav.canShare?.({ files: [file] })) {
       try {
         await nav.share({ files: [file], text: message });
@@ -235,9 +240,9 @@ export function StoryEditor({
   };
 
   // Compartilhar: só agora baixa os 15 segundos e monta o vídeo.
-  const share = async () => {
+  const share = async (onlyDownload = false) => {
     if (result) {
-      await sendFile(result);
+      await sendFile(result, onlyDownload);
       return;
     }
     if (!prepared || start === null || !story.audioUrl) return;
@@ -252,7 +257,7 @@ export function StoryEditor({
           const blob = await cutStoryClip(ready, start, clipLen, setProgress);
           setResult(blob);
           setPhase("ready");
-          await sendFile(blob);
+          await sendFile(blob, onlyDownload);
           return;
         } catch {
           /* se falhar, monta no celular */
@@ -270,7 +275,7 @@ export function StoryEditor({
         : await storyImage(prepared, clip, duration);
       setResult(blob);
       setPhase("ready");
-      await sendFile(blob);
+      await sendFile(blob, onlyDownload);
     } catch {
       try {
         const img = await storyImage(prepared, clip, duration);
@@ -403,7 +408,7 @@ export function StoryEditor({
 
         <button
           type="button"
-          onClick={share}
+          onClick={() => void share()}
           disabled={phase === "working" || start === null || !prepared}
           className="relative flex h-14 w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-[#25D366] text-base font-bold text-white transition disabled:opacity-80"
         >
@@ -428,6 +433,14 @@ export function StoryEditor({
               </>
             )}
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => void share(true)}
+          disabled={phase === "working" || start === null || !prepared}
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--surface-2)] text-sm font-bold transition hover:bg-[var(--surface-3)] disabled:opacity-60"
+        >
+          <Download size={18} /> Baixar no aparelho
         </button>
         <p className="text-center text-[11px] text-[var(--text-muted)]">
           Vídeo de {Math.round(clipLen)} segundos. O link da música vai na legenda e fica clicável no Status.
