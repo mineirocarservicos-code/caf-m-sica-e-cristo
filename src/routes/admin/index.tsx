@@ -134,6 +134,9 @@ type VisitStats = {
   desktop: number;
   returning: number;
   since: string | null;
+  byState?: { name: string; count: number }[];
+  byCity?: { name: string; count: number }[];
+  unknownPlace?: number;
 };
 
 /** Acessos únicos: cada aparelho conta uma vez, não importa quantas vezes voltou. */
@@ -171,9 +174,36 @@ function Visits() {
             <Stat label="No celular" value={s?.mobile} />
             <Stat label="No computador" value={s?.desktop} />
           </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <PlaceList title="Por estado" rows={s?.byState} />
+            <PlaceList title="Por cidade" rows={s?.byCity} />
+          </div>
+          <p className="mt-3 text-xs text-[var(--muted-ink)]">
+            Local aproximado pelo IP, só dos acessos novos a partir de agora{s?.unknownPlace ? ` (${s.unknownPlace} aparelhos sem local)` : ""}. O IP não é guardado e não dá para saber o nome de quem não criou conta.
+          </p>
         </>
       )}
     </section>
+  );
+}
+
+function PlaceList({ title, rows }: { title: string; rows: { name: string; count: number }[] | undefined }) {
+  return (
+    <div className="rounded-xl bg-white/70 p-4 shadow-sm">
+      <p className="text-sm font-bold text-[var(--coffee)]">{title}</p>
+      {!rows?.length ? (
+        <p className="mt-2 text-sm text-[var(--muted-ink)]">Ainda sem dados.</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {rows.map((r) => (
+            <li key={r.name} className="flex justify-between gap-3">
+              <span className="truncate">{r.name}</span>
+              <b>{r.count}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

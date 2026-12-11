@@ -163,7 +163,6 @@ function RootComponent() {
           <PushInvite />
           <AccountInvite />
           <LeaveInvite />
-          <LeaveInvite />
           <PushTick />
           <VisitTracker />
         </PlayerProvider>

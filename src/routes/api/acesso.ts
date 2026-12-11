@@ -15,6 +15,28 @@ function startOfTodayBRT(): Date {
   return new Date(Date.UTC(brt.getUTCFullYear(), brt.getUTCMonth(), brt.getUTCDate(), 3));
 }
 
+/** Estado e cidade aproximados pelo IP. O IP só é usado na consulta e não é guardado. */
+async function whereFrom(request: Request): Promise<{ region: string | null; city: string | null }> {
+  const h = request.headers;
+  const clean = (v: string | null) => (v ? decodeURIComponent(v).trim().slice(0, 80) || null : null);
+  let region = clean(h.get("cf-region") ?? h.get("x-vercel-ip-country-region"));
+  let city = clean(h.get("cf-ipcity") ?? h.get("x-vercel-ip-city"));
+  if (region && city) return { region, city };
+  const ip = (h.get("cf-connecting-ip") ?? h.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+  if (!ip || /^(10\.|127\.|192\.168\.|::1)/.test(ip)) return { region, city };
+  try {
+    const r = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}?fields=success,region,city,country_code`, { signal: AbortSignal.timeout(2500) });
+    const j = (await r.json()) as { success?: boolean; region?: string; city?: string };
+    if (j.success) {
+      region = region ?? clean(j.region ?? null);
+      city = city ?? clean(j.city ?? null);
+    }
+  } catch {
+    /* sem localização desta vez */
+  }
+  return { region, city };
+}
+
 export const Route = createFileRoute("/api/acesso")({
   server: {
     handlers: {
@@ -37,15 +59,16 @@ export const Route = createFileRoute("/api/acesso")({
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
-          const { data: cur } = await db.from("visitors").select("id,visits,is_admin").eq("id", id).maybeSingle();
+          const { data: cur } = await db.from("visitors").select("id,visits,is_admin,region").eq("id", id).maybeSingle();
           const now = new Date().toISOString();
+          const where = !cur || !cur.region ? await whereFrom(request) : { region: null, city: null };
           if (!cur) {
-            const { error } = await db.from("visitors").insert({ id, device, country, is_admin: admin });
+            const { error } = await db.from("visitors").insert({ id, device, country, is_admin: admin, ...where });
             if (error && (error as { code?: string }).code !== "23505") throw new Error(error.message);
           } else {
             await db
               .from("visitors")
-              .update({ last_seen: now, visits: (cur.visits ?? 1) + 1, device, ...(admin ? { is_admin: true } : {}) })
+              .update({ last_seen: now, visits: (cur.visits ?? 1) + 1, device, ...(where.region ? where : {}), ...(admin ? { is_admin: true } : {}) })
               .eq("id", id);
           }
           return json({ ok: true });
@@ -80,7 +103,22 @@ export const Route = createFileRoute("/api/acesso")({
             count((q) => q.gt("visits", 1)),
             db.from("visitors").select("first_seen").eq("is_admin", false).order("first_seen", { ascending: true }).limit(1).maybeSingle(),
           ]);
-          return json({ total, newToday, activeToday, active7, active30, mobile, desktop, returning, since: first?.data?.first_seen ?? null });
+          // por estado e por cidade (conta os aparelhos; só junta o que já foi registrado)
+          const { data: rows } = await db.from("visitors").select("region,city,country").eq("is_admin", false).limit(20000);
+          const states = new Map<string, number>();
+          const cities = new Map<string, number>();
+          let unknown = 0;
+          for (const r of (rows ?? []) as { region: string | null; city: string | null; country: string | null }[]) {
+            if (!r.region) {
+              unknown++;
+              continue;
+            }
+            states.set(r.region, (states.get(r.region) ?? 0) + 1);
+            if (r.city) cities.set(`${r.city} (${r.region})`, (cities.get(`${r.city} (${r.region})`) ?? 0) + 1);
+          }
+          const top = (m: Map<string, number>, n: number) =>
+            [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, count]) => ({ name, count }));
+          return json({ total, newToday, activeToday, active7, active30, mobile, desktop, returning, since: first?.data?.first_seen ?? null, byState: top(states, 12), byCity: top(cities, 12), unknownPlace: unknown });
         } catch (e) {
           const msg = e instanceof Error ? e.message : "erro";
           return json({ error: /relation|does not exist|schema cache/i.test(msg) ? "A contagem começa depois da próxima atualização do banco (automática). Abra o site de novo em alguns minutos." : msg }, 500);
