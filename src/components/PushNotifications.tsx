@@ -308,6 +308,64 @@ export function AccountInvite() {
   return null;
 }
 
+const LEAVE_SNOOZE = "cmc-leave-snooze";
+let leaveStepPushed = false;
+
+/**
+ * Convite de despedida: quando a pessoa (sem conta) está prestes a sair, aparece um aviso carinhoso.
+ * Computador: o mouse sobe para fora da página. Celular: ao tocar em "voltar" (uma única vez).
+ */
+export function LeaveInvite() {
+  const { ready, session, gate, openAuth } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const skip = pathname.startsWith("/admin") || pathname.startsWith("/ler") || pathname.startsWith("/conta");
+  useEffect(() => {
+    if (!ready || session || skip || gate || snoozedUntil(LEAVE_SNOOZE)) return;
+    const born = Date.now();
+    let fired = false;
+    let armed = false;
+    const show = () => {
+      if (fired || Date.now() - born < 8000) return false;
+      if (document.querySelector('[data-invite="push"]')) return false;
+      fired = true;
+      snoozeFor(LEAVE_SNOOZE, 3);
+      openAuth("leave", "signup");
+      return true;
+    };
+    const onOut = (e: MouseEvent) => {
+      if (!e.relatedTarget && e.clientY <= 0) show();
+    };
+    document.documentElement.addEventListener("mouseout", onOut);
+    // celular: guarda um passo no histórico; o primeiro "voltar" mostra o convite em vez de sair
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const onPop = () => {
+      if (!armed) return;
+      armed = false;
+      leaveStepPushed = false;
+      if (!show()) history.back();
+    };
+    const arm = setTimeout(() => {
+      if (!coarse || fired) return;
+      try {
+        if (!leaveStepPushed) {
+          history.pushState({ cmcLeave: 1 }, "");
+          leaveStepPushed = true;
+        }
+        armed = true;
+        window.addEventListener("popstate", onPop);
+      } catch {
+        /* segue sem o convite no celular */
+      }
+    }, 9000);
+    return () => {
+      clearTimeout(arm);
+      document.documentElement.removeEventListener("mouseout", onOut);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, [ready, session, skip, gate, openAuth, pathname]);
+  return null;
+}
+
 /** Dispara o envio do que estiver na hora (uma vez por sessão do visitante). */
 export function PushTick() {
   useEffect(() => {

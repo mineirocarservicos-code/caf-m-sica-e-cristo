@@ -32,6 +32,7 @@ export type GateReason =
   | "playlist"
   | "kids"
   | "studio"
+  | "leave"
   | "invite"
   | "friend"
   | "welcome"

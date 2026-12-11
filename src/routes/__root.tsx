@@ -17,7 +17,7 @@ import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { AuthProvider } from "../components/AuthProvider";
 import { VisitTracker } from "../components/VisitTracker";
 import { NoticeProvider } from "../components/NoticeProvider";
-import { AccountInvite, PushInvite, PushTick } from "../components/PushNotifications";
+import { AccountInvite, LeaveInvite, PushInvite, PushTick } from "../components/PushNotifications";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -162,6 +162,8 @@ function RootComponent() {
           <PlayerBar />
           <PushInvite />
           <AccountInvite />
+          <LeaveInvite />
+          <LeaveInvite />
           <PushTick />
           <VisitTracker />
         </PlayerProvider>
