@@ -107,3 +107,73 @@ export async function applyPreapproval(pre: Preapproval): Promise<{ userId: stri
   if (error) throw new Error(error.message);
   return { userId, action: `pro até ${final.toISOString()}` };
 }
+
+// ---------------------------------------------------------------------------
+// Pix de pagamento único: o Pro vale 30 dias; para continuar, a pessoa paga de novo.
+// ---------------------------------------------------------------------------
+
+export const PRO_DAYS = 30;
+
+export type MpPayment = {
+  id: number | string;
+  status: string; // approved | pending | ...
+  external_reference?: string | null;
+  date_approved?: string | null;
+  point_of_interaction?: {
+    transaction_data?: { qr_code?: string; qr_code_base64?: string; ticket_url?: string };
+  } | null;
+};
+
+/** Cria a cobrança Pix de R$ 9,90 e devolve o QR Code e o "copia e cola". */
+export async function createPixPayment(opts: { userId: string; email: string; origin: string }) {
+  const p = await mp<MpPayment>("/v1/payments", {
+    method: "POST",
+    headers: { "X-Idempotency-Key": crypto.randomUUID() },
+    body: JSON.stringify({
+      transaction_amount: PRO_PRICE,
+      description: `Café, Música e Cristo Pro (${PRO_DAYS} dias)`,
+      payment_method_id: "pix",
+      external_reference: opts.userId,
+      notification_url: `${opts.origin}/api/mp-webhook`,
+      date_of_expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString().replace("Z", "-00:00"),
+      payer: { email: opts.email },
+    }),
+  });
+  const t = p.point_of_interaction?.transaction_data;
+  if (!t?.qr_code) throw new Error("O Mercado Pago não devolveu o código Pix. Tente de novo.");
+  return { id: String(p.id), code: t.qr_code, qr: t.qr_code_base64 ?? null, ticketUrl: t.ticket_url ?? null };
+}
+
+export function getPayment(id: string) {
+  return mp<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`);
+}
+
+/** Pagamento aprovado: soma 30 dias ao Pro (a partir de hoje, ou do fim do Pro atual se ainda estiver ativo). */
+export async function applyPayment(pay: MpPayment): Promise<{ userId: string | null; action: string }> {
+  const userId = pay.external_reference ?? null;
+  if (!userId) return { userId: null, action: "sem usuário" };
+  if (pay.status !== "approved") return { userId, action: `status ${pay.status}` };
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+  // cada pagamento só vale uma vez (o Mercado Pago pode avisar mais de uma vez)
+  const mark = await db.from("app_secrets").insert({ key: `mp_pay_${pay.id}`, value: userId });
+  if (mark.error) {
+    if ((mark.error as { code?: string }).code === "23505") return { userId, action: "já aplicado" };
+    throw new Error(mark.error.message);
+  }
+
+  const { data: cur } = await db.from("profiles").select("plan,plan_until").eq("user_id", userId).maybeSingle();
+  const row = cur as { plan?: string; plan_until?: string | null } | null;
+  const now = Date.now();
+  const activeUntil = row?.plan === "pro" && row.plan_until ? new Date(row.plan_until).getTime() : 0;
+  const base = Math.max(now, activeUntil);
+  const until = new Date(base + PRO_DAYS * DAY);
+  const { error } = await db.from("profiles").update({ plan: "pro", plan_until: until.toISOString() }).eq("user_id", userId);
+  if (error) {
+    await db.from("app_secrets").delete().eq("key", `mp_pay_${pay.id}`); // deixa o Mercado Pago tentar de novo
+    throw new Error(error.message);
+  }
+  return { userId, action: `pro até ${until.toISOString()}` };
+}

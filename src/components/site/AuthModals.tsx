@@ -212,11 +212,13 @@ function BenefitList({ items }: { items: Benefit[] }) {
 
 /** Planos: Grátis e Pro, cada um no seu cartão. */
 export function PlansView({ reason = "generic", compact = false }: { reason?: GateReason; compact?: boolean }) {
-  const { plan, openAuth, closeGate, session } = useAuth();
+  const { plan, openAuth, closeGate, session, refreshProfile } = useAuth();
   const [copied, setCopied] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
-  const subscribe = async () => {
+  const [pix, setPix] = useState<{ code: string; qr: string | null } | null>(null);
+  const [pixCopied, setPixCopied] = useState(false);
+  const payPix = async () => {
     if (!session) {
       openAuth(reason, "signup");
       return;
@@ -224,12 +226,19 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
     setPaying(true);
     setPayError(null);
     try {
-      const res = await fetch("/api/assinar", { method: "POST", headers: { authorization: `Bearer ${session.access_token}` } });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) throw new Error(data.error ?? "Não foi possível abrir o pagamento.");
-      window.location.href = data.url;
+      const res = await fetch("/api/pix", { method: "POST", headers: { authorization: `Bearer ${session.access_token}` } });
+      const data = (await res.json()) as { code?: string; qr?: string | null; error?: string };
+      if (!res.ok || !data.code) throw new Error(data.error ?? "Não foi possível gerar o Pix.");
+      setPix({ code: data.code, qr: data.qr ?? null });
+      // confere o plano a cada poucos segundos até o pagamento ser confirmado
+      let n = 0;
+      const t = window.setInterval(() => {
+        void refreshProfile();
+        if (++n >= 60) window.clearInterval(t);
+      }, 5000);
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : "Não foi possível abrir o pagamento.");
+      setPayError(e instanceof Error ? e.message : "Não foi possível gerar o Pix.");
+    } finally {
       setPaying(false);
     }
   };
@@ -264,20 +273,38 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
           {isPro ? (
             <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">Ativo</span>
           ) : (
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">R$ 9,90/mês</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">R$ 9,90 / 30 dias</span>
           )}
         </div>
         <BenefitList items={PRO_BENEFITS} />
-        {!isPro && (
+        {(
           <>
-            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por mês, cobrado automaticamente. Cancele quando quiser.</p>
-            <button type="button" onClick={() => void subscribe()} disabled={paying} className="btn btn-primary mt-3 w-full justify-center disabled:opacity-60">
-              {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} Quero ser Pro
-            </button>
+            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por Pix e você fica Pro por 30 dias. Para continuar, é só pagar de novo.</p>
+            {pix ? (
+              <div className="mt-3 rounded-2xl bg-white/5 p-4 text-center">
+                <p className="font-bold">Pague R$ 9,90 por Pix</p>
+                {pix.qr && <img alt="QR Code do Pix" src={`data:image/png;base64,${pix.qr}`} className="mx-auto mt-3 h-44 w-44 rounded-xl bg-white p-2" />}
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(pix.code).then(() => {
+                      setPixCopied(true);
+                      window.setTimeout(() => setPixCopied(false), 2500);
+                    });
+                  }}
+                  className="btn btn-primary mt-3 w-full justify-center"
+                >
+                  {pixCopied ? "Código copiado!" : "Copiar código Pix (copia e cola)"}
+                </button>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">Abra o app do seu banco, escolha Pix e cole o código. Assim que pagar, o Pro libera sozinho (pode levar alguns segundos).</p>
+              </div>
+            ) : (
+              <button type="button" onClick={() => void payPix()} disabled={paying} className="btn btn-primary mt-3 w-full justify-center disabled:opacity-60">
+                {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} {isPro ? "Renovar mais 30 dias (Pix)" : "Quero ser Pro (Pix)"}
+              </button>
+            )}
             {payError && <p className="mt-2 text-center text-sm text-red-400">{payError}</p>}
-            <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
-              {session ? "Você vai para o Mercado Pago para pagar com segurança. O Pro libera sozinho." : "Primeiro crie sua conta grátis; depois é só assinar."}
-            </p>
+            {!session && <p className="mt-2 text-center text-xs text-[var(--text-muted)]">Primeiro crie sua conta grátis; depois é só pagar.</p>}
           </>
         )}
       </section>

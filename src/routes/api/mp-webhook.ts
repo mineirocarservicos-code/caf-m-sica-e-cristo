@@ -26,6 +26,10 @@ async function handle(request: Request) {
       const r = await mpLib.applyPreapproval(await mpLib.getPreapproval(id));
       return ok(r);
     }
+    if (type === "payment") {
+      const r = await mpLib.applyPayment(await mpLib.getPayment(id));
+      return ok(r);
+    }
     if (type === "subscription_authorized_payment" || type === "authorized_payment") {
       const p = await mpLib.getAuthorizedPayment(id);
       if (!p.preapproval_id) return ok({ ignored: true });
