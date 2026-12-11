@@ -212,8 +212,27 @@ function BenefitList({ items }: { items: Benefit[] }) {
 
 /** Planos: Grátis e Pro, cada um no seu cartão. */
 export function PlansView({ reason = "generic", compact = false }: { reason?: GateReason; compact?: boolean }) {
-  const { plan, openAuth, closeGate } = useAuth();
+  const { plan, openAuth, closeGate, session } = useAuth();
   const [copied, setCopied] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const subscribe = async () => {
+    if (!session) {
+      openAuth(reason, "signup");
+      return;
+    }
+    setPaying(true);
+    setPayError(null);
+    try {
+      const res = await fetch("/api/assinar", { method: "POST", headers: { authorization: `Bearer ${session.access_token}` } });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) throw new Error(data.error ?? "Não foi possível abrir o pagamento.");
+      window.location.href = data.url;
+    } catch (e) {
+      setPayError(e instanceof Error ? e.message : "Não foi possível abrir o pagamento.");
+      setPaying(false);
+    }
+  };
   const note = PLANS_TEXT[reason];
   const isPro = plan === "pro";
   return (
@@ -245,18 +264,19 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
           {isPro ? (
             <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">Ativo</span>
           ) : (
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">Em breve</span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">R$ 9,90/mês</span>
           )}
         </div>
         <BenefitList items={PRO_BENEFITS} />
         {!isPro && (
           <>
-            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 a cada 30 dias, pago por Pix.</p>
-            <button type="button" disabled className="btn btn-primary mt-3 w-full justify-center opacity-60">
-              Quero ser Pro
+            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por mês, cobrado automaticamente. Cancele quando quiser.</p>
+            <button type="button" onClick={() => void subscribe()} disabled={paying} className="btn btn-primary mt-3 w-full justify-center disabled:opacity-60">
+              {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} Quero ser Pro
             </button>
+            {payError && <p className="mt-2 text-center text-sm text-red-400">{payError}</p>}
             <p className="mt-2 text-center text-xs text-[var(--text-muted)]">
-              Estamos preparando o pagamento. Crie sua conta grátis e entre na fila.
+              {session ? "Você vai para o Mercado Pago para pagar com segurança. O Pro libera sozinho." : "Primeiro crie sua conta grátis; depois é só assinar."}
             </p>
           </>
         )}

@@ -38,6 +38,8 @@ import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postage
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
 import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
+import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
+import { Route as ApiMpWebhookRouteImport } from './routes/api/mp-webhook'
 import { Route as ApiPostagemAutoRouteImport } from './routes/api/postagem-auto'
 import { Route as ApiPushRouteImport } from './routes/api/push'
 import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
@@ -209,6 +211,16 @@ const ApiNovoCadastroRoute = ApiNovoCadastroRouteImport.update({
   path: '/api/novo-cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAssinarRoute = ApiAssinarRouteImport.update({
+  id: '/api/assinar',
+  path: '/api/assinar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMpWebhookRoute = ApiMpWebhookRouteImport.update({
+  id: '/api/mp-webhook',
+  path: '/api/mp-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
   id: '/api/postagem-auto',
   path: '/api/postagem-auto',
@@ -368,6 +380,8 @@ export interface FileRoutesByFullPath {
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/assinar': typeof ApiAssinarRoute
+  '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -422,6 +436,8 @@ export interface FileRoutesByTo {
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/assinar': typeof ApiAssinarRoute
+  '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -480,6 +496,8 @@ export interface FileRoutesById {
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/assinar': typeof ApiAssinarRoute
+  '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -539,6 +557,8 @@ export interface FileRouteTypes {
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/novo-cadastro'
+    | '/api/assinar'
+    | '/api/mp-webhook'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -593,6 +613,8 @@ export interface FileRouteTypes {
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/novo-cadastro'
+    | '/api/assinar'
+    | '/api/mp-webhook'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -650,6 +672,8 @@ export interface FileRouteTypes {
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/novo-cadastro'
+    | '/api/assinar'
+    | '/api/mp-webhook'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -691,6 +715,8 @@ export interface RootRouteChildren {
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
   ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
+  ApiAssinarRoute: typeof ApiAssinarRoute
+  ApiMpWebhookRoute: typeof ApiMpWebhookRoute
   ApiPostagemAutoRoute: typeof ApiPostagemAutoRoute
   ApiPushRoute: typeof ApiPushRoute
   ApiPushAdminRoute: typeof ApiPushAdminRoute
@@ -903,6 +929,20 @@ declare module '@tanstack/react-router' {
       path: '/api/novo-cadastro'
       fullPath: '/api/novo-cadastro'
       preLoaderRoute: typeof ApiNovoCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/assinar': {
+      id: '/api/assinar'
+      path: '/api/assinar'
+      fullPath: '/api/assinar'
+      preLoaderRoute: typeof ApiAssinarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mp-webhook': {
+      id: '/api/mp-webhook'
+      path: '/api/mp-webhook'
+      fullPath: '/api/mp-webhook'
+      preLoaderRoute: typeof ApiMpWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/postagem-auto': {
@@ -1193,6 +1233,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
   ApiNovoCadastroRoute: ApiNovoCadastroRoute,
+  ApiAssinarRoute: ApiAssinarRoute,
+  ApiMpWebhookRoute: ApiMpWebhookRoute,
   ApiPostagemAutoRoute: ApiPostagemAutoRoute,
   ApiPushRoute: ApiPushRoute,
   ApiPushAdminRoute: ApiPushAdminRoute,

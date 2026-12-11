@@ -23,6 +23,19 @@ const field =
 function Conta() {
   const { ready, session, profile, profileLoading, profileError, plan, refreshProfile, signOut } = useAuth();
   const [recovery, setRecovery] = useState(false);
+  // volta do Mercado Pago: confere o plano algumas vezes até o aviso do pagamento chegar
+  const [paid, setPaid] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !new URLSearchParams(window.location.search).has("assinatura")) return;
+    setPaid(true);
+    let n = 0;
+    const t = window.setInterval(() => {
+      void refreshProfile();
+      if (++n >= 8) window.clearInterval(t);
+    }, 4000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     try {
       if (window.sessionStorage.getItem("cmc-recovery")) setRecovery(true);
@@ -56,6 +69,11 @@ function Conta() {
     <div className="mx-auto max-w-xl px-4 py-6 md:px-8">
       <p className="kicker">Minha conta</p>
       <h1 className="page-title">Meu perfil</h1>
+      {paid && (
+        <p className="mt-3 rounded-xl bg-[var(--brand)]/15 px-4 py-3 text-sm font-semibold text-[var(--brand)]">
+          {plan === "pro" ? "Pagamento confirmado! Você é Pro ☕ Obrigado!" : "Recebemos seu retorno do Mercado Pago. Em instantes o Pro libera sozinho."}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${plan === "pro" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)]"}`}
