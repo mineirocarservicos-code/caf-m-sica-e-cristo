@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { cacheGet, cacheSet, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
 import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
@@ -249,24 +250,30 @@ function shortRef(ref: string, nums: number[]) {
 
 function VerseStudio() {
   const settings = useSiteSettings();
-  const [date, setDate] = useState(todayKey());
-  const [style, setStyle] = useState<QuoteStyle>("clean");
-  const [scene, setScene] = useState<QuotePreparedInput | null>(null);
-  const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
+  const [date, setDate] = useCached("v:date", todayKey());
+  const [style, setStyle] = useCached<QuoteStyle>("v:style", "clean");
+  const [scene, setScene] = useCached<QuotePreparedInput | null>("v:scene", null);
+  const [mus, setMus] = useCached<MusicChoice>("v:mus", { songId: "", start: 0 });
   const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
-  const [pick, setPick] = useState<{ verseRef: string; verses: { number: number; text: string }[] } | null>(null);
-  const [typed, setTyped] = useState("");
+  const [pick, setPick] = useCached<{ verseRef: string; verses: { number: number; text: string }[] } | null>("v:pick", null);
+  const [typed, setTyped] = useCached("v:typed", "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [offset, setOffset] = useState(0);
+  const [offset, setOffset] = useCached("v:offset", 0);
   // trecho que vai para o vídeo: versículos marcados (e o texto pode ser editado à mão)
-  const [sel, setSel] = useState<number[]>([]);
-  const [text, setText] = useState("");
-  const [refText, setRefText] = useState("");
+  const [sel, setSel] = useCached<number[]>("v:sel", []);
+  const [text, setText] = useCached("v:text", "");
+  const [refText, setRefText] = useCached("v:refText", "");
   const footer = footerOf(settings.site_url);
 
+  // ao voltar para a tela, mantém o que já estava (versículo, trecho marcado e texto editado)
+  const restored = useRef(pick !== null);
   // carrega o versículo do dia escolhido (some a escolha manual ao mudar a data)
   useEffect(() => {
+    if (restored.current) {
+      restored.current = false;
+      return;
+    }
     let dead = false;
     setErr(null);
     setOffset(0);
@@ -278,13 +285,23 @@ function VerseStudio() {
     };
   }, [date]);
 
+  const restoredSel = useRef(pick !== null);
   useEffect(() => {
     if (!pick) return;
+    if (restoredSel.current) {
+      restoredSel.current = false;
+      return;
+    }
     setSel(pick.verses.map((v) => v.number));
   }, [pick]);
 
+  const restoredText = useRef(pick !== null);
   useEffect(() => {
     if (!pick) return;
+    if (restoredText.current) {
+      restoredText.current = false;
+      return;
+    }
     const chosen = pick.verses.filter((v) => sel.includes(v.number));
     setText(verseText(chosen.length ? chosen : pick.verses));
     setRefText(chosen.length && chosen.length < pick.verses.length ? shortRef(pick.verseRef, chosen.map((v) => v.number)) : pick.verseRef);
@@ -397,18 +414,18 @@ function VerseStudio() {
         </button>
         {err && <p className="text-sm font-semibold text-red-700">{err}</p>}
       </div>
-      {scene && <Result scene={scene} />}
+      {scene && <Result scene={scene} cacheKey="v:result" />}
     </div>
   );
 }
 
 function PhraseStudio() {
   const settings = useSiteSettings();
-  const [text, setText] = useState("");
-  const [ref, setRef] = useState("");
-  const [style, setStyle] = useState<QuoteStyle>("clean");
-  const [scene, setScene] = useState<QuotePreparedInput | null>(null);
-  const [mus, setMus] = useState<MusicChoice>({ songId: "", start: 0 });
+  const [text, setText] = useCached("f:text", "");
+  const [ref, setRef] = useCached("f:ref", "");
+  const [style, setStyle] = useCached<QuoteStyle>("f:style", "clean");
+  const [scene, setScene] = useCached<QuotePreparedInput | null>("f:scene", null);
+  const [mus, setMus] = useCached<MusicChoice>("f:mus", { songId: "", start: 0 });
   const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
   const footer = footerOf(settings.site_url);
   const generate = () => {
@@ -448,14 +465,14 @@ function PhraseStudio() {
           <Sparkles size={18} /> Gerar vídeo
         </button>
       </div>
-      {scene && <Result scene={scene} />}
+      {scene && <Result scene={scene} cacheKey="f:result" />}
     </div>
   );
 }
 
 function MusicStudio() {
   const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
-  const [id, setId] = useState("");
+  const [id, setId] = useCached("m:id", "");
   const [open, setOpen] = useState(false);
   const song = songs.data?.find((s) => s.id === id);
   const track = song ? toTrack(song) : null;
@@ -469,6 +486,7 @@ function MusicStudio() {
           title: track.title,
           text: songShareText(track.title),
           url,
+          keepLast: true,
           story: {
             title: track.title,
             artist: track.artist,
@@ -543,7 +561,9 @@ function verseLink(ref: string) {
 }
 
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
-function Result({ scene }: { scene: QuotePreparedInput }) {
+type ResultCache = { scene: QuotePreparedInput; prepared: QuotePrepared | null; video: Blob | null; fallback: Blob | null };
+
+function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: string }) {
   const [prepared, setPrepared] = useState<QuotePrepared | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
   const [fallback, setFallback] = useState<Blob | null>(null);
@@ -556,6 +576,17 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
   useEffect(() => {
     let dead = false;
     const ac = new AbortController();
+    // já gerado antes para esta mesma cena? reaproveita, sem gerar de novo
+    const saved = cacheGet<ResultCache>(cacheKey);
+    if (saved && saved.scene === scene && saved.prepared && (saved.video || saved.fallback)) {
+      setPrepared(saved.prepared);
+      setVideo(saved.video);
+      setFallback(saved.fallback);
+      setError(saved.video ? null : "Este celular não faz vídeo; gerei uma imagem no lugar.");
+      setProgress(1);
+      setMsg(null);
+      return;
+    }
     setPrepared(null);
     setVideo(null);
     setFallback(null);
@@ -578,11 +609,15 @@ function Result({ scene }: { scene: QuotePreparedInput }) {
             }
           }
           const blob = await makeQuoteVideo(p, (n) => !dead && setProgress(n), ac.signal, music);
-          if (!dead) setVideo(blob);
+          if (!dead) {
+            setVideo(blob);
+            cacheSet(cacheKey, { scene, prepared: p, video: blob, fallback: null } satisfies ResultCache);
+          }
         } catch (e) {
           if ((e as Error).name === "AbortError") return;
           const img = await quoteImage(p);
           if (!dead) {
+            cacheSet(cacheKey, { scene, prepared: p, video: null, fallback: img } satisfies ResultCache);
             setFallback(img);
             setError("Este celular não faz vídeo; gerei uma imagem no lugar.");
           }

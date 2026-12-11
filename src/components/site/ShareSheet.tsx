@@ -15,6 +15,8 @@ export type SharePayload = {
   imageName?: string;
   /** Música: abre direto o "Compartilhar no Status" (vídeo com o disco e a letra). */
   story?: (SongStoryData & { startAt?: number | undefined }) | undefined;
+  /** Guarda o último trecho e o vídeo pronto ao fechar (usado no Estúdio). */
+  keepLast?: boolean;
 };
 
 type Nav = Navigator & { canShare?: (d: ShareData) => boolean };
@@ -64,7 +66,7 @@ export function ShareSheet({
   if (payload.story?.audioUrl) {
     return (
       <Portal>
-        <StoryEditor story={payload.story} message={message} onClose={onClose} />
+        <StoryEditor story={payload.story} message={message} onClose={onClose} keepLast={payload.keepLast === true} />
       </Portal>
     );
   }

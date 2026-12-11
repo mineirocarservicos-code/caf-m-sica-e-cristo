@@ -1,3 +1,4 @@
+import { cacheGet, cacheSet } from "@/lib/studioCache";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Download, Loader2, Play, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
@@ -42,10 +43,12 @@ export function StoryEditor({
   story,
   message,
   onClose,
+  keepLast = false,
 }: {
   story: SongStoryData & { startAt?: number | undefined };
   message: string;
   onClose: () => void;
+  keepLast?: boolean;
 }) {
   const player = usePlayer();
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -53,16 +56,22 @@ export function StoryEditor({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const startRef = useRef(0);
+  const lastKey = `story:${story.slug ?? story.title}`;
+  const saved = keepLast ? cacheGet<{ start: number | null; result: Blob | null }>(lastKey) : undefined;
+  const startRef = useRef(saved?.start ?? 0);
 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [duration, setDuration] = useState<number>(story.duration ?? 0);
-  const [start, setStart] = useState<number | null>(null);
+  const [start, setStart] = useState<number | null>(saved?.start ?? null);
   const [playing, setPlaying] = useState(false);
   const [nowTime, setNowTime] = useState(0);
-  const [phase, setPhase] = useState<"idle" | "working" | "ready">("idle");
+  const [phase, setPhase] = useState<"idle" | "working" | "ready">(saved?.result ? "ready" : "idle");
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<Blob | null>(null);
+  const [result, setResult] = useState<Blob | null>(saved?.result ?? null);
+  // guarda o último trecho e o vídeo pronto: voltar não apaga, só "gerar de novo" limpa
+  useEffect(() => {
+    if (keepLast && start !== null) cacheSet(lastKey, { start, result });
+  }, [keepLast, lastKey, start, result]);
   const [note, setNote] = useState<string | null>(null);
 
   const songQ = useQuery({
