@@ -36,6 +36,7 @@ import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificaco
 import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
 import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
 import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
+import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiPixRouteImport } from './routes/api/pix'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
@@ -200,6 +201,11 @@ const ApiAdminPostagemRoute = ApiAdminPostagemRouteImport.update({
 const ApiAssinarRoute = ApiAssinarRouteImport.update({
   id: '/api/assinar',
   path: '/api/assinar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAcessoRoute = ApiAcessoRouteImport.update({
+  id: '/api/acesso',
+  path: '/api/acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPixRoute = ApiPixRouteImport.update({
@@ -384,6 +390,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -441,6 +448,7 @@ export interface FileRoutesByTo {
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -502,6 +510,7 @@ export interface FileRoutesById {
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -564,6 +573,7 @@ export interface FileRouteTypes {
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
+    | '/api/acesso'
     | '/api/pix'
     | '/api/banco'
     | '/api/banco-auto'
@@ -621,6 +631,7 @@ export interface FileRouteTypes {
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
+    | '/api/acesso'
     | '/api/pix'
     | '/api/banco'
     | '/api/banco-auto'
@@ -681,6 +692,7 @@ export interface FileRouteTypes {
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
+    | '/api/acesso'
     | '/api/pix'
     | '/api/banco'
     | '/api/banco-auto'
@@ -725,6 +737,7 @@ export interface RootRouteChildren {
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
+  ApiAcessoRoute: typeof ApiAcessoRoute
   ApiPixRoute: typeof ApiPixRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
@@ -928,6 +941,13 @@ declare module '@tanstack/react-router' {
       path: '/api/assinar'
       fullPath: '/api/assinar'
       preLoaderRoute: typeof ApiAssinarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/acesso': {
+      id: '/api/acesso'
+      path: '/api/acesso'
+      fullPath: '/api/acesso'
+      preLoaderRoute: typeof ApiAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/pix': {
@@ -1251,6 +1271,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiAssinarRoute: ApiAssinarRoute,
+  ApiAcessoRoute: ApiAcessoRoute,
   ApiPixRoute: ApiPixRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,

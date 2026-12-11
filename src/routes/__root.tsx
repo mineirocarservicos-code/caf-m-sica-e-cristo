@@ -15,6 +15,7 @@ import { PlayerProvider } from "../components/player/PlayerProvider";
 import { PlayerBar } from "../components/player/PlayerBar";
 import { AutoDbUpdate } from "../components/AutoDbUpdate";
 import { AuthProvider } from "../components/AuthProvider";
+import { VisitTracker } from "../components/VisitTracker";
 import { NoticeProvider } from "../components/NoticeProvider";
 import { AccountInvite, PushInvite, PushTick } from "../components/PushNotifications";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -162,6 +163,7 @@ function RootComponent() {
           <PushInvite />
           <AccountInvite />
           <PushTick />
+          <VisitTracker />
         </PlayerProvider>
       </AuthProvider>
       </NoticeProvider>

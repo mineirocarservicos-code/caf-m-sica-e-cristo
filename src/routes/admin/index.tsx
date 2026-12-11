@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { usePendingMigrations } from "@/lib/dbUpdates";
+import { db } from "@/lib/db";
 import {
   BookOpen,
   Database,
@@ -37,6 +38,7 @@ function Dashboard() {
     <div>
       <h1 className="font-hand text-4xl text-[var(--coffee)]">Resumo</h1>
       <PendingDbBanner />
+      <Visits />
       <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Músicas" value={songs.data?.length} />
         <Stat label="Publicadas" value={songs.data?.filter((s) => s.is_published).length} />
@@ -119,6 +121,59 @@ function PendingDbBanner() {
       <Database size={20} /> Há {pending} {pending === 1 ? "atualização" : "atualizações"} de banco
       pendente{pending === 1 ? "" : "s"}. Toque para atualizar.
     </Link>
+  );
+}
+
+type VisitStats = {
+  total: number;
+  newToday: number;
+  activeToday: number;
+  active7: number;
+  active30: number;
+  mobile: number;
+  desktop: number;
+  returning: number;
+  since: string | null;
+};
+
+/** Acessos únicos: cada aparelho conta uma vez, não importa quantas vezes voltou. */
+function Visits() {
+  const q = useQuery({
+    queryKey: ["admin-visits"],
+    refetchInterval: 60000,
+    queryFn: async (): Promise<VisitStats> => {
+      const { data } = await db().auth.getSession();
+      const res = await fetch("/api/acesso", { headers: { authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+      const json = (await res.json().catch(() => ({}))) as VisitStats & { error?: string };
+      if (!res.ok) throw new Error(json.error ?? "Não foi possível carregar os acessos.");
+      return json;
+    },
+  });
+  const s = q.data;
+  return (
+    <section className="mt-6 rounded-2xl bg-white/70 p-4 shadow-sm">
+      <h2 className="text-lg font-bold text-[var(--coffee)]">Acessos únicos</h2>
+      <p className="text-sm text-[var(--muted-ink)]">
+        Cada aparelho conta uma vez só, mesmo que volte várias vezes. Não conta o seu acesso de administrador.
+        {s?.since ? ` Contando desde ${new Date(s.since).toLocaleDateString("pt-BR")}.` : ""}
+      </p>
+      {q.error ? (
+        <p className="mt-3 text-sm text-[var(--muted-ink)]">{(q.error as Error).message}</p>
+      ) : (
+        <>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Stat label="Total de pessoas" value={s?.total} />
+            <Stat label="Novos hoje" value={s?.newToday} />
+            <Stat label="Acessaram hoje" value={s?.activeToday} />
+            <Stat label="Últimos 7 dias" value={s?.active7} />
+            <Stat label="Últimos 30 dias" value={s?.active30} />
+            <Stat label="Voltaram mais de uma vez" value={s?.returning} />
+            <Stat label="No celular" value={s?.mobile} />
+            <Stat label="No computador" value={s?.desktop} />
+          </div>
+        </>
+      )}
+    </section>
   );
 }
 
