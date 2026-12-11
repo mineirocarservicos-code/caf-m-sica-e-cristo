@@ -35,11 +35,11 @@ import { Route as AdminLivrosRouteImport } from './routes/admin/livros'
 import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
 import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
 import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
+import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
-import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
-import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
 import { Route as ApiMpWebhookRouteImport } from './routes/api/mp-webhook'
+import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
 import { Route as ApiPostagemAutoRouteImport } from './routes/api/postagem-auto'
 import { Route as ApiPushRouteImport } from './routes/api/push'
 import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
@@ -196,6 +196,11 @@ const ApiAdminPostagemRoute = ApiAdminPostagemRouteImport.update({
   path: '/api/admin-postagem',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAssinarRoute = ApiAssinarRouteImport.update({
+  id: '/api/assinar',
+  path: '/api/assinar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBancoRoute = ApiBancoRouteImport.update({
   id: '/api/banco',
   path: '/api/banco',
@@ -206,19 +211,14 @@ const ApiBancoAutoRoute = ApiBancoAutoRouteImport.update({
   path: '/api/banco-auto',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiNovoCadastroRoute = ApiNovoCadastroRouteImport.update({
-  id: '/api/novo-cadastro',
-  path: '/api/novo-cadastro',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAssinarRoute = ApiAssinarRouteImport.update({
-  id: '/api/assinar',
-  path: '/api/assinar',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiMpWebhookRoute = ApiMpWebhookRouteImport.update({
   id: '/api/mp-webhook',
   path: '/api/mp-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNovoCadastroRoute = ApiNovoCadastroRouteImport.update({
+  id: '/api/novo-cadastro',
+  path: '/api/novo-cadastro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
@@ -377,11 +377,11 @@ export interface FileRoutesByFullPath {
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
-  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
-  '/api/assinar': typeof ApiAssinarRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -433,11 +433,11 @@ export interface FileRoutesByTo {
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
-  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
-  '/api/assinar': typeof ApiAssinarRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -493,11 +493,11 @@ export interface FileRoutesById {
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
-  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
-  '/api/assinar': typeof ApiAssinarRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
@@ -554,11 +554,11 @@ export interface FileRouteTypes {
     | '/admin/notificacoes'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
-    | '/api/novo-cadastro'
-    | '/api/assinar'
     | '/api/mp-webhook'
+    | '/api/novo-cadastro'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -610,11 +610,11 @@ export interface FileRouteTypes {
     | '/admin/notificacoes'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
-    | '/api/novo-cadastro'
-    | '/api/assinar'
     | '/api/mp-webhook'
+    | '/api/novo-cadastro'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -669,11 +669,11 @@ export interface FileRouteTypes {
     | '/admin/notificacoes'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
-    | '/api/novo-cadastro'
-    | '/api/assinar'
     | '/api/mp-webhook'
+    | '/api/novo-cadastro'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
@@ -712,11 +712,11 @@ export interface RootRouteChildren {
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
+  ApiAssinarRoute: typeof ApiAssinarRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
-  ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
-  ApiAssinarRoute: typeof ApiAssinarRoute
   ApiMpWebhookRoute: typeof ApiMpWebhookRoute
+  ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
   ApiPostagemAutoRoute: typeof ApiPostagemAutoRoute
   ApiPushRoute: typeof ApiPushRoute
   ApiPushAdminRoute: typeof ApiPushAdminRoute
@@ -910,6 +910,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPostagemRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/assinar': {
+      id: '/api/assinar'
+      path: '/api/assinar'
+      fullPath: '/api/assinar'
+      preLoaderRoute: typeof ApiAssinarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/banco': {
       id: '/api/banco'
       path: '/api/banco'
@@ -924,25 +931,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBancoAutoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/novo-cadastro': {
-      id: '/api/novo-cadastro'
-      path: '/api/novo-cadastro'
-      fullPath: '/api/novo-cadastro'
-      preLoaderRoute: typeof ApiNovoCadastroRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/assinar': {
-      id: '/api/assinar'
-      path: '/api/assinar'
-      fullPath: '/api/assinar'
-      preLoaderRoute: typeof ApiAssinarRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/mp-webhook': {
       id: '/api/mp-webhook'
       path: '/api/mp-webhook'
       fullPath: '/api/mp-webhook'
       preLoaderRoute: typeof ApiMpWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/novo-cadastro': {
+      id: '/api/novo-cadastro'
+      path: '/api/novo-cadastro'
+      fullPath: '/api/novo-cadastro'
+      preLoaderRoute: typeof ApiNovoCadastroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/postagem-auto': {
@@ -1230,11 +1230,11 @@ const rootRouteChildren: RootRouteChildren = {
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
+  ApiAssinarRoute: ApiAssinarRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
-  ApiNovoCadastroRoute: ApiNovoCadastroRoute,
-  ApiAssinarRoute: ApiAssinarRoute,
   ApiMpWebhookRoute: ApiMpWebhookRoute,
+  ApiNovoCadastroRoute: ApiNovoCadastroRoute,
   ApiPostagemAutoRoute: ApiPostagemAutoRoute,
   ApiPushRoute: ApiPushRoute,
   ApiPushAdminRoute: ApiPushAdminRoute,
