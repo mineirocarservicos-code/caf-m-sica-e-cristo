@@ -1,4 +1,4 @@
-import { cacheGet, cacheSet } from "@/lib/studioCache";
+import { cacheGet, cacheSet, cacheGetPersist, cacheSetPersist, loadBlob, saveBlob } from "@/lib/studioCache";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Download, Loader2, Play, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
@@ -58,11 +58,12 @@ export function StoryEditor({
   const barRef = useRef<HTMLDivElement | null>(null);
   const lastKey = `story:${story.slug ?? story.title}`;
   const saved = keepLast ? cacheGet<{ start: number | null; result: Blob | null }>(lastKey) : undefined;
-  const startRef = useRef(saved?.start ?? 0);
+  const savedStart = keepLast ? (saved?.start ?? cacheGetPersist<number>(lastKey + ":start") ?? null) : null;
+  const startRef = useRef(savedStart ?? 0);
 
   const [prepared, setPrepared] = useState<Prepared | null>(null);
   const [duration, setDuration] = useState<number>(story.duration ?? 0);
-  const [start, setStart] = useState<number | null>(saved?.start ?? null);
+  const [start, setStart] = useState<number | null>(savedStart);
   const [playing, setPlaying] = useState(false);
   const [nowTime, setNowTime] = useState(0);
   const [phase, setPhase] = useState<"idle" | "working" | "ready">(saved?.result ? "ready" : "idle");
@@ -70,8 +71,26 @@ export function StoryEditor({
   const [result, setResult] = useState<Blob | null>(saved?.result ?? null);
   // guarda o último trecho e o vídeo pronto: voltar não apaga, só "gerar de novo" limpa
   useEffect(() => {
-    if (keepLast && start !== null) cacheSet(lastKey, { start, result });
+    if (keepLast && start !== null) {
+      cacheSet(lastKey, { start, result });
+      cacheSetPersist(lastKey + ":start", start);
+      if (result) void saveBlob(lastKey, result, String(start));
+    }
   }, [keepLast, lastKey, start, result]);
+  // o celular recarregou o site ao voltar do compartilhamento? traz o vídeo pronto de volta
+  useEffect(() => {
+    if (!keepLast || saved?.result) return;
+    let dead = false;
+    void loadBlob(lastKey).then((r) => {
+      if (dead || !r || r.tag !== String(savedStart)) return;
+      setResult(r.blob);
+      setPhase("ready");
+    });
+    return () => {
+      dead = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [note, setNote] = useState<string | null>(null);
 
   const songQ = useQuery({

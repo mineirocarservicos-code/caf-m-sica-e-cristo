@@ -42,6 +42,7 @@ const H = 1920;
 const OUT_W = 720;
 const OUT_H = 1280;
 const K = OUT_W / W;
+const LABEL_FALLBACK = "/capas/capa-cafe-musica-e-cristo.jpg";
 const VINYL = { x: 540, y: 585, r: 295 };
 const LYRICS_Y = 1285;
 const LINE_GAP = 82;
@@ -50,6 +51,7 @@ export type Prepared = {
   base: HTMLCanvasElement; // fundo + textos fixos (já no tamanho do vídeo)
   disc: HTMLCanvasElement; // disco sem o selo
   cover: HTMLImageElement | null;
+  label?: HTMLImageElement | null;
 };
 
 // ---------------------------------------------------------------- letra
@@ -416,6 +418,8 @@ function makeCanvas(w: number, h: number) {
 export async function prepareStory(data: SongStoryData): Promise<Prepared> {
   await fontsReady();
   const cover = data.coverUrl ? await loadImage(data.coverUrl) : null;
+  // selo do disco: sempre o mesmo padrão (capa da música ou a marca do projeto)
+  const label = cover ?? (await loadImage(LABEL_FALLBACK).catch(() => null));
   const base = makeCanvas(OUT_W, OUT_H);
   const bctx = base.getContext("2d");
   const disc = makeCanvas(OUT_W, OUT_H);
@@ -425,7 +429,7 @@ export async function prepareStory(data: SongStoryData): Promise<Prepared> {
   drawStatic(bctx, data, cover);
   dctx.scale(K, K);
   drawDisc(dctx);
-  return { base, disc, cover };
+  return { base, disc, cover, label };
 }
 
 /** Desenha um quadro do vídeo (canvas de 720 × 1280). `t` = segundos dentro do trecho. */
@@ -441,7 +445,7 @@ export function drawStoryFrame(
   ctx.drawImage(p.disc, 0, 0);
   ctx.setTransform(K, 0, 0, K, 0, 0);
   // 33⅓ rotações por minuto
-  drawLabelAndArm(ctx, p.cover, (clip.start + t) * ((Math.PI * 2 * 33.3) / 60));
+  drawLabelAndArm(ctx, p.label ?? p.cover, (clip.start + t) * ((Math.PI * 2 * 33.3) / 60));
   drawLyrics(ctx, clip.cues, clip.start + t);
   drawProgress(ctx, clip.start + t, total);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

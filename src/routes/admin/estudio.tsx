@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cacheGet, cacheSet, useCached } from "@/lib/studioCache";
+import { cacheGet, cacheSet, loadBlob, saveBlob, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
 import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
@@ -640,11 +640,24 @@ function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: stri
     setError(null);
     setProgress(0);
     setMsg(null);
+    const tag = JSON.stringify(scene);
     void (async () => {
       try {
         const p = await prepareQuote(scene);
         if (dead) return;
         setPrepared(p);
+        // o celular recarregou o site? usa o vídeo que já estava guardado no aparelho
+        const disk = await loadBlob(cacheKey);
+        if (dead) return;
+        if (disk && disk.tag === tag) {
+          const isVideo = disk.blob.type.startsWith("video");
+          setVideo(isVideo ? disk.blob : null);
+          setFallback(isVideo ? null : disk.blob);
+          if (!isVideo) setError("Este celular não faz vídeo; gerei uma imagem no lugar.");
+          setProgress(1);
+          cacheSet(cacheKey, { scene, prepared: p, video: isVideo ? disk.blob : null, fallback: isVideo ? null : disk.blob } satisfies ResultCache);
+          return;
+        }
         try {
           let music: QuoteMusic | null = null;
           if (scene.music) {
@@ -659,12 +672,14 @@ function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: stri
           if (!dead) {
             setVideo(blob);
             cacheSet(cacheKey, { scene, prepared: p, video: blob, fallback: null } satisfies ResultCache);
+            void saveBlob(cacheKey, blob, tag);
           }
         } catch (e) {
           if ((e as Error).name === "AbortError") return;
           const img = await quoteImage(p);
           if (!dead) {
             cacheSet(cacheKey, { scene, prepared: p, video: null, fallback: img } satisfies ResultCache);
+            void saveBlob(cacheKey, img, tag);
             setFallback(img);
             setError("Este celular não faz vídeo; gerei uma imagem no lugar.");
           }
