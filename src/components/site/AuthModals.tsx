@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Bookmark, BookOpenText, Crown, ListMusic, Loader2, MessageCircle, Music2, Palette, Share2, Star, X, type LucideIcon } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useAuth, type GateReason } from "@/lib/authContext";
 import { shareSite } from "@/lib/shareSite";
 import { rememberInviteCode, sendPasswordReset, signInWithEmail, signUpWithEmail } from "@/lib/account";
@@ -22,6 +22,7 @@ const REASON_TEXT: Record<GateReason, { title: string; text: string }> = {
   invite: { title: "Venha tomar um café com a gente ☕", text: "Crie sua conta grátis: favorite músicas, comente, marque a página dos livros e muito mais. Leva 1 minuto." },
   friend: { title: "Você ganhou um convite ☕", text: "Um amigo do time Café, Música e Cristo te convidou! Crie sua conta grátis e ganhe 30 dias de plano Pro, sem pagar nada." },
   welcome: { title: "Bem-vindo ao time!", text: "" },
+  paid: { title: "Bem-vindo ao time!", text: "" },
   generic: { title: "Entre no Café", text: `${OPS_ACCOUNT} Crie sua conta grátis ou entre. ${START}` },
 };
 
@@ -36,6 +37,7 @@ const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
   kids: { title: "Atividades completas são Pro", text: `${OPS_PRO} Baixe centenas de atividades Kids. ${START}` },
   invite: { title: "Seja Pro", text: "Libere tudo no Café." },
   friend: { title: "Você ganhou um convite ☕", text: "" },
+  paid: { title: "Pagamento confirmado! Agora você é Pro 👑", text: "Obrigado por fazer parte e por apoiar o Café, Música e Cristo. Seu Pro está ativo por 30 dias. Veja o que está liberado para você:" },
   welcome: { title: "Bem-vindo ao Pro! 👑", text: "Seu amigo te deu 30 dias de plano Pro grátis. Aproveite a biblioteca completa, as playlists e tudo mais." },
   generic: { title: "Isso é do plano Pro", text: `${OPS_PRO} Veja o que o Pro libera para você. ${START}` },
 };
@@ -51,6 +53,7 @@ const PLANS_TEXT: Record<GateReason, string> = {
   invite: "",
   friend: "",
   welcome: "",
+  paid: "",
   generic: "Veja o que cada plano libera.",
 };
 
@@ -212,7 +215,7 @@ function BenefitList({ items }: { items: Benefit[] }) {
 
 /** Planos: Grátis e Pro, cada um no seu cartão. */
 export function PlansView({ reason = "generic", compact = false }: { reason?: GateReason; compact?: boolean }) {
-  const { plan, openAuth, closeGate, session, refreshProfile } = useAuth();
+  const { plan, openAuth, closeGate, session, refreshProfile, profile } = useAuth();
   const [copied, setCopied] = useState(false);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState<string | null>(null);
@@ -229,6 +232,11 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
       const res = await fetch("/api/pix", { method: "POST", headers: { authorization: `Bearer ${session.access_token}` } });
       const data = (await res.json()) as { code?: string; qr?: string | null; error?: string };
       if (!res.ok || !data.code) throw new Error(data.error ?? "Não foi possível gerar o Pix.");
+      try {
+        window.localStorage.setItem("cmc-pix-base", profile?.plan_until ?? "");
+      } catch {
+        /* sem armazenamento */
+      }
       setPix({ code: data.code, qr: data.qr ?? null });
       // confere o plano a cada poucos segundos até o pagamento ser confirmado
       let n = 0;
@@ -352,10 +360,24 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
 
 /** Pop-ups que aparecem quando a pessoa tenta algo que pede conta ou plano. */
 export function AuthModals() {
-  const { gate, closeGate } = useAuth();
+  const { gate, closeGate, plan, profile, openPlans } = useAuth();
+  // volta do pagamento por Pix: quando o Pro é liberado, mostra a tela de boas-vindas
+  const until = profile?.plan_until ?? "";
+  useEffect(() => {
+    if (plan !== "pro") return;
+    try {
+      const base = window.localStorage.getItem("cmc-pix-base");
+      if (base !== null && base !== until) {
+        window.localStorage.removeItem("cmc-pix-base");
+        openPlans("paid");
+      }
+    } catch {
+      /* sem armazenamento */
+    }
+  }, [plan, until, openPlans]);
   if (!gate) return null;
-  const isPlans = gate.kind === "plans" && gate.reason !== "welcome";
-  const welcome = gate.reason === "welcome";
+  const welcome = gate.reason === "welcome" || gate.reason === "paid";
+  const isPlans = gate.kind === "plans" && !welcome;
   const t = welcome ? PRO_TEXT.welcome :  isPlans ? PRO_TEXT[gate.reason] : REASON_TEXT[gate.reason];
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
@@ -377,9 +399,12 @@ export function AuthModals() {
         </div>
         <div className="px-6 pt-3">
           {welcome ? (
-            <button type="button" onClick={closeGate} className="btn btn-primary mt-3 w-full justify-center">
-              <Crown size={17} /> Começar a aproveitar
-            </button>
+            <>
+              <BenefitList items={PRO_BENEFITS} />
+              <button type="button" onClick={closeGate} className="btn btn-primary mt-5 w-full justify-center">
+                <Crown size={17} /> Começar a aproveitar
+              </button>
+            </>
           ) : isPlans ? (
             <>
               <BenefitList items={PRO_BENEFITS} />

@@ -34,6 +34,7 @@ export type GateReason =
   | "invite"
   | "friend"
   | "welcome"
+  | "paid"
   | "generic";
 
 export type Gate = { kind: "account" | "plans"; reason: GateReason; mode?: "signup" | "login" } | null;
