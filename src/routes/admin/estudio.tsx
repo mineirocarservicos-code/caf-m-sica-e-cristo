@@ -7,7 +7,7 @@ import { cacheGet, cacheSet, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
 import { dateLabel } from "@/components/site/DailyVerseCard";
 import { adminListSongs, toTrack, type Song } from "@/lib/api";
-import { loadClipAudio } from "@/lib/songStory";
+import { cleanCues, cueAt, loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
 import { db, siteOrigin, songLink } from "@/lib/db";
 import { dayIndex, getDailyVerse, getVerseOption, todayKey, verseText } from "@/lib/dailyVerse";
@@ -94,6 +94,10 @@ const STUDIO_CSS = `
 .studio .st-bar{position:relative;height:56px;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);touch-action:none;cursor:pointer;overflow:hidden;background-image:repeating-linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 8px)}
 .studio .st-win{position:absolute;top:0;bottom:0;min-width:34px;border-radius:10px;background:color-mix(in oklab,var(--brand) 55%,transparent);border:2px solid var(--brand);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--brand-ink);pointer-events:none}
 .studio .st-win b{background:var(--brand);padding:1px 6px;border-radius:6px}
+.studio .st-cues{height:176px;overflow-y:auto;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);padding:6px;scrollbar-width:none}
+.studio .st-cue{display:block;width:100%;text-align:left;border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.3;color:var(--text-muted);background:transparent;border:0;cursor:pointer}
+.studio .st-cue[data-in]{color:var(--text);background:color-mix(in oklab,var(--brand) 16%,transparent)}
+.studio .st-cue[data-now]{color:var(--text);font-weight:800}
 `;
 
 const STYLE_SWATCH: Record<QuoteStyle, string> = {
@@ -130,6 +134,10 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
   const barRef = useRef<HTMLDivElement | null>(null);
   const [dur, setDur] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const cues = useMemo(() => cleanCues(song?.lyrics_sync), [song]);
+  const hasLyrics = cues.length > 0;
+  const [now, setNow] = useState(0);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const total = dur || track?.duration || 0;
   const win = Math.min(QUOTE_SECONDS, total || QUOTE_SECONDS);
   const maxStart = Math.max(0, total - win);
@@ -143,6 +151,7 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
   // para de tocar quando passa do fim da janela
   const onTime = () => {
     const a = audioRef.current;
+    if (a) setNow(a.currentTime);
     if (a && playing && a.currentTime >= start + win) {
       a.pause();
       setPlaying(false);
@@ -160,6 +169,23 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
       void a.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }
   };
+
+  // toca numa frase da letra: o trecho começa nela (igual à tela de compartilhar a música)
+  const LEAD = 0.4;
+  const pickCue = (t: number) => {
+    const s = Math.max(0, Math.min(t - LEAD, maxStart));
+    onChange({ ...value, start: s });
+    const a = audioRef.current;
+    if (!a) return;
+    a.currentTime = s;
+    void a.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  };
+  const playingCue = hasLyrics && playing ? cueAt(cues, now) : -1;
+  useEffect(() => {
+    if (playingCue < 0) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-cue="${playingCue}"]`);
+    if (el && listRef.current) listRef.current.scrollTo({ top: el.offsetTop - listRef.current.clientHeight / 2 + el.clientHeight / 2, behavior: "smooth" });
+  }, [playingCue]);
 
   // arrastar (ou tocar na barra) move a janela
   const move = (clientX: number) => {
@@ -196,21 +222,42 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
             onTimeUpdate={onTime}
             onEnded={() => setPlaying(false)}
           />
-          <div
-            ref={barRef}
-            className="st-bar"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              move(e.clientX);
-            }}
-            onPointerMove={(e) => e.buttons > 0 && move(e.clientX)}
-          >
-            {total > 0 && (
-              <div className="st-win" style={{ left: `${(start / total) * 100}%`, width: `${(win / total) * 100}%` }}>
-                <b>{fmt(start)}</b>
+          {hasLyrics ? (
+            <div>
+              <p className="st-label" style={{ marginBottom: 6 }}>Role a letra e toque onde quer começar</p>
+              <div ref={listRef} className="st-cues">
+                {cues.map((c, i) => (
+                  <button
+                    key={`${c.t}-${i}`}
+                    type="button"
+                    data-cue={i}
+                    data-in={c.t >= start && c.t < start + win ? "1" : undefined}
+                    data-now={i === playingCue ? "1" : undefined}
+                    onClick={() => pickCue(c.t)}
+                    className="st-cue"
+                  >
+                    {c.text}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
+            </div>
+          ) : (
+          <div
+              ref={barRef}
+              className="st-bar"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                move(e.clientX);
+              }}
+              onPointerMove={(e) => e.buttons > 0 && move(e.clientX)}
+            >
+              {total > 0 && (
+                <div className="st-win" style={{ left: `${(start / total) * 100}%`, width: `${(win / total) * 100}%` }}>
+                  <b>{fmt(start)}</b>
+                </div>
+              )}
+            </div>
+          )}
           <div className="st-row" style={{ alignItems: "center", justifyContent: "space-between" }}>
             <button type="button" onClick={toggle} className="btn-mini">
               {playing ? <Pause size={15} /> : <Play size={15} />} {playing ? "Parar" : "Ouvir o trecho"}
@@ -220,7 +267,7 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
               {total ? ` de ${fmt(total)}` : ""}
             </span>
           </div>
-          <p className="text-xs text-[var(--muted-ink)]">Arraste o quadrado para escolher onde a música começa.</p>
+          <p className="text-xs text-[var(--muted-ink)]">{hasLyrics ? "Toque numa frase para a música começar nela." : "Esta música ainda não tem letra sincronizada. Arraste o quadrado para escolher onde ela começa."}</p>
         </div>
       )}
     </div>
