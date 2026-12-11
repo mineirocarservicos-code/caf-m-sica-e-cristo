@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as EstudioRenderRouteImport } from './routes/estudio-render'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
@@ -25,13 +26,19 @@ import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBancoRouteImport } from './routes/admin/banco'
 import { Route as AdminBannersRouteImport } from './routes/admin/banners'
+import { Route as AdminCategoriasPerfilRouteImport } from './routes/admin/categorias-perfil'
 import { Route as AdminComentariosRouteImport } from './routes/admin/comentarios'
 import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configuracoes'
 import { Route as AdminContasRouteImport } from './routes/admin/contas'
+import { Route as AdminEstudioRouteImport } from './routes/admin/estudio'
 import { Route as AdminLivrosRouteImport } from './routes/admin/livros'
 import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
+import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
+import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
+import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
+import { Route as ApiPostagemAutoRouteImport } from './routes/api/postagem-auto'
 import { Route as ApiPushRouteImport } from './routes/api/push'
 import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
 import { Route as ApiPushCronRouteImport } from './routes/api/push-cron'
@@ -65,6 +72,11 @@ const SiteRoute = SiteRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstudioRenderRoute = EstudioRenderRouteImport.update({
+  id: '/estudio-render',
+  path: '/estudio-render',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -137,6 +149,11 @@ const AdminBannersRoute = AdminBannersRouteImport.update({
   path: '/banners',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminCategoriasPerfilRoute = AdminCategoriasPerfilRouteImport.update({
+  id: '/categorias-perfil',
+  path: '/categorias-perfil',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminComentariosRoute = AdminComentariosRouteImport.update({
   id: '/comentarios',
   path: '/comentarios',
@@ -152,6 +169,11 @@ const AdminContasRoute = AdminContasRouteImport.update({
   path: '/contas',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminEstudioRoute = AdminEstudioRouteImport.update({
+  id: '/estudio',
+  path: '/estudio',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminLivrosRoute = AdminLivrosRouteImport.update({
   id: '/livros',
   path: '/livros',
@@ -162,6 +184,16 @@ const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
   path: '/notificacoes',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiAdminAlertasRoute = ApiAdminAlertasRouteImport.update({
+  id: '/api/admin-alertas',
+  path: '/api/admin-alertas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminPostagemRoute = ApiAdminPostagemRouteImport.update({
+  id: '/api/admin-postagem',
+  path: '/api/admin-postagem',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBancoRoute = ApiBancoRouteImport.update({
   id: '/api/banco',
   path: '/api/banco',
@@ -170,6 +202,16 @@ const ApiBancoRoute = ApiBancoRouteImport.update({
 const ApiBancoAutoRoute = ApiBancoAutoRouteImport.update({
   id: '/api/banco-auto',
   path: '/api/banco-auto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNovoCadastroRoute = ApiNovoCadastroRouteImport.update({
+  id: '/api/novo-cadastro',
+  path: '/api/novo-cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
+  id: '/api/postagem-auto',
+  path: '/api/postagem-auto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPushRoute = ApiPushRouteImport.update({
@@ -301,6 +343,7 @@ const AdminRResourceIdRoute = AdminRResourceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/conta': typeof SiteContaRoute
@@ -313,13 +356,19 @@ export interface FileRoutesByFullPath {
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/categorias-perfil': typeof AdminCategoriasPerfilRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/contas': typeof AdminContasRoute
+  '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/admin-alertas': typeof ApiAdminAlertasRoute
+  '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -348,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesByTo {
+  '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/conta': typeof SiteContaRoute
@@ -360,13 +410,19 @@ export interface FileRoutesByTo {
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/categorias-perfil': typeof AdminCategoriasPerfilRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/contas': typeof AdminContasRoute
+  '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/admin-alertas': typeof ApiAdminAlertasRoute
+  '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -399,6 +455,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/_site/conta': typeof SiteContaRoute
@@ -411,13 +468,19 @@ export interface FileRoutesById {
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
+  '/admin/categorias-perfil': typeof AdminCategoriasPerfilRoute
   '/admin/comentarios': typeof AdminComentariosRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
   '/admin/contas': typeof AdminContasRoute
+  '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/admin-alertas': typeof ApiAdminAlertasRoute
+  '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -451,6 +514,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/conta'
@@ -463,13 +527,19 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/banco'
     | '/admin/banners'
+    | '/admin/categorias-perfil'
     | '/admin/comentarios'
     | '/admin/configuracoes'
     | '/admin/contas'
+    | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/admin-alertas'
+    | '/api/admin-postagem'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/novo-cadastro'
+    | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -498,6 +568,7 @@ export interface FileRouteTypes {
     | '/admin/r/$resource/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/conta'
@@ -510,13 +581,19 @@ export interface FileRouteTypes {
     | '/sobre'
     | '/admin/banco'
     | '/admin/banners'
+    | '/admin/categorias-perfil'
     | '/admin/comentarios'
     | '/admin/configuracoes'
     | '/admin/contas'
+    | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/admin-alertas'
+    | '/api/admin-postagem'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/novo-cadastro'
+    | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -548,6 +625,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_site'
     | '/admin'
+    | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/_site/conta'
@@ -560,13 +638,19 @@ export interface FileRouteTypes {
     | '/_site/sobre'
     | '/admin/banco'
     | '/admin/banners'
+    | '/admin/categorias-perfil'
     | '/admin/comentarios'
     | '/admin/configuracoes'
     | '/admin/contas'
+    | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/admin-alertas'
+    | '/api/admin-postagem'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/novo-cadastro'
+    | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -599,10 +683,15 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  EstudioRenderRoute: typeof EstudioRenderRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
+  ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
+  ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
+  ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
+  ApiPostagemAutoRoute: typeof ApiPostagemAutoRoute
   ApiPushRoute: typeof ApiPushRoute
   ApiPushAdminRoute: typeof ApiPushAdminRoute
   ApiPushCronRoute: typeof ApiPushCronRoute
@@ -625,6 +714,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estudio-render': {
+      id: '/estudio-render'
+      path: '/estudio-render'
+      fullPath: '/estudio-render'
+      preLoaderRoute: typeof EstudioRenderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -725,6 +821,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBannersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/categorias-perfil': {
+      id: '/admin/categorias-perfil'
+      path: '/categorias-perfil'
+      fullPath: '/admin/categorias-perfil'
+      preLoaderRoute: typeof AdminCategoriasPerfilRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/comentarios': {
       id: '/admin/comentarios'
       path: '/comentarios'
@@ -746,6 +849,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminContasRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/estudio': {
+      id: '/admin/estudio'
+      path: '/estudio'
+      fullPath: '/admin/estudio'
+      preLoaderRoute: typeof AdminEstudioRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/livros': {
       id: '/admin/livros'
       path: '/livros'
@@ -760,6 +870,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminNotificacoesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/admin-alertas': {
+      id: '/api/admin-alertas'
+      path: '/api/admin-alertas'
+      fullPath: '/api/admin-alertas'
+      preLoaderRoute: typeof ApiAdminAlertasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-postagem': {
+      id: '/api/admin-postagem'
+      path: '/api/admin-postagem'
+      fullPath: '/api/admin-postagem'
+      preLoaderRoute: typeof ApiAdminPostagemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/banco': {
       id: '/api/banco'
       path: '/api/banco'
@@ -772,6 +896,20 @@ declare module '@tanstack/react-router' {
       path: '/api/banco-auto'
       fullPath: '/api/banco-auto'
       preLoaderRoute: typeof ApiBancoAutoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/novo-cadastro': {
+      id: '/api/novo-cadastro'
+      path: '/api/novo-cadastro'
+      fullPath: '/api/novo-cadastro'
+      preLoaderRoute: typeof ApiNovoCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/postagem-auto': {
+      id: '/api/postagem-auto'
+      path: '/api/postagem-auto'
+      fullPath: '/api/postagem-auto'
+      preLoaderRoute: typeof ApiPostagemAutoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/push': {
@@ -1007,9 +1145,11 @@ const SiteRouteWithChildren = SiteRoute._addFileChildren(SiteRouteChildren)
 interface AdminRouteChildren {
   AdminBancoRoute: typeof AdminBancoRoute
   AdminBannersRoute: typeof AdminBannersRoute
+  AdminCategoriasPerfilRoute: typeof AdminCategoriasPerfilRoute
   AdminComentariosRoute: typeof AdminComentariosRoute
   AdminConfiguracoesRoute: typeof AdminConfiguracoesRoute
   AdminContasRoute: typeof AdminContasRoute
+  AdminEstudioRoute: typeof AdminEstudioRoute
   AdminLivrosRoute: typeof AdminLivrosRoute
   AdminNotificacoesRoute: typeof AdminNotificacoesRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -1024,9 +1164,11 @@ interface AdminRouteChildren {
 const AdminRouteChildren: AdminRouteChildren = {
   AdminBancoRoute: AdminBancoRoute,
   AdminBannersRoute: AdminBannersRoute,
+  AdminCategoriasPerfilRoute: AdminCategoriasPerfilRoute,
   AdminComentariosRoute: AdminComentariosRoute,
   AdminConfiguracoesRoute: AdminConfiguracoesRoute,
   AdminContasRoute: AdminContasRoute,
+  AdminEstudioRoute: AdminEstudioRoute,
   AdminLivrosRoute: AdminLivrosRoute,
   AdminNotificacoesRoute: AdminNotificacoesRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -1043,10 +1185,15 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  EstudioRenderRoute: EstudioRenderRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
+  ApiAdminAlertasRoute: ApiAdminAlertasRoute,
+  ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
+  ApiNovoCadastroRoute: ApiNovoCadastroRoute,
+  ApiPostagemAutoRoute: ApiPostagemAutoRoute,
   ApiPushRoute: ApiPushRoute,
   ApiPushAdminRoute: ApiPushAdminRoute,
   ApiPushCronRoute: ApiPushCronRoute,
