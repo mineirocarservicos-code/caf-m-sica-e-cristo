@@ -26,6 +26,7 @@ import {
   User,
   X,
   type LucideIcon,
+ Sparkles,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useSiteSettings } from "@/lib/content";
@@ -55,6 +56,7 @@ type Path =
   | "/sobre"
   | "/loja"
   | "/planos"
+  | "/criar"
   | "/conta";
 
 type NavItem = { to: Path; label: string; icon: LucideIcon };
@@ -85,6 +87,10 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/blog", label: "Blog", icon: Newspaper },
       { to: "/sobre", label: "Sobre o projeto", icon: Info },
     ],
+  },
+  {
+    title: "Criar",
+    items: [{ to: "/criar", label: "Criar vídeos (Pro)", icon: Sparkles }],
   },
   {
     title: "Loja",

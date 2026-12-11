@@ -21,6 +21,7 @@ import { Route as SiteLivroRouteImport } from './routes/_site/livro'
 import { Route as SiteLivrosRouteImport } from './routes/_site/livros'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePlanosRouteImport } from './routes/_site/planos'
+import { Route as SiteCriarRouteImport } from './routes/_site/criar'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -126,6 +127,11 @@ const SiteMusicasRoute = SiteMusicasRouteImport.update({
 const SitePlanosRoute = SitePlanosRouteImport.update({
   id: '/planos',
   path: '/planos',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteCriarRoute = SiteCriarRouteImport.update({
+  id: '/criar',
+  path: '/criar',
   getParentRoute: () => SiteRoute,
 } as any)
 const SitePodcastRoute = SitePodcastRouteImport.update({
@@ -376,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/livros': typeof SiteLivrosRoute
   '/musicas': typeof SiteMusicasRoute
   '/planos': typeof SitePlanosRoute
+  '/criar': typeof SiteCriarRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -434,6 +441,7 @@ export interface FileRoutesByTo {
   '/livros': typeof SiteLivrosRoute
   '/musicas': typeof SiteMusicasRoute
   '/planos': typeof SitePlanosRoute
+  '/criar': typeof SiteCriarRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -496,6 +504,7 @@ export interface FileRoutesById {
   '/_site/livros': typeof SiteLivrosRoute
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/planos': typeof SitePlanosRoute
+  '/_site/criar': typeof SiteCriarRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -559,6 +568,7 @@ export interface FileRouteTypes {
     | '/livros'
     | '/musicas'
     | '/planos'
+    | '/criar'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -617,6 +627,7 @@ export interface FileRouteTypes {
     | '/livros'
     | '/musicas'
     | '/planos'
+    | '/criar'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -678,6 +689,7 @@ export interface FileRouteTypes {
     | '/_site/livros'
     | '/_site/musicas'
     | '/_site/planos'
+    | '/_site/criar'
     | '/_site/podcast'
     | '/_site/sobre'
     | '/admin/banco'
@@ -836,6 +848,13 @@ declare module '@tanstack/react-router' {
       path: '/planos'
       fullPath: '/planos'
       preLoaderRoute: typeof SitePlanosRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/criar': {
+      id: '/_site/criar'
+      path: '/criar'
+      fullPath: '/criar'
+      preLoaderRoute: typeof SiteCriarRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/podcast': {
@@ -1177,6 +1196,7 @@ interface SiteRouteChildren {
   SiteLivrosRoute: typeof SiteLivrosRoute
   SiteMusicasRoute: typeof SiteMusicasRoute
   SitePlanosRoute: typeof SitePlanosRoute
+  SiteCriarRoute: typeof SiteCriarRoute
   SitePodcastRoute: typeof SitePodcastRoute
   SiteSobreRoute: typeof SiteSobreRoute
   SiteIndexRoute: typeof SiteIndexRoute
@@ -1202,6 +1222,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteLivrosRoute: SiteLivrosRoute,
   SiteMusicasRoute: SiteMusicasRoute,
   SitePlanosRoute: SitePlanosRoute,
+  SiteCriarRoute: SiteCriarRoute,
   SitePodcastRoute: SitePodcastRoute,
   SiteSobreRoute: SiteSobreRoute,
   SiteIndexRoute: SiteIndexRoute,

@@ -31,6 +31,7 @@ export type GateReason =
   | "book-pro"
   | "playlist"
   | "kids"
+  | "studio"
   | "invite"
   | "friend"
   | "welcome"

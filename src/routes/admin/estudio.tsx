@@ -2,11 +2,11 @@ import { songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cacheGet, cacheSet, loadBlob, saveBlob, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
 import { dateLabel } from "@/components/site/DailyVerseCard";
-import { adminListSongs, toTrack, type Song } from "@/lib/api";
+import { adminListSongs, listSongs, toTrack, type Song } from "@/lib/api";
 import { cleanCues, cueAt, loadClipAudio } from "@/lib/songStory";
 import { useSiteSettings } from "@/lib/content";
 import { db, siteOrigin, songLink } from "@/lib/db";
@@ -27,8 +27,16 @@ import {
 import { downloadBlob } from "@/lib/verseImage";
 
 export const Route = createFileRoute("/admin/estudio")({
-  component: Estudio,
+  component: () => <StudioApp admin />,
 });
+
+// No painel (admin) o Estúdio vê todas as músicas e tem a aba Automático; para o usuário Pro
+// (página /criar) é o mesmo Estúdio, só com as músicas publicadas e sem a parte de postagem.
+const AdminCtx = createContext(true);
+function useStudioSongs() {
+  const admin = useContext(AdminCtx);
+  return useQuery({ queryKey: ["studio-songs", admin], queryFn: admin ? adminListSongs : listSongs });
+}
 
 type Tab = "versiculo" | "frase" | "musica" | "auto";
 
@@ -41,17 +49,22 @@ const TABS: { id: Tab; label: string; short: string; icon: typeof BookOpen }[] =
 
 const field = "st-field";
 
-function Estudio() {
+export function StudioApp({ admin = false }: { admin?: boolean }) {
   const [tab, setTab] = useState<Tab>("versiculo");
+  const tabs = admin ? TABS : TABS.filter((t) => t.id !== "auto");
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("aba") === "auto") setTab("auto");
   }, []);
   return (
-    <div className="studio max-w-3xl">
-      <h1>Estúdio</h1>
-      <p className="mt-1 text-sm text-[var(--muted-ink)]">Vídeos curtos para TikTok, Instagram e Status.</p>
+    <AdminCtx.Provider value={admin}>
+    <div
+      className="studio max-w-3xl"
+      style={admin ? undefined : ({ "--edge": "oklch(1 0 0 / 11%)", "--muted-ink": "var(--text-muted)" } as CSSProperties)}
+    >
+      {admin && <h1>Estúdio</h1>}
+      {admin && <p className="mt-1 text-sm text-[var(--muted-ink)]">Vídeos curtos para TikTok, Instagram e Status.</p>}
       <div className="st-tabs mt-4" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className="st-tab" data-on={tab === t.id}>
             <t.icon size={16} />
             <span>{t.short}</span>
@@ -62,10 +75,11 @@ function Estudio() {
         {tab === "versiculo" && <VerseStudio />}
         {tab === "frase" && <PhraseStudio />}
         {tab === "musica" && <MusicStudio />}
-        {tab === "auto" && <AutoStudio />}
+        {admin && tab === "auto" && <AutoStudio />}
       </div>
       <style>{STUDIO_CSS}</style>
     </div>
+    </AdminCtx.Provider>
   );
 }
 
@@ -127,7 +141,7 @@ const fmt = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).p
 
 /** Música de fundo opcional: escolhe a música, ouve e arrasta a janela de 50 segundos. */
 function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v: MusicChoice) => void }) {
-  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const songs = useStudioSongs();
   const song = songs.data?.find((s) => s.id === value.songId);
   const track = song ? toTrack(song) : null;
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -301,7 +315,7 @@ function VerseStudio() {
   const [style, setStyle] = useCached<QuoteStyle>("v:style", "clean");
   const [scene, setScene] = useCached<QuotePreparedInput | null>("v:scene", null);
   const [mus, setMus] = useCached<MusicChoice>("v:mus", { songId: "", start: 0 });
-  const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const allSongs = useStudioSongs();
   const [pick, setPick] = useCached<{ verseRef: string; verses: { number: number; text: string }[] } | null>("v:pick", null);
   const [typed, setTyped] = useCached("v:typed", "");
   const [busy, setBusy] = useState(false);
@@ -473,7 +487,7 @@ function PhraseStudio() {
   const [style, setStyle] = useCached<QuoteStyle>("f:style", "clean");
   const [scene, setScene] = useCached<QuotePreparedInput | null>("f:scene", null);
   const [mus, setMus] = useCached<MusicChoice>("f:mus", { songId: "", start: 0 });
-  const allSongs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const allSongs = useStudioSongs();
   const footer = footerOf(settings.site_url);
   const generate = () => {
     if (!text.trim()) return;
@@ -518,7 +532,7 @@ function PhraseStudio() {
 }
 
 function MusicStudio() {
-  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const songs = useStudioSongs();
   const [id, setId] = useCached("m:id", "");
   const [open, setOpen] = useState(false);
   const song = songs.data?.find((s) => s.id === id);
@@ -841,7 +855,7 @@ function AutoStudio() {
     queryKey: ["auto-post"],
     queryFn: () => autoApi("GET") as Promise<{ config: AutoCfg; log: AutoLog[]; videos: ReadyVideo[] }>,
   });
-  const songs = useQuery({ queryKey: ["studio-songs"], queryFn: adminListSongs });
+  const songs = useStudioSongs();
   const [cfg, setCfg] = useState<AutoCfg | null>(null);
   const [token, setToken] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
