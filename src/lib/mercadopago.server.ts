@@ -78,9 +78,11 @@ const DAY = 86400000;
 /** Libera ou mantém o Pro conforme o estado da assinatura (pode rodar várias vezes sem problema). */
 export async function applyPreapproval(pre: Preapproval): Promise<{ userId: string | null; action: string }> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // a tabela de perfis não está nos tipos gerados: usa a mesma forma solta dos outros avisos do servidor
+  const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
   let userId = pre.external_reference ?? null;
   if (!userId && pre.payer_email) {
-    const { data } = await supabaseAdmin.from("profiles").select("user_id").ilike("email", pre.payer_email).maybeSingle();
+    const { data } = await db.from("profiles").select("user_id").ilike("email", pre.payer_email).maybeSingle();
     userId = (data as { user_id?: string } | null)?.user_id ?? null;
   }
   if (!userId) return { userId: null, action: "sem usuário" };
@@ -97,11 +99,11 @@ export async function applyPreapproval(pre: Preapproval): Promise<{ userId: stri
         ? new Date(pre.next_payment_date).getTime() + GRACE_DAYS * DAY
         : Date.now() + GRACE_DAYS * DAY,
   );
-  const { data: cur } = await supabaseAdmin.from("profiles").select("plan_until").eq("user_id", userId).maybeSingle();
+  const { data: cur } = await db.from("profiles").select("plan_until").eq("user_id", userId).maybeSingle();
   const curUntil = (cur as { plan_until?: string | null } | null)?.plan_until;
   // nunca encurta um Pro que já tem data maior (ex.: convite ou ajuste do administrador)
   const final = curUntil && new Date(curUntil) > until ? new Date(curUntil) : until;
-  const { error } = await supabaseAdmin.from("profiles").update({ plan: "pro", plan_until: final.toISOString() }).eq("user_id", userId);
+  const { error } = await db.from("profiles").update({ plan: "pro", plan_until: final.toISOString() }).eq("user_id", userId);
   if (error) throw new Error(error.message);
   return { userId, action: `pro até ${final.toISOString()}` };
 }
