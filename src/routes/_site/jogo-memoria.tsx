@@ -3,6 +3,8 @@ import { ArrowLeft, Shuffle, Play, RotateCcw, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { makeMemoryCard } from "@/lib/memoryCard";
+import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
 import { MEM_THEMES, type MemItem, type MemTheme } from "@/lib/memoryThemes";
 
 export const Route = createFileRoute("/_site/jogo-memoria")({
@@ -165,6 +167,14 @@ function Memoria() {
   const best = Math.max(...scores.slice(0, nPlayers));
   const winners = players.filter((_, i) => scores[i] === best);
 
+  const sharePayload: SharePayload = {
+    title: "Jogo da memória — Café, Música e Cristo",
+    text: `${winners.length > 1 ? `Empate entre ${winners.join(" e ")}` : `${winners[0]} ganhou`} no jogo da memória bíblico (${theme?.title ?? ""})! 🏆\n\nParticipantes: ${players.map((p, i) => `${p} (${scores[i]})`).join(", ")}.\n\nVem jogar com a gente! É grátis:`,
+    url: typeof window !== "undefined" ? `${window.location.origin}/jogo-memoria` : "https://cafemusicaecristo.com.br/jogo-memoria",
+    getImage: () => makeMemoryCard({ theme: theme?.title ?? "", emoji: theme?.emoji ?? "", players: players.map((name, i) => ({ name, pairs: scores[i] ?? 0 })), winners }),
+    imageName: "jogo-da-memoria.png",
+  };
+
   return (
     <div className="mx-auto max-w-md px-4 py-5">
       {banner && phase === "jogo" && (
@@ -299,6 +309,7 @@ function Memoria() {
             ))}
           </ul>
           <div className="mt-5 grid gap-2">
+            <ShareButton payload={sharePayload} label=" Compartilhar o resultado e convidar" size={17} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[var(--brand)] px-5 text-[15px] font-extrabold text-[var(--brand-strong)]" />
             <button type="button" onClick={toTable} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] font-extrabold text-[var(--brand-ink)]"><RotateCcw size={17} /> Jogar de novo</button>
             <button type="button" onClick={() => setPhase("tema")} className="min-h-[44px] text-sm font-bold text-[var(--text-muted)]">Escolher outro tema</button>
           </div>
