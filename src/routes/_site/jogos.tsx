@@ -1,0 +1,42 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { pageMeta } from "@/lib/ssr";
+
+export const Route = createFileRoute("/_site/jogos")({
+  head: () => ({
+    meta: pageMeta({
+      title: "Jogos",
+      description: "Quiz da Bíblia e jogo da memória bíblico para jogar sozinho ou com a família.",
+      path: "/jogos",
+    }),
+  }),
+  component: Jogos,
+});
+
+function Jogos() {
+  return (
+    <div className="mx-auto max-w-md px-4 py-6">
+      <p className="kicker">Jogos</p>
+      <h1 className="page-title !text-2xl">Aprenda brincando</h1>
+      <p className="mt-2 text-sm text-[var(--text-muted)]">Jogos para ficar mais perto da Palavra, sozinho ou com a família.</p>
+      <div className="mt-5 grid gap-3">
+        <Link to="/quiz" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#3f4a1f,#2a3315)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🎮</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-white">Jogo da Sabedoria</span>
+            <span className="block text-xs text-white/75">Quizzes da Bíblia com ranking próprio</span>
+          </span>
+          <ArrowRight className="text-white/80" size={20} />
+        </Link>
+        <Link to="/jogo-memoria" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#5a3b25,#241810)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🃏</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-white">Jogo da memória</span>
+            <span className="block text-xs text-white/75">6 temas bíblicos, de 1 a 4 jogadores</span>
+          </span>
+          <ArrowRight className="text-white/80" size={20} />
+        </Link>
+      </div>
+    </div>
+  );
+}

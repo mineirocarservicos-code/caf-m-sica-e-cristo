@@ -28,6 +28,7 @@ import {
   type LucideIcon,
  Sparkles,
   Trophy,
+  Gamepad2,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useSiteSettings } from "@/lib/content";
@@ -61,6 +62,8 @@ type Path =
   | "/criar"
   | "/sabedoria"
   | "/quiz"
+  | "/jogos"
+  | "/jogo-memoria"
   | "/ranking-jogo"
   | "/palavra"
   | "/conta";
@@ -72,6 +75,7 @@ export const MAIN_NAV: { to: Path; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/musicas", label: "Música", icon: Music2 },
   { to: "/palavra", label: "Palavra", icon: BookMarked },
+  { to: "/jogos", label: "Jogos", icon: Gamepad2 },
   { to: "/livros", label: "Livros", icon: BookOpenText },
   { to: "/loja", label: "Loja", icon: ShoppingBag },
 ];
@@ -93,7 +97,9 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
       { to: "/versiculo-do-dia", label: "Palavra do dia", icon: Sun },
       { to: "/devocional-do-dia", label: "Devocional + quiz", icon: Trophy },
+      { to: "/jogos", label: "Todos os jogos", icon: Gamepad2 },
       { to: "/quiz", label: "Jogo da Sabedoria", icon: Trophy },
+      { to: "/jogo-memoria", label: "Jogo da memória", icon: Gamepad2 },
       { to: "/sabedoria", label: "Ranking do Devocional", icon: Trophy },
       { to: "/ranking-jogo", label: "Ranking do Jogo", icon: Trophy },
       { to: "/devocional", label: "Devocionais", icon: BookOpen },
@@ -400,7 +406,7 @@ function MobileNav() {
       aria-label="Navegação"
       className="fixed inset-x-0 bottom-0 z-[46] border-t border-[var(--stroke)] bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-6">
         {MAIN_NAV.map((item) => (
           <Link
             key={item.to}
