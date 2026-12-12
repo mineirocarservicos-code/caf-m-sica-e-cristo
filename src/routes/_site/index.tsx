@@ -191,19 +191,19 @@ function Home() {
       )}
 
       {/* 5. Explore a plataforma */}
-      <section className="band-gray py-16 sm:py-24">
+      <section className="band-gray py-10 sm:py-14">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <p className="kicker">Descubra</p>
-          <h2 className="display rise mt-2 text-4xl font-semibold tracking-tight sm:text-6xl">Explore a plataforma</h2>
-          <div className="mt-10 grid auto-rows-[minmax(150px,auto)] gap-4 sm:grid-cols-4">
-            <Tile to="/biblia" icon={<BookMarked size={26} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." className="sm:col-span-2 sm:row-span-2" big />
-            <Tile to="/versiculo-do-dia" icon={<Sparkles size={22} />} title="Versículo do dia" text="Leitura rápida para começar o dia." className="sm:col-span-2" />
-            <Tile to="/devocional-do-dia" icon={<BookOpen size={22} />} title="Devocionais" text="Estudo completo e quiz." />
-            <Tile to="/quiz" icon={<Trophy size={22} />} title="Quizzes" text="Responda e pontue no ranking." />
-            <Tile to="/podcast" icon={<Mic size={22} />} title="Podcast" text="Ministrações para ouvir." />
-            <Tile to="/blog" icon={<Newspaper size={22} />} title="Blog" text="Textos para meditar." />
-            <Tile to="/playlists" icon={<ListMusic size={22} />} title="Playlists" text="Seleções para cada momento." />
-            <Tile to="/criar" icon={<Clapperboard size={22} />} title="Criar vídeos" text="Faça vídeos com versículos e músicas." className="sm:col-span-2" />
+          <h2 className="display rise mt-1 text-2xl font-semibold tracking-tight sm:text-4xl">Explore a plataforma</h2>
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            <Tile to="/biblia" icon={<BookMarked size={18} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." />
+            <Tile to="/versiculo-do-dia" icon={<Sparkles size={18} />} title="Versículo do dia" text="Leitura rápida para começar o dia." />
+            <Tile to="/devocional-do-dia" icon={<BookOpen size={18} />} title="Devocionais" text="Estudo completo e quiz." />
+            <Tile to="/quiz" icon={<Trophy size={18} />} title="Quizzes" text="Responda e pontue no ranking." />
+            <Tile to="/podcast" icon={<Mic size={18} />} title="Podcast" text="Ministrações para ouvir." />
+            <Tile to="/blog" icon={<Newspaper size={18} />} title="Blog" text="Textos para meditar." />
+            <Tile to="/playlists" icon={<ListMusic size={18} />} title="Playlists" text="Seleções para cada momento." />
+            <Tile to="/criar" icon={<Clapperboard size={18} />} title="Criar vídeos" text="Faça vídeos com versículos e músicas." />
           </div>
         </div>
       </section>
@@ -211,17 +211,15 @@ function Home() {
   );
 }
 
-function Tile({ to, icon, title, text, className = "", big = false }: { to: "/biblia" | "/versiculo-do-dia" | "/devocional-do-dia" | "/quiz" | "/podcast" | "/blog" | "/playlists" | "/criar"; icon: ReactNode; title: string; text: string; className?: string; big?: boolean }) {
+function Tile({ to, icon, title, text }: { to: "/biblia" | "/versiculo-do-dia" | "/devocional-do-dia" | "/quiz" | "/podcast" | "/blog" | "/playlists" | "/criar"; icon: ReactNode; title: string; text: string }) {
   return (
-    <Link to={to} className={`lift rise group flex flex-col justify-between rounded-3xl border border-[var(--stroke)] bg-[var(--surface)] p-6 hover:bg-[var(--surface-2)] [&_.display]:text-[var(--text)] ${big ? "min-h-[260px] bg-[#f2ebdd] !text-[#2a2118] hover:!bg-[#fff8e8] sm:p-9" : ""} ${className}`}>
-      <span className={big ? "text-[#667451]" : "text-[var(--brand)]"}>{icon}</span>
-      <span>
-        <span className={`display block font-semibold ${big ? "text-4xl" : "text-xl"}`}>{title}</span>
-        <span className={`mt-1 flex items-center justify-between gap-3 text-sm ${big ? "text-[#5e5140]" : "text-[var(--text-muted)]"}`}>
-          {text}
-          <ArrowRight size={18} className="shrink-0 transition group-hover:translate-x-1" />
-        </span>
+    <Link to={to} className="lift rise group flex items-start gap-2.5 rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-3 py-3 hover:bg-[var(--surface-2)]">
+      <span className="mt-0.5 shrink-0 text-[var(--brand-strong)]">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="display block text-base font-semibold leading-tight">{title}</span>
+        <span className="mt-0.5 block text-xs leading-snug text-[var(--text-muted)]">{text}</span>
       </span>
+      <ArrowRight size={14} className="mt-1 shrink-0 text-[var(--text-muted)] transition group-hover:translate-x-0.5" />
     </Link>
   );
 }
