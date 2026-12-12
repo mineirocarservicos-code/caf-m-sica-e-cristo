@@ -16,7 +16,7 @@ export const Route = createFileRoute("/devocional-do-dia")({
       { name: "description", content: "Um estudo devocional completo todo dia, com quiz, pontos e o ranking Sabedoria." },
     ],
   }),
-  validateSearch: (s: Record<string, unknown>): { quiz?: 1 } => (s.quiz === 1 || s.quiz === "1" ? { quiz: 1 } : {}),
+  validateSearch: (s: Record<string, unknown>): { quiz?: 1 } => (s["quiz"] === 1 || s["quiz"] === "1" ? { quiz: 1 } : {}),
   component: DevocionalDoDia,
 });
 
