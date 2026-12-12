@@ -26,6 +26,7 @@ import { Route as SitePlanosRouteImport } from './routes/_site/planos'
 import { Route as SiteCriarRouteImport } from './routes/_site/criar'
 import { Route as SitePalavraRouteImport } from './routes/_site/palavra'
 import { Route as SiteQuizRouteImport } from './routes/_site/quiz'
+import { Route as SiteJogoCarrinhoRouteImport } from './routes/_site/jogo-carrinho'
 import { Route as SiteJogoMemoriaRouteImport } from './routes/_site/jogo-memoria'
 import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
 import { Route as SiteSabedoriaRouteImport } from './routes/_site/sabedoria'
@@ -163,6 +164,11 @@ const SitePalavraRoute = SitePalavraRouteImport.update({
 const SiteQuizRoute = SiteQuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoCarrinhoRoute = SiteJogoCarrinhoRouteImport.update({
+  id: '/jogo-carrinho',
+  path: '/jogo-carrinho',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteJogoMemoriaRoute = SiteJogoMemoriaRouteImport.update({
@@ -453,6 +459,7 @@ export interface FileRoutesByFullPath {
   '/criar': typeof SiteCriarRoute
   '/palavra': typeof SitePalavraRoute
   '/quiz': typeof SiteQuizRoute
+  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/jogos': typeof SiteJogosRoute
   '/sabedoria': typeof SiteSabedoriaRoute
@@ -523,6 +530,7 @@ export interface FileRoutesByTo {
   '/criar': typeof SiteCriarRoute
   '/palavra': typeof SitePalavraRoute
   '/quiz': typeof SiteQuizRoute
+  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/jogos': typeof SiteJogosRoute
   '/sabedoria': typeof SiteSabedoriaRoute
@@ -597,6 +605,7 @@ export interface FileRoutesById {
   '/_site/criar': typeof SiteCriarRoute
   '/_site/palavra': typeof SitePalavraRoute
   '/_site/quiz': typeof SiteQuizRoute
+  '/_site/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/_site/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/_site/jogos': typeof SiteJogosRoute
   '/_site/sabedoria': typeof SiteSabedoriaRoute
@@ -672,6 +681,7 @@ export interface FileRouteTypes {
     | '/criar'
     | '/palavra'
     | '/quiz'
+    | '/jogo-carrinho'
     | '/jogo-memoria'
     | '/jogos'
     | '/sabedoria'
@@ -742,6 +752,7 @@ export interface FileRouteTypes {
     | '/criar'
     | '/palavra'
     | '/quiz'
+    | '/jogo-carrinho'
     | '/jogo-memoria'
     | '/jogos'
     | '/sabedoria'
@@ -815,6 +826,7 @@ export interface FileRouteTypes {
     | '/_site/criar'
     | '/_site/palavra'
     | '/_site/quiz'
+    | '/_site/jogo-carrinho'
     | '/_site/jogo-memoria'
     | '/_site/jogos'
     | '/_site/sabedoria'
@@ -1020,6 +1032,13 @@ declare module '@tanstack/react-router' {
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof SiteQuizRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-carrinho': {
+      id: '/_site/jogo-carrinho'
+      path: '/jogo-carrinho'
+      fullPath: '/jogo-carrinho'
+      preLoaderRoute: typeof SiteJogoCarrinhoRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/jogo-memoria': {
@@ -1413,6 +1432,7 @@ interface SiteRouteChildren {
   SiteCriarRoute: typeof SiteCriarRoute
   SitePalavraRoute: typeof SitePalavraRoute
   SiteQuizRoute: typeof SiteQuizRoute
+  SiteJogoCarrinhoRoute: typeof SiteJogoCarrinhoRoute
   SiteJogoMemoriaRoute: typeof SiteJogoMemoriaRoute
   SiteJogosRoute: typeof SiteJogosRoute
   SiteSabedoriaRoute: typeof SiteSabedoriaRoute
@@ -1445,6 +1465,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteCriarRoute: SiteCriarRoute,
   SitePalavraRoute: SitePalavraRoute,
   SiteQuizRoute: SiteQuizRoute,
+  SiteJogoCarrinhoRoute: SiteJogoCarrinhoRoute,
   SiteJogoMemoriaRoute: SiteJogoMemoriaRoute,
   SiteJogosRoute: SiteJogosRoute,
   SiteSabedoriaRoute: SiteSabedoriaRoute,

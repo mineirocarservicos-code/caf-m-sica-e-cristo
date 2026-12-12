@@ -32,9 +32,16 @@ export const MEM_CHARS: MemChar[] = [
 export function CharArt({ c, size = 64 }: { c: MemChar; size?: number }) {
   return (
     <svg viewBox="0 0 100 100" width="100%" height="100%" data-size={size} aria-hidden="true">
-      <rect width="100" height="100" rx="14" fill="#f4ecd9" />
+      <defs>
+        <radialGradient id={`bg-${c.id}`} cx="50%" cy="30%" r="80%"><stop offset="0" stopColor="#fff8e6" /><stop offset="1" stopColor="#e9d9b6" /></radialGradient>
+        <radialGradient id={`sk-${c.id}`} cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#fff" stopOpacity=".35" /><stop offset="1" stopColor="#000" stopOpacity=".12" /></radialGradient>
+        <linearGradient id={`rb-${c.id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".28" /><stop offset="1" stopColor="#000" stopOpacity=".25" /></linearGradient>
+      </defs>
+      <rect width="100" height="100" fill={`url(#bg-${c.id})`} />
+      <ellipse cx="50" cy="96" rx="34" ry="6" fill="rgba(0,0,0,.18)" />
       {/* corpo */}
       <path d="M14 100c0-22 14-34 36-34s36 12 36 34Z" fill={c.robe} />
+      <path d="M14 100c0-22 14-34 36-34s36 12 36 34Z" fill={`url(#rb-${c.id})`} />
       <path d="M38 66c4 8 20 8 24 0" fill="none" stroke="rgba(0,0,0,.18)" strokeWidth="3" strokeLinecap="round" />
       {/* cabelo atrás */}
       <ellipse cx="50" cy="38" rx="21" ry="21" fill={c.hair} />
@@ -42,6 +49,9 @@ export function CharArt({ c, size = 64 }: { c: MemChar; size?: number }) {
       {c.beard && <path d="M31 42c0 20 9 28 19 28s19-8 19-28c-6 8-12 10-19 10s-13-2-19-10Z" fill={c.hair} />}
       {/* rosto */}
       <ellipse cx="50" cy="42" rx="16" ry="18" fill={c.skin} />
+      <ellipse cx="50" cy="42" rx="16" ry="18" fill={`url(#sk-${c.id})`} />
+      <ellipse cx="41" cy="50" rx="3.2" ry="2" fill="#e9806a" opacity=".35" />
+      <ellipse cx="59" cy="50" rx="3.2" ry="2" fill="#e9806a" opacity=".35" />
       {c.beard && <path d="M36 52c4 8 9 10 14 10s10-2 14-10c-5 3-9 4-14 4s-9-1-14-4Z" fill={c.hair} />}
       {/* franja */}
       <path d="M34 36c4-12 28-12 32 0-8-5-24-5-32 0Z" fill={c.hair} />

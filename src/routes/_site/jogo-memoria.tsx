@@ -44,7 +44,8 @@ function shuffled(theme: MemTheme): Card[] {
 function CupBack() {
   return (
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[inherit]" style={{ background: "linear-gradient(160deg,#5a3b25,#1d140d 70%)" }}>
-      <div className="absolute inset-1 rounded-[inherit] border border-[#e0a94a]/40" />
+      <div className="absolute inset-1.5 rounded-[1.1rem] border border-[#e0a94a]/50" />
+      <div className="absolute -top-6 left-1/2 h-16 w-16 -translate-x-1/2 rounded-full bg-[#e0a94a]/25 blur-xl" />
       <svg viewBox="0 0 60 60" className="relative h-[70%] w-[70%]" aria-hidden="true">
         <path d="M24 14c-3-4 3-6 0-10M32 14c-3-4 3-6 0-10" stroke="#e0a94a" strokeWidth="2" strokeLinecap="round" fill="none" />
         <path d="M14 22h30v10a15 15 0 0 1-30 0V22Z" fill="#f2e3c4" />
@@ -240,11 +241,11 @@ function Memoria() {
 
       {(phase === "mesa" || phase === "jogo") && (
         <>
-          <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${nPlayers}, minmax(0, 1fr))` }}>
+          <div className="mt-3 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${Math.min(nPlayers, 2)}, minmax(0, 1fr))` }}>
             {players.map((p, i) => (
-              <div key={i} className={`rounded-2xl px-2 py-1.5 text-center transition ${phase === "jogo" && turn === i ? "scale-[1.03] ring-2" : "opacity-70"}`} style={{ background: `${COLORS[i]}22`, ...(phase === "jogo" && turn === i ? { boxShadow: `0 0 0 2px ${COLORS[i]}` } : {}) }}>
-                <p className="truncate text-xs font-bold">{p}</p>
-                <p className="text-lg font-black leading-none" style={{ color: COLORS[i] }}>{scores[i]}</p>
+              <div key={i} className={`flex items-center gap-1.5 rounded-full px-1.5 py-1.5 transition ${phase === "jogo" && turn === i ? "scale-[1.04]" : "opacity-65"}`} style={{ background: `${COLORS[i]}26`, ...(phase === "jogo" && turn === i ? { boxShadow: `0 0 0 2px ${COLORS[i]}, 0 8px 18px -8px ${COLORS[i]}` } : {}) }}>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black text-black" style={{ background: COLORS[i] }}>{scores[i]}</span>
+                <span className="min-w-0 truncate text-[11px] font-bold">{p}</span>
               </div>
             ))}
           </div>
@@ -263,7 +264,7 @@ function Memoria() {
             )}
           </div>
 
-          <div className={`mt-2 grid gap-1.5 transition ${mixing ? "scale-95 opacity-80" : ""}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+          <div className={`mt-2 grid gap-2 rounded-[2rem] p-3 ring-1 ring-white/10 transition ${mixing ? "scale-95 opacity-80" : ""}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, background: "radial-gradient(circle at 50% 0%, rgba(224,169,74,.18), rgba(18,13,8,.9) 70%)" }}>
             {deck.map((c, i) => {
               const up = flipped.includes(i) || i in matched;
               const owner = matched[i];
@@ -273,12 +274,12 @@ function Memoria() {
                   type="button"
                   aria-label={up ? c.item.name : "Carta virada"}
                   onClick={() => flip(i)}
-                  className={`aspect-[3/4] rounded-xl ${mixing ? "animate-pulse" : ""}`}
+                  className={`aspect-[3/4] rounded-2xl ${mixing ? "animate-pulse" : ""}`}
                   style={{ perspective: 700 }}
                 >
-                  <div className="relative h-full w-full rounded-xl shadow-[0_6px_14px_-6px_rgba(0,0,0,.7)] transition-transform duration-500" style={{ transformStyle: "preserve-3d", transform: up ? "rotateY(180deg)" : "none" }}>
-                    <div className="absolute inset-0 rounded-xl" style={{ backfaceVisibility: "hidden" }}><CupBack /></div>
-                    <div className="absolute inset-0 rounded-xl transition-all duration-700" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", ...(owner !== undefined ? { filter: "grayscale(1)", opacity: 0.22 } : {}) }}>
+                  <div className="relative h-full w-full rounded-2xl shadow-[0_10px_18px_-8px_rgba(0,0,0,.8)] transition-transform duration-500" style={{ transformStyle: "preserve-3d", transform: up ? "rotateY(180deg)" : "none" }}>
+                    <div className="absolute inset-0 rounded-2xl" style={{ backfaceVisibility: "hidden" }}><CupBack /></div>
+                    <div className="absolute inset-0 rounded-2xl ring-2 ring-white/60 transition-all duration-700" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", ...(owner !== undefined ? { filter: "grayscale(1)", opacity: 0.22 } : {}) }}>
                       <Face card={c} />
                     </div>
                   </div>

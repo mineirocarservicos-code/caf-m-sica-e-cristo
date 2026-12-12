@@ -36,6 +36,14 @@ function Jogos() {
           </span>
           <ArrowRight className="text-white/80" size={20} />
         </Link>
+        <Link to="/jogo-carrinho" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#7a4a1f,#2a1a0c)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🚙</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-white">Estrada de Jericó</span>
+            <span className="block text-xs text-white/75">Corrida em 3D: desvie e colha frutas</span>
+          </span>
+          <ArrowRight className="text-white/80" size={20} />
+        </Link>
       </div>
     </div>
   );
