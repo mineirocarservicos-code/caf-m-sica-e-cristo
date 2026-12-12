@@ -81,16 +81,27 @@ function Home() {
               Aqui cada música autoral vira um capítulo de um livro. Você escuta a canção, lê a mensagem, estuda a Palavra e ainda testa o que aprendeu. Tudo para um momento a sós com Deus. Grátis, e sempre será.
             </p>
           </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             {[
-              ["📖", "Leia", "O livro Café, Música e Cristo e os devocionais do dia."],
-              ["🎧", "Ouça", "Músicas autorais para ouvir enquanto o café esfria."],
-              ["🎮", "Aprenda", "Quizzes da Bíblia que pontuam no ranking Sabedoria."],
+              ["📖", "Livro do projeto", "Cada música vira um capítulo"],
+              ["📚", "Biblioteca", "Livros para ler online"],
+              ["🖍️", "Desenhos para colorir", "Para imprimir e colorir"],
+              ["🎧", "Músicas autorais", "Para ouvir e se aquietar"],
+              ["🌅", "Versículo do dia", "Uma Palavra para hoje"],
+              ["☕", "Devocional do dia", "Estudo completo e reflexão"],
+              ["🎮", "Quizzes da Bíblia", "Centenas de perguntas"],
+              ["🏆", "Ranking Sabedoria", "Pontue e suba no ranking"],
+              ["🎬", "Imagens e vídeos", "Para stories e status"],
+              ["✝️", "Bíblia online", "Para ler e pesquisar"],
+              ["🎙️", "Podcast e blog", "Mensagens para o dia a dia"],
+              ["🎶", "Suas playlists", "Monte a sua trilha"],
             ].map(([e, t, d]) => (
-              <div key={t} className="rise rounded-3xl bg-black/20 p-6 text-center ring-1 ring-white/10">
-                <div className="text-4xl">{e}</div>
-                <h3 className="display mt-2 text-2xl font-semibold">{t}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">{d}</p>
+              <div key={t} className="rise flex items-center gap-2.5 rounded-2xl bg-black/20 px-3 py-2.5 ring-1 ring-white/10">
+                <span className="text-xl leading-none">{e}</span>
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-bold leading-tight">{t}</span>
+                  <span className="block text-[11px] leading-tight text-[var(--text-muted)]">{d}</span>
+                </span>
               </div>
             ))}
           </div>
