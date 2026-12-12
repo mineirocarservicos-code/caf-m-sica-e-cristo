@@ -10,6 +10,7 @@ import { useAuth } from "@/lib/authContext";
 import { QUIZ_THEMES, type QuizTheme } from "@/lib/quizThemes";
 import { freeUsage } from "@/lib/wisdom";
 import { ThemeQuiz } from "@/components/site/QuizChooser";
+import { ChallengeButton } from "@/components/site/ChallengeButton";
 import { QuizRunner, type RunnerApi } from "@/components/site/DailyQuiz";
 
 export const Route = createFileRoute("/_site/quiz")({
@@ -74,6 +75,11 @@ function QuizHub() {
         ))}
       </div>
 
+      <div className="mt-6 rounded-3xl bg-[linear-gradient(135deg,#3b5a1c,#1d140d)] p-5 ring-1 ring-white/10">
+        <p className="text-lg font-extrabold text-white">🎯 Desafie alguém!</p>
+        <p className="mt-1 text-sm text-white/75">Mande um cartão convidando um amigo a estudar o devocional e fazer o quiz. Quanto mais gente, mais divertido o ranking!</p>
+        <ChallengeButton kind="quiz" className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-ink)]" label=" 🎯 Desafiar um amigo" />
+      </div>
       <Link to="/ranking-jogo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-strong)]">
         <Trophy size={16} /> Ver o ranking do Jogo da Sabedoria
       </Link>

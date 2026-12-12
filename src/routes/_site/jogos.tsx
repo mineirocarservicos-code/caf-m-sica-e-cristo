@@ -52,6 +52,14 @@ function Jogos() {
           </span>
           <ArrowRight className="text-white/80" size={20} />
         </Link>
+        <Link to="/ranking-jogos" className="lift flex items-center gap-4 rounded-3xl bg-[var(--surface)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🏆</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold">Ranking dos jogos</span>
+            <span className="block text-xs text-[var(--text-muted)]">Veja quem está liderando em cada jogo</span>
+          </span>
+          <ArrowRight size={20} />
+        </Link>
       </div>
     </div>
   );

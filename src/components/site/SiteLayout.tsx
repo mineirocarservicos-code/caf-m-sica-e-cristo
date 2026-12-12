@@ -66,6 +66,7 @@ type Path =
   | "/jogo-memoria"
   | "/jogo-carrinho"
   | "/jogo-mimica"
+  | "/ranking-jogos"
   | "/ranking-jogo"
   | "/palavra"
   | "/conta";
@@ -104,6 +105,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/jogo-memoria", label: "Jogo da memória", icon: Gamepad2 },
       { to: "/jogo-carrinho", label: "Estrada de Jericó", icon: Gamepad2 },
       { to: "/jogo-mimica", label: "Mímica Bíblica", icon: Gamepad2 },
+      { to: "/ranking-jogos", label: "Ranking dos jogos", icon: Gamepad2 },
       { to: "/sabedoria", label: "Ranking do Devocional", icon: Trophy },
       { to: "/ranking-jogo", label: "Ranking do Jogo", icon: Trophy },
       { to: "/devocional", label: "Devocionais", icon: BookOpen },

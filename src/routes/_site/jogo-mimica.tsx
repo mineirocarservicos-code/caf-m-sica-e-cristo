@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { MuteButton } from "@/components/site/MuteButton";
+import { GameResult } from "@/components/site/GameResult";
+import { makeGameCard } from "@/lib/gameCard";
 import { MIMICA_THEMES, type MimicaTheme, type MimicaWord } from "@/lib/mimicaData";
 
 export const Route = createFileRoute("/_site/jogo-mimica")({
@@ -50,6 +52,7 @@ function Mimica() {
   const [left, setLeft] = useState(30);
   const pool = useRef<MimicaWord[]>([]);
   const [lastPoint, setLastPoint] = useState<string | null>(null);
+  const [runId, setRunId] = useState(0);
 
   const cur = players.length ? turn % players.length : 0;
   const totalTurns = players.length * rounds;
@@ -83,6 +86,7 @@ function Mimica() {
     setScores(ps.map(() => 0));
     setTurn(0);
     setLastPoint(null);
+    setRunId((n) => n + 1);
     pool.current = fresh(theme);
     setWord(nextWord());
     setPhase("passe");
@@ -182,6 +186,7 @@ function Mimica() {
               </label>
             ))}
           </div>
+          <p className="mt-3 text-xs text-[var(--text-muted)]">O Jogador 1 é quem pontua no ranking (precisa estar com cadastro).</p>
           <p className="mt-4 text-xs font-bold text-[var(--text-muted)]">Tempo da mímica</p>
           <div className="mt-1 flex gap-2">
             {[30, 45, 60].map((k) => (
@@ -256,7 +261,7 @@ function Mimica() {
 
       {phase === "estudo" && word && (
         <div className="rise mt-4 rounded-[2rem] bg-[var(--surface)] p-6 ring-1 ring-white/10">
-          {lastPoint ? <p className="text-center text-sm font-extrabold text-[#b9e36a]">🎉 Ponto para {lastPoint}!</p> : <p className="text-center text-sm font-bold text-[var(--text-muted)]">Ninguém pontuou desta vez</p>}
+          {lastPoint ? <p className="text-center text-sm font-extrabold text-[#b9e36a]">🎉 Ponto para {lastPoint}!</p> : <p className="text-center text-sm font-bold text-[var(--text-muted)]">Ninguém pontuou. Calma, irmão! Vai na fé que na próxima dá certo 🙏</p>}
           <p className="mt-4 text-xs font-bold uppercase tracking-widest text-[#e0a94a]">📖 Hora de estudar</p>
           <h2 className="mt-1 text-2xl font-black leading-tight">{word.w}</h2>
           <p className="mt-3 rounded-2xl bg-[var(--surface-2)] p-4 text-sm leading-relaxed">{word.d}</p>
@@ -279,6 +284,7 @@ function Mimica() {
               </div>
             ))}
           </div>
+          <GameResult key={runId} game="mimica" points={(scores[0] ?? 0) * 10} big={winners.length === 0 ? "Fim de jogo" : winners.join(" e ")} headline={winners.length > 1 ? "EMPATE ENTRE" : "O GANHADOR É"} note={`${theme?.emoji ?? ""} ${theme?.title ?? ""}`} lines={players.map((p, i) => ({ name: p, value: `${scores[i] ?? 0} pts` }))} shareText={`${winners.length === 0 ? "Jogamos" : winners.length > 1 ? `Empate entre ${winners.join(" e ")}` : `${winners[0]} ganhou`} a Mímica Bíblica (${theme?.title ?? ""})! 🎭 ${players.map((p, i) => `${p} (${scores[i] ?? 0})`).join(", ")}.`} getImage={() => makeGameCard({ game: "MÍMICA BÍBLICA", emoji: "🎭", headline: winners.length > 1 ? "EMPATE ENTRE" : winners.length ? "O GANHADOR É" : "FIM DE JOGO", big: winners.join(" e ") || "Todos jogaram!", note: `${theme?.emoji ?? ""} ${theme?.title ?? ""}`, lines: players.map((p, i) => ({ name: p, value: `${scores[i] ?? 0} pts` })), url: window.location.origin })} />
           <button type="button" onClick={startGame} disabled={!theme || !players.length} className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] font-extrabold text-[var(--brand-ink)]"><RotateCcw size={18} /> Jogar de novo</button>
           <button type="button" onClick={() => setPhase("tema")} className="mt-2 w-full text-center text-sm font-bold text-[var(--text-muted)]">Escolher outro tema</button>
         </div>

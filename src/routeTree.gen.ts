@@ -32,6 +32,7 @@ import { Route as SiteJogoMemoriaRouteImport } from './routes/_site/jogo-memoria
 import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
 import { Route as SiteSabedoriaRouteImport } from './routes/_site/sabedoria'
 import { Route as SiteRankingJogoRouteImport } from './routes/_site/ranking-jogo'
+import { Route as SiteRankingJogosRouteImport } from './routes/_site/ranking-jogos'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -195,6 +196,11 @@ const SiteSabedoriaRoute = SiteSabedoriaRouteImport.update({
 const SiteRankingJogoRoute = SiteRankingJogoRouteImport.update({
   id: '/ranking-jogo',
   path: '/ranking-jogo',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteRankingJogosRoute = SiteRankingJogosRouteImport.update({
+  id: '/ranking-jogos',
+  path: '/ranking-jogos',
   getParentRoute: () => SiteRoute,
 } as any)
 const SitePodcastRoute = SitePodcastRouteImport.update({
@@ -471,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/jogos': typeof SiteJogosRoute
   '/sabedoria': typeof SiteSabedoriaRoute
   '/ranking-jogo': typeof SiteRankingJogoRoute
+  '/ranking-jogos': typeof SiteRankingJogosRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -543,6 +550,7 @@ export interface FileRoutesByTo {
   '/jogos': typeof SiteJogosRoute
   '/sabedoria': typeof SiteSabedoriaRoute
   '/ranking-jogo': typeof SiteRankingJogoRoute
+  '/ranking-jogos': typeof SiteRankingJogosRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -619,6 +627,7 @@ export interface FileRoutesById {
   '/_site/jogos': typeof SiteJogosRoute
   '/_site/sabedoria': typeof SiteSabedoriaRoute
   '/_site/ranking-jogo': typeof SiteRankingJogoRoute
+  '/_site/ranking-jogos': typeof SiteRankingJogosRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -696,6 +705,7 @@ export interface FileRouteTypes {
     | '/jogos'
     | '/sabedoria'
     | '/ranking-jogo'
+    | '/ranking-jogos'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -768,6 +778,7 @@ export interface FileRouteTypes {
     | '/jogos'
     | '/sabedoria'
     | '/ranking-jogo'
+    | '/ranking-jogos'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -843,6 +854,7 @@ export interface FileRouteTypes {
     | '/_site/jogos'
     | '/_site/sabedoria'
     | '/_site/ranking-jogo'
+    | '/_site/ranking-jogos'
     | '/_site/podcast'
     | '/_site/sobre'
     | '/admin/banco'
@@ -1086,6 +1098,13 @@ declare module '@tanstack/react-router' {
       path: '/ranking-jogo'
       fullPath: '/ranking-jogo'
       preLoaderRoute: typeof SiteRankingJogoRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/ranking-jogos': {
+      id: '/_site/ranking-jogos'
+      path: '/ranking-jogos'
+      fullPath: '/ranking-jogos'
+      preLoaderRoute: typeof SiteRankingJogosRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/podcast': {
@@ -1457,6 +1476,7 @@ interface SiteRouteChildren {
   SiteJogosRoute: typeof SiteJogosRoute
   SiteSabedoriaRoute: typeof SiteSabedoriaRoute
   SiteRankingJogoRoute: typeof SiteRankingJogoRoute
+  SiteRankingJogosRoute: typeof SiteRankingJogosRoute
   SitePodcastRoute: typeof SitePodcastRoute
   SiteSobreRoute: typeof SiteSobreRoute
   SiteIndexRoute: typeof SiteIndexRoute
@@ -1491,6 +1511,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteJogosRoute: SiteJogosRoute,
   SiteSabedoriaRoute: SiteSabedoriaRoute,
   SiteRankingJogoRoute: SiteRankingJogoRoute,
+  SiteRankingJogosRoute: SiteRankingJogosRoute,
   SitePodcastRoute: SitePodcastRoute,
   SiteSobreRoute: SiteSobreRoute,
   SiteIndexRoute: SiteIndexRoute,

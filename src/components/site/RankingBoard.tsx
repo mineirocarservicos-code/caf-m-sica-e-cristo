@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Crown, MapPin } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/authContext";
-import { loadRanking, type RankRow } from "@/lib/wisdom";
+import { loadRanking, type RankRow, type Ranking } from "@/lib/wisdom";
 
 const MEDAL = ["🥇", "🥈", "🥉"];
 
@@ -37,12 +37,12 @@ function Row({ r }: { r: RankRow }) {
   );
 }
 
-export function RankingBoard({ board, kicker, title, intro, cta, empty }: { board: "devocional" | "jogo"; kicker: string; title: string; intro: string; cta: ReactNode; empty: string }) {
+export function RankingBoard({ board, kicker, title, intro, cta, empty, loader }: { board: string; kicker: string; title: string; intro: string; cta: ReactNode; empty: string; loader?: (period: "week" | "all") => Promise<Ranking> }) {
   const { session } = useAuth();
   const [period, setPeriod] = useState<"week" | "all">("week");
   const q = useQuery({
     queryKey: ["ranking", board, period, session?.user.id ?? null],
-    queryFn: () => loadRanking(period, board),
+    queryFn: () => (loader ? loader(period) : loadRanking(period, board as "devocional" | "jogo")),
     refetchInterval: 60000,
   });
   const d = q.data;

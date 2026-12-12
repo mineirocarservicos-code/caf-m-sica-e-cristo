@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { finalMsg, quizCheck, quizPost, quizState, rightMsg, wrongMsg, type CheckResult, type QuizState } from "@/lib/wisdom";
 import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
+import { ChallengeButton } from "./ChallengeButton";
 import { makeQuizCard } from "@/lib/quizCard";
 import { BrandMark } from "./Decor";
 import { setSfxMuted, sfx, sfxMuted } from "@/lib/sfx";
@@ -80,6 +81,7 @@ export function DailyQuiz({ index }: { index: number }) {
           <div className="flex flex-wrap items-center gap-3">
             <span className="rounded-full bg-[var(--brand)]/20 px-4 py-2 text-sm font-extrabold text-[var(--brand)]">Hoje você fez {s.points} pontos 🎉</span>
             <ShareButton payload={sharePayload} label=" Compartilhar minha nota" className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-strong)]" size={16} />
+            <ChallengeButton kind="devocional" score={`${s.points} pontos`} className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-strong)]" label=" 🎯 Desafiar um amigo" />
             <Link to="/sabedoria" className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-ink)]">
               <Trophy size={16} /> Ver ranking
             </Link>
@@ -282,6 +284,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
                 <p className="mt-1 text-sm text-[var(--text-muted)]">{correctCount} de {result.total} acertos</p>{result.note && <p className="mt-1 text-xs text-[var(--gold)]">{result.note}</p>}
               </div>
               <ShareButton payload={share} label=" Compartilhar minha nota" size={17} className="mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]" />
+              <ChallengeButton kind={api.sharePath === "/quiz" ? "quiz" : "devocional"} score={`${result.points} pontos`} className="mt-2 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full border border-[var(--brand)] px-6 text-sm font-extrabold text-[var(--brand-strong)]" />
               {onAgain && (
                 <button type="button" onClick={onAgain} className="mt-2 inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[var(--brand)] px-6 text-sm font-extrabold text-[var(--brand-strong)]">Gerar outro quiz</button>
               )}

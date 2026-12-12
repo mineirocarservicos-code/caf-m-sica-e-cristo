@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { MuteButton } from "@/components/site/MuteButton";
+import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
-import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
+import { type SharePayload } from "@/components/site/ShareSheet";
 import { EXTRA_ITEMS, MEM_THEMES, type MemItem, type MemTheme } from "@/lib/memoryThemes";
 
 export const Route = createFileRoute("/_site/jogo-memoria")({
@@ -88,6 +89,7 @@ function Memoria() {
   const [theme, setTheme] = useState<MemTheme | null>(null);
   const [nPlayers, setNPlayers] = useState(2);
   const [nPairs, setNPairs] = useState(12);
+  const [runId, setRunId] = useState(0);
   const [names, setNames] = useState(["", "", "", ""]);
   const [deck, setDeck] = useState<Card[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -139,6 +141,7 @@ function Memoria() {
   };
   const toTable = () => {
     if (!theme) return;
+    setRunId((n) => n + 1);
     setDeck(shuffled(theme, nPairs));
     setFlipped([]);
     setMatched({});
@@ -178,7 +181,11 @@ function Memoria() {
         }
       }, 700));
     } else {
-      timers.current.push(window.setTimeout(() => sfx("wrong"), 500));
+      timers.current.push(window.setTimeout(() => {
+        sfx("wrong");
+        const msgs = ["Calma, irmão! Vai na fé que dá certo! 🙏", "Quase! Deus não desiste de você 💛", "Errou? Tenta de novo, na fé! ✝️"];
+        showBanner("Quase! 😅", msgs[Math.floor(Math.random() * msgs.length)]!, COLORS[turn] ?? "#e0a94a", 1500);
+      }, 500));
       setLock(true);
       setCount(WRONG_SECONDS);
     }
@@ -186,6 +193,8 @@ function Memoria() {
 
   const best = Math.max(...scores.slice(0, nPlayers));
   const winners = players.filter((_, i) => scores[i] === best);
+  // o ranking conta os pares do Jogador 1 (10 por par, +20 se ganhar)
+  const myPoints = (scores[0] ?? 0) * 10 + (nPlayers > 1 && winners.length === 1 && winners[0] === players[0] ? 20 : 0);
 
   const sharePayload: SharePayload = {
     title: "Jogo da memória — Café, Música e Cristo",
@@ -253,7 +262,8 @@ function Memoria() {
               </label>
             ))}
           </div>
-          <div className="mt-5">
+          <p className="mt-4 text-xs text-[var(--text-muted)]">O Jogador 1 é quem pontua no ranking (precisa estar com cadastro).</p>
+          <div className="mt-4">
             <p className="text-sm font-bold">Quantos pares?</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
               {SIZES.map((n) => (
@@ -341,8 +351,8 @@ function Memoria() {
               </li>
             ))}
           </ul>
+          <GameResult key={runId} game="memoria" points={myPoints} big={String(myPoints)} headline={`PONTOS DE ${(players[0] ?? "").toUpperCase()}`} note={`${theme?.emoji ?? ""} ${theme?.title ?? ""} · ${nPairs} pares`} shareText={sharePayload.text.split("\n\nVem jogar")[0] ?? ""} getImage={sharePayload.getImage!} />
           <div className="mt-5 grid gap-2">
-            <ShareButton payload={sharePayload} label=" Compartilhar o resultado e convidar" size={17} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[var(--brand)] px-5 text-[15px] font-extrabold text-[var(--brand-strong)]" />
             <button type="button" onClick={toTable} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] font-extrabold text-[var(--brand-ink)]"><RotateCcw size={17} /> Jogar de novo</button>
             <button type="button" onClick={() => setPhase("tema")} className="min-h-[44px] text-sm font-bold text-[var(--text-muted)]">Escolher outro tema</button>
           </div>

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { MuteButton } from "@/components/site/MuteButton";
+import { GameResult } from "@/components/site/GameResult";
+import { makeGameCard } from "@/lib/gameCard";
 
 export const Route = createFileRoute("/_site/jogo-carrinho")({
   head: () => ({
@@ -18,22 +20,49 @@ export const Route = createFileRoute("/_site/jogo-carrinho")({
 
 // Pseudo-3D em canvas: a estrada converge para o horizonte e tudo cresce conforme chega perto.
 const FRUITS = ["🍇", "🍎", "🫒", "🍐", "🍊", "🍋"];
-const OBSTACLES: { e: string; s: number }[] = [
-  { e: "🪨", s: 1 },
-  { e: "🐍", s: 0.9 },
-  { e: "🦂", s: 0.85 },
-  { e: "🐪", s: 1.25 },
-];
 const ZFAR = 20;
 const BEST_KEY = "cmc-carrinho-best";
+const MAX_LIVES = 5;
+const HIT_PENALTY = 20;
 
-type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo"; e: string; s: number; taken?: boolean };
+type Diff = "facil" | "medio" | "dificil";
+const DIFFS: Record<Diff, { label: string; base: number; max: number; ramp: number; gap: number; two: number }> = {
+  facil: { label: "Fácil", base: 3.6, max: 6.4, ramp: 0.004, gap: 11, two: 0.06 },
+  medio: { label: "Médio", base: 4.6, max: 8, ramp: 0.006, gap: 9.5, two: 0.2 },
+  dificil: { label: "Difícil", base: 5.8, max: 9.8, ramp: 0.008, gap: 8, two: 0.38 },
+};
+
+type Level = {
+  name: string;
+  sky: [string, string, string];
+  mount: [string, string];
+  ground: [string, string];
+  road: [string, string];
+  curve: number;
+  night?: boolean;
+  sea?: boolean;
+  decos: string[];
+  obs: { e: string; s: number }[];
+};
+const LEVELS: Level[] = [
+  { name: "Estrada de Jericó", sky: ["#5fb4ee", "#bfe3f7", "#ffeab8"], mount: ["#b99370", "#d1ad85"], ground: ["#f0d49a", "#dcb36f"], road: ["#6a6a73", "#62626b"], curve: 0, decos: ["🌴", "🌴", "🪨", "🌵", "🌳"], obs: [{ e: "🪨", s: 1.15 }, { e: "🐍", s: 1 }, { e: "🦂", s: 1 }, { e: "🐪", s: 1.4 }] },
+  { name: "Entardecer no deserto", sky: ["#ff8a5c", "#ffb877", "#ffe0a3"], mount: ["#8a4a3a", "#b8745a"], ground: ["#e8b478", "#c98a50"], road: ["#5a5560", "#524d58"], curve: 0, decos: ["🌴", "🌵", "🪨", "🌴"], obs: [{ e: "🪨", s: 1.15 }, { e: "🐍", s: 1 }, { e: "🦂", s: 1 }, { e: "🐪", s: 1.4 }] },
+  { name: "Noite de estrelas", sky: ["#0a1030", "#1b2a5a", "#34447a"], mount: ["#1d2447", "#2a3260"], ground: ["#4a4a5a", "#3a3a4a"], road: ["#2e2e3a", "#282833"], curve: 0, night: true, decos: ["🌴", "🌵", "🌳"], obs: [{ e: "🪨", s: 1.15 }, { e: "🦂", s: 1 }, { e: "🦉", s: 1 }, { e: "🐺", s: 1.2 }] },
+  { name: "Estrada das curvas", sky: ["#7ec8f0", "#d4efff", "#fff3c4"], mount: ["#8fb08a", "#a8c9a0"], ground: ["#b4d884", "#8dbf5e"], road: ["#6a6a73", "#62626b"], curve: 1.15, decos: ["🌳", "🌲", "🌴", "🌳"], obs: [{ e: "🪨", s: 1.15 }, { e: "🐑", s: 1.1 }, { e: "🐪", s: 1.4 }, { e: "🐍", s: 1 }] },
+  { name: "Dentro do Mar Vermelho", sky: ["#16385e", "#2f6a9a", "#9fd0e8"], mount: ["#245a86", "#2f78a8"], ground: ["#1a5f94", "#0b2d52"], road: ["#d8bf86", "#cdb37a"], curve: 0.5, sea: true, decos: ["🐟", "🐠", "🦀", "🐚", "🌊", "🐙"], obs: [{ e: "🪨", s: 1.15 }, { e: "🦀", s: 1 }, { e: "🐙", s: 1.2 }, { e: "🦈", s: 1.4 }] },
+];
+const CRASH_MSG = ["Calma, irmão! Vai na fé! 🙏", "Levanta que Deus tá contigo! 💪", "Tropeçou? Segue na fé! ✝️", "Respira, Deus cuida de você 🕊️", "Vai na fé que dá certo! 🙌"];
+
+type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo" | "finish"; e: string; s: number; taken?: boolean };
 type Deco = { z: number; side: number; e: string };
 type G = {
-  lane: number; // alvo: -1, 0, 1
-  x: number; // posição suave
+  lane: number;
+  x: number;
   vx: number;
   dist: number;
+  lvDist: number;
+  level: number;
+  finishSpawned: boolean;
   speed: number;
   objs: Obj[];
   decos: Deco[];
@@ -41,15 +70,19 @@ type G = {
   hurt: number;
   score: number;
   fruits: number;
+  stars: number;
   nextSpawn: number;
   nextDeco: number;
   flash: number;
   pop: { t: number; text: string; color: string } | null;
+  msg: { t: number; text: string } | null;
   turbo: number;
 };
 
+const levelLen = (lv: number) => 130 + Math.min(lv, 8) * 15;
+
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, speed: 2.6, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, turbo: 0 };
+  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0 };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -134,18 +167,26 @@ function drawCar(ctx: CanvasRenderingContext2D, cx: number, by: number, w: numbe
   ctx.restore();
 }
 
+
 function Carrinho() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const g = useRef<G>(fresh());
-  const [phase, setPhase] = useState<"ready" | "play" | "over">("ready");
+  const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over">("ready");
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
-  const [final, setFinal] = useState({ score: 0, fruits: 0 });
+  const [diff, setDiff] = useState<Diff>("medio");
+  const diffRef = useRef<Diff>(diff);
+  diffRef.current = diff;
+  const [final, setFinal] = useState({ score: 0, fruits: 0, stars: 0, level: 1 });
+  const [faseInfo, setFaseInfo] = useState({ done: 0, next: "" });
+  const [runId, setRunId] = useState(0);
   const [best, setBest] = useState(0);
   const touchX = useRef<number | null>(null);
+  const timers = useRef<number[]>([]);
 
   useEffect(() => {
     try { setBest(Number(localStorage.getItem(BEST_KEY)) || 0); } catch { /* sem armazenamento */ }
+    return () => timers.current.forEach((t) => window.clearTimeout(t));
   }, []);
 
   const move = useCallback((d: -1 | 1) => {
@@ -158,22 +199,20 @@ function Carrinho() {
 
   const start = () => {
     g.current = fresh();
+    setRunId((n) => n + 1);
     setPhase("play");
     sfx("start");
   };
 
-  // teclado
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key === "a") move(-1);
       else if (e.key === "ArrowRight" || e.key === "d") move(1);
-      else if ((e.key === "Enter" || e.key === " ") && phaseRef.current !== "play") start();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [move]);
 
-  // laço do jogo
   useEffect(() => {
     const cv = canvas.current;
     if (!cv) return;
@@ -182,6 +221,7 @@ function Carrinho() {
     let last = performance.now();
     let W = 0;
     let H = 0;
+    let engT = 0;
     const resize = () => {
       const r = cv.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -197,8 +237,12 @@ function Carrinho() {
     const hor = () => H * 0.34;
     const sc = (z: number) => 1 / z;
     const yAt = (z: number) => hor() + (H - hor()) * sc(z);
-    const half = (z: number) => W * 0.62 * sc(z); // meia largura da pista
-    const laneX = (lane: number, z: number) => W / 2 + lane * (half(z) * 0.62);
+    const half = (z: number) => W * 0.62 * sc(z);
+    const CARZ = 1.12;
+    const curK = 0.22;
+    // deslocamento lateral da pista em curva (0 na altura do carro)
+    const bend = (z: number, s: G, lv: Level) => lv.curve * (Math.sin((s.dist + z) * curK) - Math.sin((s.dist + CARZ) * curK));
+    const px = (z: number, u: number, s: G, lv: Level) => W / 2 + (bend(z, s, lv) + u) * half(z);
 
     const emoji = (e: string, x: number, y: number, size: number) => {
       ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
@@ -207,68 +251,117 @@ function Carrinho() {
       ctx.fillText(e, x, y);
     };
 
-    const spawn = (s: G) => {
+    const say = (s: G, text: string, t = 1.8) => { s.msg = { t, text }; };
+
+    const spawn = (s: G, lv: Level) => {
+      const d = DIFFS[diffRef.current];
       const lanes = [-1, 0, 1];
       const blocked = new Set<number>();
-      const n = Math.random() < Math.min(0.3, s.dist / 1200) ? 2 : 1;
+      const n = Math.random() < d.two + Math.min(0.15, s.level * 0.03) ? 2 : 1;
       while (blocked.size < n) blocked.add(lanes[Math.floor(Math.random() * 3)]!);
       for (const l of blocked) {
-        const o = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]!;
-        s.objs.push({ z: ZFAR, lane: l, kind: "obs", e: o.e, s: o.s * 1.15 });
+        const o = lv.obs[Math.floor(Math.random() * lv.obs.length)]!;
+        s.objs.push({ z: ZFAR, lane: l, kind: "obs", e: o.e, s: o.s });
       }
       const free = lanes.filter((l) => !blocked.has(l));
       const r = Math.random();
       const l = free[Math.floor(Math.random() * free.length)]!;
-      if (r < 0.1) s.objs.push({ z: ZFAR + 2.5, lane: 0 === l || free.includes(0) ? 0 : l, kind: "turbo", e: "🌟", s: 2 });
-      else if (r < 0.28) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "star", e: "⭐", s: 1.8 });
-      else if (r < 0.9) for (let i = 0; i < 3; i++) s.objs.push({ z: ZFAR + 1.5 + i * 1.7, lane: l, kind: "fruit", e: FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 1 });
+      if (r < 0.08) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "turbo", e: "🌟", s: 2 });
+      else if (r < 0.26) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "star", e: "⭐", s: 1.8 });
+      else if (r < 0.92) for (let i = 0; i < 3; i++) s.objs.push({ z: ZFAR + 1.5 + i * 1.7, lane: l, kind: "fruit", e: FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 1 });
     };
 
-    let engT = 0;
+    const finishRun = (s: G) => {
+      const total = Math.max(0, Math.floor(s.score));
+      setFinal({ score: total, fruits: s.fruits, stars: s.stars, level: s.level + 1 });
+      setBest((b) => {
+        const nb = Math.max(b, total);
+        try { localStorage.setItem(BEST_KEY, String(nb)); } catch { /* sem armazenamento */ }
+        return nb;
+      });
+      sfx("timeout");
+      setTimeout(() => sfx("win"), 350);
+    };
+
+    const levelComplete = (s: G) => {
+      phaseRef.current = "fase";
+      s.score += 100;
+      sfx("win");
+      const nextName = LEVELS[(s.level + 1) % LEVELS.length]!.name + (s.level + 1 >= LEVELS.length ? ` · volta ${Math.floor((s.level + 1) / LEVELS.length) + 1}` : "");
+      setFaseInfo({ done: s.level + 1, next: nextName });
+      setPhase("fase");
+      timers.current.push(window.setTimeout(() => {
+        s.level += 1;
+        s.lvDist = 0;
+        s.finishSpawned = false;
+        s.objs = [];
+        s.decos = [];
+        s.nextSpawn = 9;
+        s.hurt = 0;
+        say(s, nextName, 2.4);
+        phaseRef.current = "play";
+        setPhase("play");
+        sfx("start");
+      }, 3200));
+    };
+
     const update = (dt: number) => {
       const s = g.current;
+      const lv = LEVELS[s.level % LEVELS.length]!;
+      const d = DIFFS[diffRef.current];
       s.turbo = Math.max(0, s.turbo - dt);
       engT -= dt;
       if (engT <= 0) { sfx("engine"); engT = s.turbo > 0 ? 0.1 : 0.34 - Math.min(0.14, s.speed * 0.02); }
-      s.speed = Math.min(7, 2.6 + s.dist * 0.006) * (s.turbo > 0 ? 1.8 : 1);
+      s.speed = Math.min(d.max, d.base + s.lvDist * d.ramp + s.level * 0.3) * (s.turbo > 0 ? 1.7 : 1);
       s.dist += s.speed * dt;
-      // suavização da troca de pista
-      const target = s.lane;
-      s.vx += (target - s.x) * 60 * dt;
+      s.lvDist += s.speed * dt;
+      s.vx += (s.lane - s.x) * 60 * dt;
       s.vx *= Math.pow(0.0008, dt);
       s.x += s.vx * dt;
       s.x = Math.max(-1, Math.min(1, s.x));
       s.hurt = Math.max(0, s.hurt - dt);
       s.flash = Math.max(0, s.flash - dt);
-      s.nextSpawn -= s.speed * dt;
-      if (s.nextSpawn <= 0) {
-        spawn(s);
-        s.nextSpawn = 10 - Math.min(3.5, s.dist / 250);
+      if (s.msg) { s.msg.t -= dt; if (s.msg.t <= 0) s.msg = null; }
+      const len = levelLen(s.level);
+      if (!s.finishSpawned && s.lvDist >= len - ZFAR) {
+        s.finishSpawned = true;
+        s.objs.push({ z: ZFAR, lane: 0, kind: "finish", e: "🏁", s: 1 });
+      }
+      if (!s.finishSpawned) {
+        s.nextSpawn -= s.speed * dt;
+        if (s.nextSpawn <= 0) {
+          spawn(s, lv);
+          s.nextSpawn = d.gap - Math.min(2.5, s.lvDist / 120) - Math.min(1.5, s.level * 0.3);
+        }
       }
       s.nextDeco -= s.speed * dt;
       if (s.nextDeco <= 0) {
         const side = Math.random() < 0.5 ? -1 : 1;
-        s.decos.push({ z: ZFAR, side, e: ["🌴", "🌴", "🪨", "🌵", "🌳"][Math.floor(Math.random() * 5)]! });
+        s.decos.push({ z: ZFAR, side, e: lv.decos[Math.floor(Math.random() * lv.decos.length)]! });
         s.nextDeco = 1.6 + Math.random() * 1.4;
       }
       for (const o of s.objs) o.z -= s.speed * dt;
-      for (const d of s.decos) d.z -= s.speed * dt;
-      // colisões na altura do carro
+      for (const dc of s.decos) dc.z -= s.speed * dt;
       for (const o of s.objs) {
+        if (o.kind === "finish") {
+          if (o.z <= CARZ && !o.taken) { o.taken = true; levelComplete(s); return; }
+          continue;
+        }
         if (o.taken || o.z > 1.45 || o.z < 0.75) continue;
         if (Math.abs(o.lane - s.x) > 0.62) continue;
         if (o.kind === "obs") {
           if (s.hurt > 0) continue;
           o.taken = true;
           if (s.turbo > 0) {
-            s.score += 5;
             s.pop = { t: 0.6, text: "Passou direto! 💨", color: "#ffd24a" };
             continue;
           }
           s.lives -= 1;
           s.hurt = 1.6;
           s.flash = 0.35;
-          s.pop = { t: 0.9, text: "Ai! 💥", color: "#ff6b5a" };
+          s.score = Math.max(0, s.score - HIT_PENALTY);
+          s.pop = { t: 0.9, text: `-${HIT_PENALTY} 💥`, color: "#ff6b5a" };
+          say(s, CRASH_MSG[Math.floor(Math.random() * CRASH_MSG.length)]!, 2);
           sfx("crash");
         } else {
           o.taken = true;
@@ -276,82 +369,97 @@ function Carrinho() {
             s.turbo = 3.5;
             s.score += 20;
             s.pop = { t: 1.1, text: "TURBO! 🚀", color: "#ff9d3a" };
+            say(s, "Asas como as águias! 🦅", 1.6);
             sfx("turbo");
-            continue;
           } else if (o.kind === "star") {
             s.score += 50;
+            s.stars += 1;
             s.pop = { t: 0.8, text: "+50 ⭐", color: "#ffd24a" };
             sfx("win");
+            if (s.stars % 5 === 0) {
+              s.lives = Math.min(MAX_LIVES, s.lives + 1);
+              say(s, "5 estrelas! Ganhou +1 vida ❤️", 2.2);
+            }
           } else {
             s.score += 10;
             s.fruits += 1;
             s.pop = { t: 0.7, text: "+10", color: "#b9e36a" };
             sfx("coin");
+            if (s.fruits % 10 === 0) {
+              s.turbo = 3.5;
+              say(s, "10 frutas! TURBO liberado! 🚀", 2.2);
+              sfx("turbo");
+            } else if (s.fruits % 5 === 0) say(s, "Frutos do Espírito! 🍇", 1.4);
           }
         }
       }
       s.objs = s.objs.filter((o) => o.z > 0.8 && !o.taken);
-      s.decos = s.decos.filter((d) => d.z > 0.7);
-      if (s.pop) {
-        s.pop.t -= dt;
-        if (s.pop.t <= 0) s.pop = null;
-      }
+      s.decos = s.decos.filter((dc) => dc.z > 0.7);
+      if (s.pop) { s.pop.t -= dt; if (s.pop.t <= 0) s.pop = null; }
       if (s.lives <= 0 && phaseRef.current === "play") {
         phaseRef.current = "over";
-        const total = Math.floor(s.score + s.dist * 2);
-        setFinal({ score: total, fruits: s.fruits });
-        setBest((b) => {
-          const nb = Math.max(b, total);
-          try { localStorage.setItem(BEST_KEY, String(nb)); } catch { /* sem armazenamento */ }
-          return nb;
-        });
-        sfx("win");
+        finishRun(s);
         setPhase("over");
       }
     };
 
     const draw = (running: boolean) => {
       const s = g.current;
+      const lv = LEVELS[s.level % LEVELS.length]!;
       const hy = hor();
-      // céu
       const sky = ctx.createLinearGradient(0, 0, 0, hy);
-      sky.addColorStop(0, "#5fb4ee");
-      sky.addColorStop(0.6, "#bfe3f7");
-      sky.addColorStop(1, "#ffeab8");
+      sky.addColorStop(0, lv.sky[0]);
+      sky.addColorStop(0.6, lv.sky[1]);
+      sky.addColorStop(1, lv.sky[2]);
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, hy + 2);
-      // sol
-      const sun = ctx.createRadialGradient(W * 0.5, hy - 6, 4, W * 0.5, hy - 6, W * 0.32);
-      sun.addColorStop(0, "rgba(255,244,200,1)");
-      sun.addColorStop(0.25, "rgba(255,214,120,.85)");
-      sun.addColorStop(1, "rgba(255,160,80,0)");
-      ctx.fillStyle = sun;
-      ctx.fillRect(0, 0, W, hy + 2);
-      // montanhas (parallax pela posição lateral)
-      const off = -s.x * 14;
-      ctx.fillStyle = "#b99370";
+      if (lv.night) {
+        ctx.fillStyle = "#fff";
+        for (let i = 0; i < 46; i++) {
+          const sx = (i * 97.3) % W;
+          const sy = (i * 53.7) % (hy - 30);
+          ctx.globalAlpha = 0.5 + 0.5 * Math.sin(s.dist * 0.5 + i);
+          ctx.fillRect(sx, sy, 2, 2);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#f7f1d0";
+        ctx.beginPath();
+        ctx.arc(W * 0.78, hy * 0.35, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = lv.sky[1];
+        ctx.beginPath();
+        ctx.arc(W * 0.78 + 9, hy * 0.35 - 4, 19, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sun = ctx.createRadialGradient(W * 0.5, hy - 6, 4, W * 0.5, hy - 6, W * 0.32);
+        sun.addColorStop(0, "rgba(255,244,200,1)");
+        sun.addColorStop(0.25, "rgba(255,214,120,.85)");
+        sun.addColorStop(1, "rgba(255,160,80,0)");
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, W, hy + 2);
+      }
+      const off = -s.x * 14 + bend(14, s, lv) * W * 0.04;
+      ctx.fillStyle = lv.mount[0];
       ctx.beginPath();
       ctx.moveTo(-20, hy);
       for (let i = 0; i <= 8; i++) ctx.lineTo(off + (i * W) / 7 - 20, hy - (i % 2 ? 26 : 52) - ((i * 37) % 18));
       ctx.lineTo(W + 20, hy);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#d1ad85";
+      ctx.fillStyle = lv.mount[1];
       ctx.beginPath();
       ctx.moveTo(-20, hy);
       for (let i = 0; i <= 10; i++) ctx.lineTo(off * 1.6 + (i * W) / 9 - 30, hy - (i % 2 ? 12 : 30) - ((i * 53) % 12));
       ctx.lineTo(W + 20, hy);
       ctx.closePath();
       ctx.fill();
-      // chão (deserto)
-      const sand = ctx.createLinearGradient(0, hy, 0, H);
-      sand.addColorStop(0, "#f0d49a");
-      sand.addColorStop(1, "#dcb36f");
-      ctx.fillStyle = sand;
+      const ground = ctx.createLinearGradient(0, hy, 0, H);
+      ground.addColorStop(0, lv.ground[0]);
+      ground.addColorStop(1, lv.ground[1]);
+      ctx.fillStyle = ground;
       ctx.fillRect(0, hy, W, H - hy);
-      // pista em faixas (estáticas no mundo, passam com a distância)
+
       const L = 1.3;
-      const camX = s.x * 0.18;
       for (let n = 0; n < 34; n++) {
         const z0 = 1 + n * L * 0.5 - ((s.dist % (2 * L)) * 0.5);
         const z1 = z0 + L * 0.5;
@@ -364,9 +472,33 @@ function Carrinho() {
         const yb = yAt(b);
         const ha = half(a);
         const hb = half(b);
-        const xa = W / 2 - camX * half(a) * 0.3;
-        const xb = W / 2 - camX * half(b) * 0.3;
-        ctx.fillStyle = par ? "#6a6a73" : "#62626b";
+        const xa = px(a, 0, s, lv);
+        const xb = px(b, 0, s, lv);
+        if (lv.sea) {
+          // paredões de água dos dois lados
+          ctx.fillStyle = par ? "rgba(70,150,210,.9)" : "rgba(40,110,175,.9)";
+          const wa = 150 * sc(a);
+          const wb = 150 * sc(b);
+          for (const sd of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(xa + sd * ha, ya);
+            ctx.lineTo(xa + sd * ha * 3, ya);
+            ctx.lineTo(xb + sd * hb * 3, yb);
+            ctx.lineTo(xb + sd * hb, yb);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = par ? "rgba(190,235,255,.55)" : "rgba(120,190,235,.5)";
+            ctx.beginPath();
+            ctx.moveTo(xa + sd * ha, ya);
+            ctx.lineTo(xa + sd * ha, ya - wa);
+            ctx.lineTo(xb + sd * hb, yb - wb);
+            ctx.lineTo(xb + sd * hb, yb);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = par ? "rgba(70,150,210,.9)" : "rgba(40,110,175,.9)";
+          }
+        }
+        ctx.fillStyle = par ? lv.road[0] : lv.road[1];
         ctx.beginPath();
         ctx.moveTo(xa - ha, ya);
         ctx.lineTo(xa + ha, ya);
@@ -374,8 +506,7 @@ function Carrinho() {
         ctx.lineTo(xb - hb, yb);
         ctx.closePath();
         ctx.fill();
-        // zebra das bordas
-        ctx.fillStyle = par ? "#f4ecd9" : "#c9442f";
+        ctx.fillStyle = par ? (lv.sea ? "#e9fbff" : "#f4ecd9") : (lv.sea ? "#8fd0e8" : "#c9442f");
         const ea = ha * 0.07;
         const eb = hb * 0.07;
         ctx.beginPath();
@@ -390,44 +521,69 @@ function Carrinho() {
         ctx.lineTo(xb + hb + eb, yb);
         ctx.lineTo(xb + hb, yb);
         ctx.fill();
-        // pontilhado das pistas
         if (par) {
           ctx.fillStyle = "rgba(255,255,255,.7)";
           for (const k of [-1 / 3, 1 / 3]) {
-            const wa = ha * 0.018;
-            const wb = hb * 0.018;
+            const wa2 = ha * 0.018;
+            const wb2 = hb * 0.018;
             ctx.beginPath();
-            ctx.moveTo(xa + k * ha * 2 * 0.5 * 1 - wa, ya);
-            ctx.lineTo(xa + k * ha * 2 * 0.5 * 1 + wa, ya);
-            ctx.lineTo(xb + k * hb * 2 * 0.5 * 1 + wb, yb);
-            ctx.lineTo(xb + k * hb * 2 * 0.5 * 1 - wb, yb);
+            ctx.moveTo(xa + k * ha - wa2, ya);
+            ctx.lineTo(xa + k * ha + wa2, ya);
+            ctx.lineTo(xb + k * hb + wb2, yb);
+            ctx.lineTo(xb + k * hb - wb2, yb);
             ctx.fill();
           }
         }
       }
-      // objetos e cenário, do fundo para frente
+
       type Item = { z: number; draw: () => void };
       const items: Item[] = [];
-      for (const d of s.decos) {
+      for (const dc of s.decos) {
         items.push({
-          z: d.z,
+          z: dc.z,
           draw: () => {
-            const x = W / 2 + d.side * (half(d.z) * 1.35 + 14) - camX * half(d.z) * 0.3;
-            const y = yAt(d.z);
-            const size = 70 * sc(d.z);
+            const x = px(dc.z, dc.side * 1.45, s, lv);
+            const y = yAt(dc.z);
+            const size = 70 * sc(dc.z);
             ctx.fillStyle = "rgba(0,0,0,.2)";
             ctx.beginPath();
             ctx.ellipse(x, y, size * 0.4, size * 0.08, 0, 0, Math.PI * 2);
             ctx.fill();
-            emoji(d.e, x, y, size);
+            emoji(dc.e, x, y, size);
           },
         });
       }
       for (const o of s.objs) {
+        if (o.kind === "finish") {
+          items.push({
+            z: o.z,
+            draw: () => {
+              const y = yAt(o.z);
+              const hw = half(o.z);
+              const x = px(o.z, 0, s, lv);
+              const th = 34 * sc(o.z);
+              const cols = 14;
+              for (let r = 0; r < 2; r++) for (let c = 0; c < cols; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? "#fff" : "#111";
+                ctx.fillRect(x - hw + (c * 2 * hw) / cols, y - th + (r * th) / 2, (2 * hw) / cols + 1, th / 2 + 1);
+              }
+              ctx.fillStyle = "#e0a94a";
+              ctx.fillRect(x - hw - 5 * sc(o.z), y - 150 * sc(o.z), 8 * sc(o.z), 150 * sc(o.z));
+              ctx.fillRect(x + hw - 3 * sc(o.z), y - 150 * sc(o.z), 8 * sc(o.z), 150 * sc(o.z));
+              ctx.fillStyle = "#c9442f";
+              ctx.fillRect(x - hw, y - 150 * sc(o.z), 2 * hw, 44 * sc(o.z));
+              ctx.fillStyle = "#fff8ea";
+              ctx.font = `900 ${28 * sc(o.z)}px Inter, system-ui, sans-serif`;
+              ctx.textAlign = "center";
+              ctx.fillText("CHEGADA", x, y - 150 * sc(o.z) + 32 * sc(o.z));
+            },
+          });
+          continue;
+        }
         items.push({
           z: o.z,
           draw: () => {
-            const x = laneX(o.lane, o.z) - camX * half(o.z) * 0.3;
+            const x = px(o.z, o.lane * 0.62, s, lv);
             const y = yAt(o.z);
             const size = 78 * sc(o.z) * o.s;
             ctx.fillStyle = "rgba(0,0,0,.35)";
@@ -435,7 +591,7 @@ function Carrinho() {
             ctx.ellipse(x, y, size * 0.45, size * 0.1, 0, 0, Math.PI * 2);
             ctx.fill();
             if (o.kind !== "obs") {
-              ctx.shadowColor = o.kind === "star" ? "#ffd24a" : "#ffffff";
+              ctx.shadowColor = o.kind === "star" || o.kind === "turbo" ? "#ffd24a" : "#ffffff";
               ctx.shadowBlur = 16 * sc(o.z);
             }
             emoji(o.e, x, y - (o.kind === "obs" ? 0 : size * 0.12 + Math.sin((s.dist + o.z) * 3) * size * 0.05), size);
@@ -445,55 +601,91 @@ function Carrinho() {
       }
       items.sort((a, b) => b.z - a.z);
       for (const it of items) if (it.z > 1.35) it.draw();
-      // carro
-      const carZ = 1.12;
-      const carX = laneX(s.x, carZ) - camX * half(carZ) * 0.3;
+      const carX = px(CARZ, s.x * 0.62, s, lv);
       const carW = W * 0.27;
       const bob = running ? Math.sin(s.dist * 6) * 1.2 : 0;
-      drawCar(ctx, carX, yAt(carZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
+      if (lv.night) {
+        // escuro com o farol do carro iluminando a pista
+        ctx.fillStyle = "rgba(4,6,24,.38)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const cone = ctx.createLinearGradient(0, yAt(CARZ), 0, yAt(5));
+        cone.addColorStop(0, "rgba(255,240,180,.38)");
+        cone.addColorStop(1, "rgba(255,240,180,0)");
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(carX - carW * 0.3, yAt(CARZ) - carW * 0.5);
+        ctx.lineTo(carX + carW * 0.3, yAt(CARZ) - carW * 0.5);
+        ctx.lineTo(carX + half(5) * 0.6, yAt(5));
+        ctx.lineTo(carX - half(5) * 0.6, yAt(5));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      drawCar(ctx, carX, yAt(CARZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
       for (const it of items) if (it.z <= 1.35) it.draw();
       if (s.turbo > 0) {
         ctx.strokeStyle = "rgba(255,255,255,.55)";
         ctx.lineWidth = 2;
         for (let i = 0; i < 14; i++) {
           const a = (i / 14) * Math.PI * 2 + s.dist;
-          const x0 = W / 2 + Math.cos(a) * W * 0.25;
-          const y0 = H * 0.55 + Math.sin(a) * H * 0.25;
           ctx.beginPath();
-          ctx.moveTo(x0, y0);
+          ctx.moveTo(W / 2 + Math.cos(a) * W * 0.25, H * 0.55 + Math.sin(a) * H * 0.25);
           ctx.lineTo(W / 2 + Math.cos(a) * W * 0.6, H * 0.55 + Math.sin(a) * H * 0.6);
           ctx.stroke();
         }
         ctx.fillStyle = "rgba(255,170,60,.12)";
         ctx.fillRect(0, 0, W, H);
       }
-      // vinheta de dano
       if (s.flash > 0) {
         ctx.fillStyle = `rgba(255,60,40,${s.flash})`;
         ctx.fillRect(0, 0, W, H);
       }
-      // HUD
+      // HUD: só conta o que se pega
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "left";
-      ctx.fillStyle = "rgba(0,0,0,.45)";
-      roundRect(ctx, 10, 10, 128, 44, 22);
+      ctx.fillStyle = "rgba(0,0,0,.5)";
+      roundRect(ctx, 10, 10, 142, 44, 22);
       ctx.fill();
       ctx.fillStyle = "#fff8ea";
       ctx.font = "800 22px Inter, system-ui, sans-serif";
-      ctx.fillText(String(Math.floor(s.score + s.dist * 2)), 24, 40);
-      ctx.font = "600 13px Inter, system-ui, sans-serif";
+      ctx.fillText(String(Math.floor(s.score)), 24, 40);
+      ctx.font = "600 12px Inter, system-ui, sans-serif";
       ctx.fillStyle = "#e0c98a";
-      ctx.fillText(`🍇 ${s.fruits}`, 80, 38);
+      ctx.fillText(`🍇${s.fruits % 10}/10  ⭐${s.stars % 5}/5`, 70, 36);
       ctx.textAlign = "right";
-      ctx.font = "22px serif";
+      ctx.font = "20px serif";
       ctx.fillStyle = "#fff";
-      ctx.fillText("❤️".repeat(Math.max(0, s.lives)) + "🖤".repeat(Math.max(0, 3 - s.lives)), W - 12, 38);
+      ctx.fillText("❤️".repeat(Math.max(0, s.lives)), W - 12, 36);
+      // barra de progresso da fase
+      const prog = Math.min(1, s.lvDist / levelLen(s.level));
+      ctx.fillStyle = "rgba(0,0,0,.45)";
+      roundRect(ctx, 10, 62, W - 20, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = "#e0a94a";
+      roundRect(ctx, 10, 62, Math.max(8, (W - 20) * prog), 10, 5);
+      ctx.fill();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff8ea";
+      ctx.font = "800 11px Inter, system-ui, sans-serif";
+      ctx.fillText(`FASE ${s.level + 1} · ${lv.name.toUpperCase()}`, W / 2, 92);
+      if (s.msg) {
+        ctx.font = "800 15px Inter, system-ui, sans-serif";
+        const tw = ctx.measureText(s.msg.text).width + 32;
+        ctx.globalAlpha = Math.min(1, s.msg.t * 2);
+        ctx.fillStyle = "rgba(0,0,0,.6)";
+        roundRect(ctx, W / 2 - tw / 2, 104, tw, 34, 17);
+        ctx.fill();
+        ctx.fillStyle = "#fff8ea";
+        ctx.fillText(s.msg.text, W / 2, 126);
+        ctx.globalAlpha = 1;
+      }
       if (s.pop) {
-        ctx.textAlign = "center";
         ctx.fillStyle = s.pop.color;
         ctx.font = "900 34px Inter, system-ui, sans-serif";
         ctx.globalAlpha = Math.min(1, s.pop.t * 2);
-        ctx.fillText(s.pop.text, W / 2, H * 0.55 - (0.9 - s.pop.t) * 40);
+        ctx.fillText(s.pop.text, W / 2, H * 0.58 - (0.9 - s.pop.t) * 40);
         ctx.globalAlpha = 1;
       }
     };
@@ -513,6 +705,10 @@ function Carrinho() {
       window.removeEventListener("resize", resize);
     };
   }, []);
+
+  const dl = DIFFS[diff].label;
+  const gameName = LEVELS[(final.level - 1) % LEVELS.length]?.name ?? "";
+  const shareText = `Fiz ${final.score} pontos na Estrada de Jericó (${dl}), cheguei na fase ${final.level} e colhi ${final.fruits} frutas! 🚙🍇 Será que você me vence?`;
 
   return (
     <div className="mx-auto max-w-md px-4 py-5">
@@ -546,20 +742,37 @@ function Carrinho() {
             <button type="button" aria-label="Direita" onPointerDown={(e) => { e.stopPropagation(); move(1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronRight size={44} /></button>
           </>
         )}
-        {phase !== "play" && (
+        {phase === "fase" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
+            <p className="text-6xl">🏁</p>
+            <h2 className="text-2xl font-black text-white">Fase {faseInfo.done} completa!</h2>
+            <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus</p>
+            <p className="mt-3 text-xs uppercase tracking-widest text-white/60">Carregando a próxima fase</p>
+            <p className="text-lg font-extrabold text-[#e0a94a]">{faseInfo.next}</p>
+            <div className="mt-1 h-2 w-52 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#e0a94a]" style={{ animation: "cmcload 3.2s linear forwards" }} /></div>
+            <style>{`@keyframes cmcload{from{width:0}to{width:100%}}`}</style>
+          </div>
+        )}
+        {(phase === "ready" || phase === "over") && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 p-6 text-center backdrop-blur-[2px]">
             {phase === "ready" ? (
               <>
                 <p className="text-5xl">🚙</p>
                 <h2 className="text-2xl font-black text-white">Estrada de Jericó</h2>
-                <p className="max-w-[16rem] text-sm text-white/80">Use os botões ◀ ▶ para trocar de pista. Desvie das pedras e dos bichos do deserto e pegue as frutas e as estrelas. A estrela dourada dá TURBO!</p>
+                <p className="max-w-[17rem] text-xs text-white/80">Use os botões ◀ ▶ para trocar de pista. Pegue frutas e estrelas, desvie dos obstáculos e chegue na linha de chegada de cada fase!</p>
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-white/60">Nível</p>
+                <div className="flex gap-2">
+                  {(Object.keys(DIFFS) as Diff[]).map((k) => (
+                    <button key={k} type="button" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setDiff(k); sfx("click"); }} className={`rounded-full px-4 py-2 text-sm font-extrabold ${diff === k ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-white/15 text-white"}`}>{DIFFS[k].label}</button>
+                  ))}
+                </div>
               </>
             ) : (
               <>
                 <p className="text-5xl">🏁</p>
                 <h2 className="text-2xl font-black text-white">Fim da corrida!</h2>
                 <p className="text-5xl font-black text-[#e0a94a]">{final.score}</p>
-                <p className="text-sm text-white/80">pontos · {final.fruits} frutas colhidas</p>
+                <p className="text-sm text-white/80">pontos · fase {final.level} · {final.fruits} frutas</p>
                 {final.score >= best && final.score > 0 && <p className="text-sm font-bold text-[#b9e36a]">Novo recorde! 🎉</p>}
               </>
             )}
@@ -570,7 +783,19 @@ function Carrinho() {
         )}
       </div>
 
-      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrelão +50 · 🌟 turbo: corre mais e passa direto! · pedra ou bicho tira 1 coração.</p>
+      {phase === "over" && (
+        <GameResult
+          key={runId}
+          game="carrinho"
+          points={final.score}
+          big={String(final.score)}
+          note={`Fase ${final.level} · ${gameName} · ${dl}`}
+          lines={[{ name: "Fase alcançada", value: String(final.level) }, { name: "Frutas colhidas", value: String(final.fruits) }, { name: "Estrelas", value: String(final.stars) }]}
+          shareText={shareText}
+          getImage={() => makeGameCard({ game: "ESTRADA DE JERICÓ", emoji: "🚙", headline: `MINHA PONTUAÇÃO · ${dl.toUpperCase()}`, big: String(final.score), unit: "pontos", note: `Fase ${final.level} · ${final.fruits} frutas`, lines: [{ name: "Fase alcançada", value: String(final.level) }, { name: "Frutas colhidas", value: String(final.fruits) }, { name: "Estrelas", value: String(final.stars) }], url: window.location.origin })}
+        />
+      )}
+      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · sem vidas, acabou. A cada 10 frutas, TURBO! A cada 5 estrelas, +1 vida ❤️</p>
     </div>
   );
 }
