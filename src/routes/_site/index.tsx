@@ -6,7 +6,7 @@ import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
 import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
 import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
-import { TopShowcase } from "@/components/site/TopSongs";
+import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
 import { HeroBanner } from "@/components/site/HeroBanner";
 import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
@@ -81,6 +81,9 @@ function Home() {
       {/* 2. Palavra de hoje */}
       <WordOfToday />
 
+      {/* Quiz + ranking */}
+      <QuizSection />
+
       {/* 3. Música */}
       <section className="band-black py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
@@ -93,7 +96,7 @@ function Home() {
             <Link to="/musicas" className="btn btn-outline lift">Ver todas as músicas</Link>
           </div>
           <div className="mt-10">
-            {top.isError ? <ErrorState onRetry={() => void top.refetch()} /> : !top.data ? <SongListSkeleton rows={5} /> : <TopShowcase songs={top.data} />}
+            {top.isError ? <ErrorState onRetry={() => void top.refetch()} /> : !top.data ? <SongListSkeleton rows={5} /> : <TopPlayer songs={top.data} />}
           </div>
           {!!playlists.data?.length && (
             <div className="mt-16">
@@ -172,9 +175,6 @@ function Home() {
         </section>
       )}
 
-      {/* Quiz + ranking */}
-      <QuizSection />
-
       {/* 5. Explore a plataforma */}
       <section className="band-coffee py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
@@ -228,7 +228,7 @@ function WordOfToday() {
   const intro = data ? data.message.split(/\n{2,}/)[0] ?? "" : "";
   return (
     <section className="band-sand py-16 sm:py-24">
-      <div className="mx-auto grid max-w-[1180px] items-center gap-10 px-5 sm:grid-cols-[1fr_1.05fr] sm:gap-16 sm:px-8">
+      <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:grid-cols-[1fr_1.05fr] sm:gap-16 sm:px-8">
         <div className="rise">
           <p className="kicker">Palavra para hoje{data ? ` · ${dateLabel(data.dateKey)}` : ""}</p>
           {isLoading || !data ? (
@@ -271,9 +271,9 @@ function QuizSection() {
   const list = (rank.data?.list ?? []).slice(0, 5);
   const medal = ["🥇", "🥈", "🥉"];
   return (
-    <section className="band-olive relative overflow-hidden py-16 sm:py-24">
+    <section className="band-olive relative overflow-x-clip py-16 sm:py-24">
       <Trophy className="pointer-events-none absolute -right-8 -top-6 h-64 w-64 text-white/[0.06]" strokeWidth={1} />
-      <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 sm:px-8 md:grid-cols-[1.05fr_1fr] md:gap-16">
+      <div className="relative mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-8 md:grid-cols-[1.05fr_1fr] md:gap-16">
         <div className="rise">
           <p className="kicker">Missão do dia</p>
           <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Quiz da Palavra</h2>

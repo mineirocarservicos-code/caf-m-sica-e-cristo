@@ -27,7 +27,7 @@ const STEPS = [
 /** Pergunta que abre com um toque (a página fica curta e organizada). */
 function Block({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <details open={n === 1} className="group border-b border-[var(--stroke)]">
+    <details open={n <= 2} className="group border-b border-[var(--stroke)]">
       <summary className="flex cursor-pointer list-none items-center gap-4 py-5 [&::-webkit-details-marker]:hidden">
         <span className="kicker w-6 shrink-0">{String(n).padStart(2, "0")}</span>
         <h2 className="flex-1 text-lg font-extrabold leading-snug tracking-tight sm:text-xl">{title}</h2>
@@ -67,19 +67,39 @@ function Sobre() {
           </p>
         </Block>
 
-        <Block n={2} title="Qual é o propósito?">
+        <Block n={2} title="O que você encontra aqui">
+          <ul className="grid gap-2 sm:grid-cols-2">
+            {[
+              "O livro Café, Música e Cristo, o principal do projeto",
+              "Livros para colorir, com desenhos para pintar",
+              "Versículo do dia e uma palavra de vida",
+              "Devocional completo, para estudar",
+              "Quiz devocional, para se divertir e ganhar pontos",
+              "Músicas, louvor e ministrações",
+            ].map((t) => (
+              <li key={t} className="rounded-xl bg-[var(--surface-2)] px-4 py-3 text-[15px]">{t}</li>
+            ))}
+          </ul>
+          <div className="rounded-2xl bg-[var(--brand)]/15 p-5 ring-1 ring-[var(--brand)]/40">
+            <p className="display text-2xl font-semibold text-[var(--brand-strong)]">Plano grátis, e sempre será.</p>
+            <p className="mt-1 text-[15px]">Ou tenha acesso a todo o conteúdo por apenas <b>R$ 9,90</b>.</p>
+            <Link to="/planos" className="btn btn-primary btn-sm mt-3">Ver os planos <ArrowRight size={15} /></Link>
+          </div>
+        </Block>
+
+        <Block n={3} title="Qual é o propósito?">
           <p>
             Falar de Jesus e anunciar o evangelho de um jeito simples e próximo. As músicas e as histórias mostram, na
             vida real, que Ele ama, sara, cura e restaura, e ajudam quem lê a se reconhecer ali.
           </p>
         </Block>
 
-        <Block n={3} title="Por que café, música e Cristo?">
+        <Block n={4} title="Por que café, música e Cristo?">
           <p className="mb-2">Os três elementos do nome contam a experiência que o projeto quer proporcionar:</p>
           <TriadGrid />
         </Block>
 
-        <Block n={4} title="Como funciona a experiência do livro?">
+        <Block n={5} title="Como funciona a experiência do livro?">
           <p>
             Você lê a letra da música, a mensagem e a história por trás da canção, e entende o que o evangelho diz para a
             sua vida. Junto com as músicas vêm testemunhos e as experiências que deram origem a cada uma delas.
@@ -89,7 +109,7 @@ function Sobre() {
           </Link>
         </Block>
 
-        <Block n={5} title="Como ouvir as músicas pelo QR Code?">
+        <Block n={6} title="Como ouvir as músicas pelo QR Code?">
           <ol className="grid gap-3 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative rounded-xl bg-[var(--surface-2)] p-5">
@@ -105,7 +125,7 @@ function Sobre() {
           </p>
         </Block>
 
-        <Block n={6} title="Como participar e acompanhar?">
+        <Block n={7} title="Como participar e acompanhar?">
           <ul className="space-y-3">
             <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[var(--surface-2)] p-4">
               <span>

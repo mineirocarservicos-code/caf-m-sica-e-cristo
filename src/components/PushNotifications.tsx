@@ -1,4 +1,5 @@
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { BrandMark } from "@/components/site/Decor";
 import { Bell, BellOff, BellRing, Download, Wifi, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/lib/authContext";
@@ -288,6 +289,59 @@ export function PushInvite() {
   );
 }
 
+const WELCOME_SNOOZE = "cmc-welcome-snooze";
+
+/** Pop-up padrão do sistema: boas-vindas com tudo o que o projeto oferece. Aparece de vez em quando. */
+export function WelcomeInvite() {
+  const { ready, gate } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [open, setOpen] = useState(false);
+  const skip = ["/admin", "/ler", "/conta", "/sobre", "/planos", "/loja"].some((p) => pathname.startsWith(p));
+  useEffect(() => {
+    if (!ready || skip || gate || snoozedUntil(WELCOME_SNOOZE)) return;
+    const t = setTimeout(() => {
+      if (document.querySelector("[data-invite]")) return;
+      snoozeFor(WELCOME_SNOOZE, 4);
+      try { sessionStorage.setItem("cmc-welcome-shown", "1"); } catch { /* segue */ }
+      setOpen(true);
+    }, 14000);
+    return () => clearTimeout(t);
+  }, [ready, skip, gate, pathname]);
+  if (!open) return null;
+  const items = [
+    ["📖", "Versículo do dia"],
+    ["🕊️", "Devocional, para você estudar"],
+    ["🏆", "Quiz, para você se divertir"],
+    ["✨", "Uma palavra de vida"],
+    ["🎵", "Músicas e louvor"],
+    ["🎙️", "Ministrações"],
+    ["📚", "Livros e livros para colorir"],
+  ];
+  return (
+    <div data-invite="welcome" className="theme-dark fixed inset-0 z-[75] flex items-end justify-center bg-black/70 p-3 text-[var(--text)] backdrop-blur-sm sm:items-center" role="dialog" aria-modal="true" aria-label="Boas-vindas">
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl bg-[linear-gradient(160deg,#3a2616,#120d08_70%)] p-6 shadow-2xl ring-1 ring-white/10 sm:p-8">
+        <button type="button" onClick={() => setOpen(false)} aria-label="Fechar" className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-xl hover:bg-white/10">×</button>
+        <BrandMark className="h-14 w-14" />
+        <h2 className="display mt-3 text-3xl font-semibold leading-tight">Olá, tudo bem? Que bom ter você por aqui.</h2>
+        <p className="mt-2 text-[15px] text-[var(--text-muted)]">Aqui você encontra:</p>
+        <ul className="mt-3 grid gap-1.5 text-[15px]">
+          {items.map(([e, t]) => (
+            <li key={t} className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-3 py-2"><span className="text-lg">{e}</span>{t}</li>
+          ))}
+        </ul>
+        <div className="mt-5 rounded-2xl bg-[var(--brand)]/20 p-4 ring-1 ring-[var(--brand)]/50">
+          <p className="display text-xl font-semibold text-[var(--brand-strong)]">Plano grátis, e sempre será.</p>
+          <p className="mt-1 text-sm text-[var(--text)]/90">Ou tenha acesso a todo o conteúdo por apenas <b>R$ 9,90</b>.</p>
+        </div>
+        <div className="mt-6 flex gap-3">
+          <Link to="/sobre" onClick={() => setOpen(false)} className="btn btn-primary flex-1">Saiba mais</Link>
+          <button type="button" onClick={() => setOpen(false)} className="btn btn-outline">Agora não</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const ACCOUNT_SNOOZE = "cmc-account-snooze";
 
 /** Convite periódico (em outro momento do que o das notificações) para criar a conta grátis. */
@@ -299,7 +353,7 @@ export function AccountInvite() {
     if (!ready || session || skip || gate || snoozedUntil(ACCOUNT_SNOOZE)) return;
     const t = setTimeout(() => {
       // não aparece junto com o convite das notificações
-      if (document.querySelector('[data-invite="push"]')) return;
+      if (document.querySelector("[data-invite]") || sessionStorage.getItem("cmc-welcome-shown")) return;
       snoozeFor(ACCOUNT_SNOOZE, 2);
       openAuth("invite", "signup");
     }, 75000);
@@ -326,7 +380,7 @@ export function LeaveInvite() {
     let armed = false;
     const show = () => {
       if (fired || Date.now() - born < 8000) return false;
-      if (document.querySelector('[data-invite="push"]')) return false;
+      if (document.querySelector("[data-invite]") || sessionStorage.getItem("cmc-welcome-shown")) return false;
       fired = true;
       snoozeFor(LEAVE_SNOOZE, 3);
       openAuth("leave", "signup");
