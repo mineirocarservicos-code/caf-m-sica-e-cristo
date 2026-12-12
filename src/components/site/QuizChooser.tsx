@@ -1,6 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useAuth } from "@/lib/authContext";
 import { QUIZ_THEMES, type QuizTheme } from "@/lib/quizThemes";
 import { freeCheck, freeStart, freeSubmit } from "@/lib/wisdom";
@@ -28,35 +28,19 @@ export function ThemeQuiz({ theme, onClose, onAgain }: { theme: QuizTheme; onClo
   return onAgain ? <QuizRunner api={api} onClose={onClose} onAgain={onAgain} /> : <QuizRunner api={api} onClose={onClose} />;
 }
 
-function randomTheme(not?: string): QuizTheme {
-  const list = QUIZ_THEMES.filter((t) => t.id !== not);
-  return list[Math.floor(Math.random() * list.length)]!;
-}
-
-/** Pop-up da tela inicial: quiz do devocional, quiz surpresa (tema sorteado) ou escolher um tema. */
+/** Pop-up da tela inicial: escolhe o tipo de quiz e abre a tela só do quiz. */
 export function QuizChooser({ onClose }: { onClose: () => void }) {
   const { session, openAuth } = useAuth();
-  const [play, setPlay] = useState<{ theme: QuizTheme; seed: number } | null>(null);
+  const router = useRouter();
 
-  const start = (t: QuizTheme) => {
+  const start = (tema: string) => {
+    onClose();
     if (!session) {
-      onClose();
       openAuth("generic", "signup");
       return;
     }
-    setPlay({ theme: t, seed: Date.now() });
+    void router.navigate({ to: "/jogar-quiz", search: { tema } });
   };
-
-  if (play) {
-    return (
-      <ThemeQuiz
-        key={play.seed}
-        theme={play.theme}
-        onClose={onClose}
-        onAgain={() => setPlay({ theme: randomTheme(play.theme.id), seed: Date.now() })}
-      />
-    );
-  }
 
   return (
     <div className="theme-dark fixed inset-0 z-[95] flex items-end justify-center sm:items-center sm:p-4">
@@ -74,7 +58,7 @@ export function QuizChooser({ onClose }: { onClose: () => void }) {
           </span>
         </Link>
 
-        <button type="button" onClick={() => start(randomTheme())} className="lift mt-3 flex w-full items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-4 text-left ring-1 ring-[var(--brand)]/40">
+        <button type="button" onClick={() => start("surpresa")} className="lift mt-3 flex w-full items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-4 text-left ring-1 ring-[var(--brand)]/40">
           <span className="text-3xl">🎲</span>
           <span className="min-w-0 flex-1">
             <span className="block font-extrabold">Quiz surpresa</span>
@@ -85,7 +69,7 @@ export function QuizChooser({ onClose }: { onClose: () => void }) {
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Ou escolha um tema</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {QUIZ_THEMES.map((t) => (
-            <button key={t.id} type="button" onClick={() => start(t)} className="flex items-center gap-2 rounded-xl border border-[var(--stroke)] bg-[var(--surface-2)] px-3 py-3 text-left text-sm font-bold leading-tight hover:bg-[var(--surface-3)]">
+            <button key={t.id} type="button" onClick={() => start(t.id)} className="flex items-center gap-2 rounded-xl border border-[var(--stroke)] bg-[var(--surface-2)] px-3 py-3 text-left text-sm font-bold leading-tight hover:bg-[var(--surface-3)]">
               <span className="text-xl">{t.emoji}</span>{t.title}
             </button>
           ))}

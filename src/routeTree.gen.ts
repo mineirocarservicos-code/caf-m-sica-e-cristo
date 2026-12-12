@@ -15,6 +15,7 @@ import { Route as EstudioRenderRouteImport } from './routes/estudio-render'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
 import { Route as DevocionalDoDiaRouteImport } from './routes/devocional-do-dia'
+import { Route as JogarQuizRouteImport } from './routes/jogar-quiz'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteContaRouteImport } from './routes/_site/conta'
 import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
@@ -104,6 +105,11 @@ const VersiculoDoDiaRoute = VersiculoDoDiaRouteImport.update({
 const DevocionalDoDiaRoute = DevocionalDoDiaRouteImport.update({
   id: '/devocional-do-dia',
   path: '/devocional-do-dia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JogarQuizRoute = JogarQuizRouteImport.update({
+  id: '/jogar-quiz',
+  path: '/jogar-quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
@@ -419,6 +425,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/devocional-do-dia': typeof DevocionalDoDiaRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/conta': typeof SiteContaRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -485,6 +492,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/devocional-do-dia': typeof DevocionalDoDiaRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/conta': typeof SiteContaRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -555,6 +563,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/devocional-do-dia': typeof DevocionalDoDiaRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/_site/conta': typeof SiteContaRoute
   '/_site/lancamentos': typeof SiteLancamentosRoute
   '/_site/livro': typeof SiteLivroRoute
@@ -626,6 +635,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/devocional-do-dia'
+    | '/jogar-quiz'
     | '/conta'
     | '/lancamentos'
     | '/livro'
@@ -692,6 +702,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/devocional-do-dia'
+    | '/jogar-quiz'
     | '/conta'
     | '/lancamentos'
     | '/livro'
@@ -761,6 +772,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/versiculo-do-dia'
     | '/devocional-do-dia'
+    | '/jogar-quiz'
     | '/_site/conta'
     | '/_site/lancamentos'
     | '/_site/livro'
@@ -831,6 +843,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
   DevocionalDoDiaRoute: typeof DevocionalDoDiaRoute
+  JogarQuizRoute: typeof JogarQuizRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
@@ -894,6 +907,13 @@ declare module '@tanstack/react-router' {
       path: '/devocional-do-dia'
       fullPath: '/devocional-do-dia'
       preLoaderRoute: typeof DevocionalDoDiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jogar-quiz': {
+      id: '/jogar-quiz'
+      path: '/jogar-quiz'
+      fullPath: '/jogar-quiz'
+      preLoaderRoute: typeof JogarQuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/': {
@@ -1433,6 +1453,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
   DevocionalDoDiaRoute: DevocionalDoDiaRoute,
+  JogarQuizRoute: JogarQuizRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiAssinarRoute: ApiAssinarRoute,
