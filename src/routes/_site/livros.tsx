@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Crown } from "lucide-react";
 import { useState } from "react";
 import { listBooks, listSections, type Book } from "@/lib/books";
 import { BooksCarousel } from "@/components/site/BooksCarousel";
@@ -53,6 +53,10 @@ function Livros() {
       <h1 className="page-title">Nossa biblioteca</h1>
       <p className="mt-2 max-w-xl text-[var(--text-muted)]">
         Pegue seu café e folheie o livro página por página, como se estivesse com ele nas mãos.
+      </p>
+
+      <p className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-amber-400/15 px-4 py-2.5 text-sm font-bold text-[var(--text)] ring-1 ring-amber-400/40">
+        <Crown size={16} className="shrink-0 text-amber-400" /> Acesso a todo o conteúdo por R$ 9,90. Os livros marcados GRÁTIS você lê sem pagar.
       </p>
 
       {tabs.length > 2 && (
