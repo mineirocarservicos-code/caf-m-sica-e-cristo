@@ -1,7 +1,8 @@
+import { MORE } from "./mimicaMore";
 export type MimicaWord = { w: string; d: string };
 export type MimicaTheme = { id: string; emoji: string; title: string; words: MimicaWord[] };
 
-export const MIMICA_THEMES: MimicaTheme[] = [
+const BASE: MimicaTheme[] = [
   {
     id: "milagres", emoji: "✨", title: "Milagres de Jesus",
     words: [
@@ -71,3 +72,15 @@ export const MIMICA_THEMES: MimicaTheme[] = [
     ],
   },
 ];
+
+// junta as palavras base com as extras e tira repetidas
+export const MIMICA_THEMES: MimicaTheme[] = BASE.map((t) => {
+  const seen = new Set<string>();
+  const all = [...t.words, ...(MORE[t.id] ?? []).map(([w, d]) => ({ w, d }))].filter((x) => {
+    const k = x.w.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  return { ...t, words: all };
+});

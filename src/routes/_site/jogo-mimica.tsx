@@ -53,9 +53,26 @@ function Mimica() {
   const cur = players.length ? turn % players.length : 0;
   const totalTurns = players.length * rounds;
 
-  const nextWord = () => {
-    if (!pool.current.length && theme) pool.current = shuffle(theme.words);
-    return pool.current.pop() ?? null;
+  // palavras já usadas em partidas anteriores ficam guardadas no aparelho, para não repetir
+  const fresh = (t: MimicaTheme): MimicaWord[] => {
+    const key = `cmc-mimica-${t.id}`;
+    let used: string[] = [];
+    try { used = JSON.parse(localStorage.getItem(key) ?? "[]") as string[]; } catch { /* sem armazenamento */ }
+    let list = t.words.filter((x) => !used.includes(x.w));
+    if (list.length < 8) { list = t.words; try { localStorage.removeItem(key); } catch { /* sem armazenamento */ } }
+    return shuffle(list);
+  };
+  const nextWord = (): MimicaWord | null => {
+    if (!pool.current.length && theme) pool.current = fresh(theme);
+    const w = pool.current.pop() ?? null;
+    if (w && theme) {
+      const key = `cmc-mimica-${theme.id}`;
+      try {
+        const used = JSON.parse(localStorage.getItem(key) ?? "[]") as string[];
+        localStorage.setItem(key, JSON.stringify([...used, w.w]));
+      } catch { /* sem armazenamento */ }
+    }
+    return w;
   };
 
   const startGame = () => {
@@ -65,7 +82,7 @@ function Mimica() {
     setScores(ps.map(() => 0));
     setTurn(0);
     setLastPoint(null);
-    pool.current = shuffle(theme.words);
+    pool.current = fresh(theme);
     setWord(nextWord());
     setPhase("passe");
   };

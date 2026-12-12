@@ -59,3 +59,6 @@ export const MEM_THEMES: MemTheme[] = [
     items: set("sim", [["Cruz", "✝️"], ["Bíblia", "📖"], ["Pomba", "🕊️"], ["Pão", "🍞"], ["Videira", "🍇"], ["Luz", "🕯️"], ["Âncora", "⚓"], ["Cordeiro", "🐑"], ["Chaves", "🔑"], ["Jarro", "🏺"], ["Arco-íris", "🌈"], ["Sarça", "🔥"], ["Trombeta", "🎺"], ["Lâmpada", "🪔"], ["Coroa", "👑"]]),
   },
 ];
+
+// Cartas extras: completam a mesa quando o jogador pede mais pares do que o tema tem.
+export const EXTRA_ITEMS: MemItem[] = set("ex", [["Harpa", "🎵"], ["Barco", "⛵"], ["Estrela", "🌟"], ["Palmeira", "🌴"], ["Coração", "❤️"], ["Montanha", "🏔️"], ["Oliveira", "🫒"], ["Camelo", "🐪"], ["Vela", "🕯️"], ["Sino", "🔔"], ["Pergaminho", "📜"], ["Trigo", "🌾"], ["Figo", "🥭"], ["Deserto", "🏜️"], ["Tenda", "⛺"], ["Cetro", "🔱"], ["Tambor", "🥁"], ["Rio", "🏞️"], ["Muralha", "🧱"], ["Peixe", "🐠"]]);

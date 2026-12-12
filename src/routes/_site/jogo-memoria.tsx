@@ -5,7 +5,7 @@ import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { makeMemoryCard } from "@/lib/memoryCard";
 import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
-import { MEM_THEMES, type MemItem, type MemTheme } from "@/lib/memoryThemes";
+import { EXTRA_ITEMS, MEM_THEMES, type MemItem, type MemTheme } from "@/lib/memoryThemes";
 
 export const Route = createFileRoute("/_site/jogo-memoria")({
   head: () => ({
@@ -29,8 +29,20 @@ const PRAISE = [
 type Card = { uid: number; item: MemItem };
 type Phase = "tema" | "jogadores" | "mesa" | "jogo" | "fim";
 
-function shuffled(theme: MemTheme): Card[] {
-  const cards = theme.items.flatMap((item, i) => [
+function shuffleArr<T>(a: T[]): T[] {
+  const r = [...a];
+  for (let i = r.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [r[i], r[j]] = [r[j]!, r[i]!];
+  }
+  return r;
+}
+
+function shuffled(theme: MemTheme, pairs: number): Card[] {
+  // sorteia os pares do tema; se pedir mais do que o tema tem, completa com cartas extras
+  const base = shuffleArr(theme.items);
+  const items = (base.length >= pairs ? base : [...base, ...shuffleArr(EXTRA_ITEMS)]).slice(0, pairs);
+  const cards = items.flatMap((item, i) => [
     { uid: i * 2, item },
     { uid: i * 2 + 1, item },
   ]);
@@ -70,6 +82,7 @@ function Memoria() {
   const [phase, setPhase] = useState<Phase>("tema");
   const [theme, setTheme] = useState<MemTheme | null>(null);
   const [nPlayers, setNPlayers] = useState(2);
+  const [nPairs, setNPairs] = useState(15);
   const [names, setNames] = useState(["", "", "", ""]);
   const [deck, setDeck] = useState<Card[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -120,7 +133,7 @@ function Memoria() {
   };
   const toTable = () => {
     if (!theme) return;
-    setDeck(shuffled(theme));
+    setDeck(shuffled(theme, nPairs));
     setFlipped([]);
     setMatched({});
     setScores([0, 0, 0, 0]);
@@ -133,7 +146,7 @@ function Memoria() {
     if (!theme || mixing) return;
     setMixing(true);
     sfx("tick");
-    timers.current.push(window.setTimeout(() => { setDeck(shuffled(theme)); }, 350));
+    timers.current.push(window.setTimeout(() => { setDeck(shuffled(theme, nPairs)); }, 350));
     timers.current.push(window.setTimeout(() => setMixing(false), 800));
   };
 
@@ -232,6 +245,14 @@ function Memoria() {
                 />
               </label>
             ))}
+          </div>
+          <div className="mt-5 rounded-2xl bg-[var(--surface-2)] p-4">
+            <div className="flex items-baseline justify-between">
+              <p className="text-sm font-bold">Quantos pares?</p>
+              <p className="text-sm font-extrabold text-[var(--brand-strong)]">{nPairs} pares · {nPairs * 2} cartas</p>
+            </div>
+            <input type="range" min={2} max={20} value={nPairs} onChange={(e) => setNPairs(Number(e.target.value))} className="mt-3 w-full accent-[var(--brand)]" aria-label="Quantidade de pares" />
+            <div className="flex justify-between text-[11px] text-[var(--text-muted)]"><span>2 (fácil)</span><span>20 (difícil)</span></div>
           </div>
           <button type="button" onClick={toTable} className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] text-[15px] font-extrabold text-[var(--brand-ink)]">
             Ir para a mesa
