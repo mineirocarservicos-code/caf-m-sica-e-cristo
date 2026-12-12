@@ -79,40 +79,28 @@ function Home() {
         </div>
       </section>
 
-      {/* 2. Palavra de hoje */}
-      <WordOfToday />
-
-      {/* Quiz + ranking */}
-      <QuizSection />
-      <QuizFree />
-
-      {/* 3. Música */}
-      <section className="band-black py-16 sm:py-24">
+      {/* 1b. O que é o portal */}
+      <section className="band-coffee py-14 sm:py-20">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-          <div className="rise flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="kicker">Música</p>
-              <h2 className="display mt-2 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">As mais ouvidas</h2>
-              <p className="mt-3 max-w-md text-[var(--text-muted)]">Canções autorais para ouvir enquanto o café esfria e o coração se aquieta.</p>
-            </div>
-            <Link to="/musicas" className="btn btn-outline lift">Ver todas as músicas</Link>
+          <div className="rise mx-auto max-w-2xl text-center">
+            <p className="kicker">O projeto</p>
+            <h2 className="display mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Um portal para ler, ouvir e se apaixonar por Jesus</h2>
+            <p className="mt-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
+              Aqui cada música autoral vira um capítulo de um livro. Você escuta a canção, lê a mensagem, estuda a Palavra e ainda testa o que aprendeu. Tudo para um momento a sós com Deus. Grátis, e sempre será.
+            </p>
           </div>
-          <div className="mt-10">
-            {top.isError ? <ErrorState onRetry={() => void top.refetch()} /> : !top.data ? <SongListSkeleton rows={5} /> : <TopPlayer songs={top.data} />}
-          </div>
-          {!!playlists.data?.length && (
-            <div className="mt-16">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="display text-2xl font-semibold">Playlists para cada momento</h3>
-                <Link to="/playlists" className="section-link">Ver todas</Link>
+          <div className="mt-10 grid gap-4 sm:grid-cols-3">
+            {[
+              ["📖", "Leia", "O livro Café, Música e Cristo e os devocionais do dia."],
+              ["🎧", "Ouça", "Músicas autorais para ouvir enquanto o café esfria."],
+              ["🎮", "Aprenda", "Quizzes da Bíblia que pontuam no ranking Sabedoria."],
+            ].map(([e, t, d]) => (
+              <div key={t} className="rise rounded-3xl bg-black/20 p-6 text-center ring-1 ring-white/10">
+                <div className="text-4xl">{e}</div>
+                <h3 className="display mt-2 text-2xl font-semibold">{t}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--text-muted)]">{d}</p>
               </div>
-              <PlaylistsCarousel playlists={playlists.data} />
-            </div>
-          )}
-          <div className="mt-12 grid gap-3 sm:grid-cols-3">
-            <MiniLink to="/lancamentos" icon={<Disc3 size={18} />} label="Lançamentos" />
-            <MiniLink to="/playlists" icon={<ListMusic size={18} />} label="Todas as playlists" />
-            <MiniLink to="/podcast" icon={<Mic size={18} />} label="Podcasts e ministrações" />
+            ))}
           </div>
         </div>
       </section>
@@ -168,6 +156,44 @@ function Home() {
           )}
         </div>
       </section>
+      {/* 3. Música */}
+      <section className="band-black py-16 sm:py-24">
+        <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
+          <div className="rise flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="kicker">Música</p>
+              <h2 className="display mt-2 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">As mais ouvidas</h2>
+              <p className="mt-3 max-w-md text-[var(--text-muted)]">Canções autorais para ouvir enquanto o café esfria e o coração se aquieta.</p>
+            </div>
+            <Link to="/musicas" className="btn btn-outline lift">Ver todas as músicas</Link>
+          </div>
+          <div className="mt-10">
+            {top.isError ? <ErrorState onRetry={() => void top.refetch()} /> : !top.data ? <SongListSkeleton rows={5} /> : <TopPlayer songs={top.data} />}
+          </div>
+          {!!playlists.data?.length && (
+            <div className="mt-16">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="display text-2xl font-semibold">Playlists para cada momento</h3>
+                <Link to="/playlists" className="section-link">Ver todas</Link>
+              </div>
+              <PlaylistsCarousel playlists={playlists.data} />
+            </div>
+          )}
+          <div className="mt-12 grid gap-3 sm:grid-cols-3">
+            <MiniLink to="/lancamentos" icon={<Disc3 size={18} />} label="Lançamentos" />
+            <MiniLink to="/playlists" icon={<ListMusic size={18} />} label="Todas as playlists" />
+            <MiniLink to="/podcast" icon={<Mic size={18} />} label="Podcasts e ministrações" />
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Palavra de hoje */}
+      <WordOfToday />
+
+      {/* Quiz + ranking */}
+      <QuizSection />
+      <QuizFree />
+
 
       {!!banners.data?.length && (
         <section className="band-graphite py-12 sm:py-16">
