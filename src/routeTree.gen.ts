@@ -22,6 +22,7 @@ import { Route as SiteLivrosRouteImport } from './routes/_site/livros'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePlanosRouteImport } from './routes/_site/planos'
 import { Route as SiteCriarRouteImport } from './routes/_site/criar'
+import { Route as SiteSabedoriaRouteImport } from './routes/_site/sabedoria'
 import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -39,6 +40,8 @@ import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postage
 import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiPixRouteImport } from './routes/api/pix'
+import { Route as ApiSabedoriaRouteImport } from './routes/api/sabedoria'
+import { Route as ApiDevocionalQuizRouteImport } from './routes/api/devocional-quiz'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
 import { Route as ApiMpWebhookRouteImport } from './routes/api/mp-webhook'
@@ -134,6 +137,11 @@ const SiteCriarRoute = SiteCriarRouteImport.update({
   path: '/criar',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteSabedoriaRoute = SiteSabedoriaRouteImport.update({
+  id: '/sabedoria',
+  path: '/sabedoria',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SitePodcastRoute = SitePodcastRouteImport.update({
   id: '/podcast',
   path: '/podcast',
@@ -217,6 +225,16 @@ const ApiAcessoRoute = ApiAcessoRouteImport.update({
 const ApiPixRoute = ApiPixRouteImport.update({
   id: '/api/pix',
   path: '/api/pix',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSabedoriaRoute = ApiSabedoriaRouteImport.update({
+  id: '/api/sabedoria',
+  path: '/api/sabedoria',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDevocionalQuizRoute = ApiDevocionalQuizRouteImport.update({
+  id: '/api/devocional-quiz',
+  path: '/api/devocional-quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBancoRoute = ApiBancoRouteImport.update({
@@ -383,6 +401,7 @@ export interface FileRoutesByFullPath {
   '/musicas': typeof SiteMusicasRoute
   '/planos': typeof SitePlanosRoute
   '/criar': typeof SiteCriarRoute
+  '/sabedoria': typeof SiteSabedoriaRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -399,6 +418,8 @@ export interface FileRoutesByFullPath {
   '/api/assinar': typeof ApiAssinarRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
@@ -442,6 +463,7 @@ export interface FileRoutesByTo {
   '/musicas': typeof SiteMusicasRoute
   '/planos': typeof SitePlanosRoute
   '/criar': typeof SiteCriarRoute
+  '/sabedoria': typeof SiteSabedoriaRoute
   '/podcast': typeof SitePodcastRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -458,6 +480,8 @@ export interface FileRoutesByTo {
   '/api/assinar': typeof ApiAssinarRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
@@ -505,6 +529,7 @@ export interface FileRoutesById {
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/planos': typeof SitePlanosRoute
   '/_site/criar': typeof SiteCriarRoute
+  '/_site/sabedoria': typeof SiteSabedoriaRoute
   '/_site/podcast': typeof SitePodcastRoute
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
@@ -521,6 +546,8 @@ export interface FileRoutesById {
   '/api/assinar': typeof ApiAssinarRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/pix': typeof ApiPixRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
@@ -569,6 +596,7 @@ export interface FileRouteTypes {
     | '/musicas'
     | '/planos'
     | '/criar'
+    | '/sabedoria'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -585,6 +613,8 @@ export interface FileRouteTypes {
     | '/api/assinar'
     | '/api/acesso'
     | '/api/pix'
+    | '/api/sabedoria'
+    | '/api/devocional-quiz'
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/mp-webhook'
@@ -628,6 +658,7 @@ export interface FileRouteTypes {
     | '/musicas'
     | '/planos'
     | '/criar'
+    | '/sabedoria'
     | '/podcast'
     | '/sobre'
     | '/admin/banco'
@@ -644,6 +675,8 @@ export interface FileRouteTypes {
     | '/api/assinar'
     | '/api/acesso'
     | '/api/pix'
+    | '/api/sabedoria'
+    | '/api/devocional-quiz'
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/mp-webhook'
@@ -690,6 +723,7 @@ export interface FileRouteTypes {
     | '/_site/musicas'
     | '/_site/planos'
     | '/_site/criar'
+    | '/_site/sabedoria'
     | '/_site/podcast'
     | '/_site/sobre'
     | '/admin/banco'
@@ -706,6 +740,8 @@ export interface FileRouteTypes {
     | '/api/assinar'
     | '/api/acesso'
     | '/api/pix'
+    | '/api/sabedoria'
+    | '/api/devocional-quiz'
     | '/api/banco'
     | '/api/banco-auto'
     | '/api/mp-webhook'
@@ -751,6 +787,8 @@ export interface RootRouteChildren {
   ApiAssinarRoute: typeof ApiAssinarRoute
   ApiAcessoRoute: typeof ApiAcessoRoute
   ApiPixRoute: typeof ApiPixRoute
+  ApiSabedoriaRoute: typeof ApiSabedoriaRoute
+  ApiDevocionalQuizRoute: typeof ApiDevocionalQuizRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
   ApiMpWebhookRoute: typeof ApiMpWebhookRoute
@@ -855,6 +893,13 @@ declare module '@tanstack/react-router' {
       path: '/criar'
       fullPath: '/criar'
       preLoaderRoute: typeof SiteCriarRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/sabedoria': {
+      id: '/_site/sabedoria'
+      path: '/sabedoria'
+      fullPath: '/sabedoria'
+      preLoaderRoute: typeof SiteSabedoriaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/podcast': {
@@ -974,6 +1019,20 @@ declare module '@tanstack/react-router' {
       path: '/api/pix'
       fullPath: '/api/pix'
       preLoaderRoute: typeof ApiPixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sabedoria': {
+      id: '/api/sabedoria'
+      path: '/api/sabedoria'
+      fullPath: '/api/sabedoria'
+      preLoaderRoute: typeof ApiSabedoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/devocional-quiz': {
+      id: '/api/devocional-quiz'
+      path: '/api/devocional-quiz'
+      fullPath: '/api/devocional-quiz'
+      preLoaderRoute: typeof ApiDevocionalQuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/banco': {
@@ -1197,6 +1256,7 @@ interface SiteRouteChildren {
   SiteMusicasRoute: typeof SiteMusicasRoute
   SitePlanosRoute: typeof SitePlanosRoute
   SiteCriarRoute: typeof SiteCriarRoute
+  SiteSabedoriaRoute: typeof SiteSabedoriaRoute
   SitePodcastRoute: typeof SitePodcastRoute
   SiteSobreRoute: typeof SiteSobreRoute
   SiteIndexRoute: typeof SiteIndexRoute
@@ -1223,6 +1283,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteMusicasRoute: SiteMusicasRoute,
   SitePlanosRoute: SitePlanosRoute,
   SiteCriarRoute: SiteCriarRoute,
+  SiteSabedoriaRoute: SiteSabedoriaRoute,
   SitePodcastRoute: SitePodcastRoute,
   SiteSobreRoute: SiteSobreRoute,
   SiteIndexRoute: SiteIndexRoute,
@@ -1294,6 +1355,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAssinarRoute: ApiAssinarRoute,
   ApiAcessoRoute: ApiAcessoRoute,
   ApiPixRoute: ApiPixRoute,
+  ApiSabedoriaRoute: ApiSabedoriaRoute,
+  ApiDevocionalQuizRoute: ApiDevocionalQuizRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
   ApiMpWebhookRoute: ApiMpWebhookRoute,

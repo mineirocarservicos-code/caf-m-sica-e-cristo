@@ -4,7 +4,9 @@ import { ArrowLeft, BookOpen, Download, Headphones, Loader2 } from "lucide-react
 import { useState } from "react";
 import { adminGetSong, toTrack } from "@/lib/api";
 import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
-import { verseText } from "@/lib/dailyVerse";
+import { dayIndex, verseText } from "@/lib/dailyVerse";
+import { DEVOTIONALS } from "@/lib/devotionalData";
+import { DailyQuiz } from "@/components/site/DailyQuiz";
 import { downloadBlob } from "@/lib/verseImage";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
@@ -112,6 +114,31 @@ function VersiculoDoDia() {
             ))}
           </div>
 
+          {/* estudo devocional completo (versículo do dia da lista do site) */}
+          {!v && !data.fromDevotional && (() => {
+            const ex = DEVOTIONALS[dayIndex(data.dateKey)];
+            return ex ? (
+              <div className="mt-10 space-y-8">
+                <section>
+                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Reflexão</h2>
+                  <div className="mt-3 space-y-4 text-lg leading-relaxed text-[var(--text)]/90">
+                    {ex.r.split(/\n{2,}/).map((p, i) => (
+                      <p key={i}>{p}</p>
+                    ))}
+                  </div>
+                </section>
+                <section className="rounded-2xl bg-[var(--surface-2)] p-5">
+                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Para viver hoje</h2>
+                  <p className="mt-2 text-[17px] leading-relaxed">{ex.a}</p>
+                </section>
+                <section>
+                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Oração</h2>
+                  <p className="mt-2 text-[17px] italic leading-relaxed text-[var(--text)]/90">{ex.p}</p>
+                </section>
+              </div>
+            ) : null;
+          })()}
+
           {/* música ligada (devocional) */}
           {song.data && toTrack(song.data) && (
             <div className="mt-8 flex items-center gap-4 rounded-2xl bg-[var(--surface-2)] p-4">
@@ -166,6 +193,9 @@ function VersiculoDoDia() {
               })()}
             </section>
           )}
+
+          {/* quiz do dia */}
+          {!v && !data.fromDevotional && <DailyQuiz index={dayIndex(data.dateKey)} />}
 
           {/* nota de rodapé */}
           <footer className="mt-12 border-t border-[var(--stroke)] pt-5 text-sm leading-relaxed text-[var(--text-muted)]">

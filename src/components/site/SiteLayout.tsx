@@ -27,6 +27,7 @@ import {
   X,
   type LucideIcon,
  Sparkles,
+  Trophy,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useSiteSettings } from "@/lib/content";
@@ -57,6 +58,7 @@ type Path =
   | "/loja"
   | "/planos"
   | "/criar"
+  | "/sabedoria"
   | "/conta";
 
 type NavItem = { to: Path; label: string; icon: LucideIcon };
@@ -74,7 +76,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Palavra",
     items: [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
-      { to: "/versiculo-do-dia", label: "Versículo do dia", icon: Sun },
+      { to: "/versiculo-do-dia", label: "Devocional do dia + quiz", icon: Sun },
       { to: "/devocional", label: "Devocional", icon: BookOpen },
     ],
   },
@@ -89,8 +91,11 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
-    title: "Criar",
-    items: [{ to: "/criar", label: "Criar vídeos (Pro)", icon: Sparkles }],
+    title: "Sabedoria e criar",
+    items: [
+      { to: "/sabedoria", label: "Ranking Sabedoria", icon: Trophy },
+      { to: "/criar", label: "Criar vídeos (Pro)", icon: Sparkles },
+    ],
   },
   {
     title: "Loja",

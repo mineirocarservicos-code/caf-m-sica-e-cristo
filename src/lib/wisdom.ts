@@ -1,0 +1,63 @@
+import { db } from "@/lib/db";
+
+export type QuizAnswer = { q: number; choice: number | null; correct: boolean; answer: number; explain: string; points: number };
+export type QuizState = {
+  available: boolean;
+  day?: string;
+  read?: boolean;
+  answers?: QuizAnswer[];
+  bonus?: boolean;
+  points?: number;
+  done?: boolean;
+};
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const { data } = await db().auth.getSession();
+  return { authorization: `Bearer ${data.session?.access_token ?? ""}`, "content-type": "application/json" };
+}
+
+export async function quizState(): Promise<QuizState> {
+  const res = await fetch("/api/devocional-quiz", { headers: await authHeaders() });
+  const j = (await res.json().catch(() => ({}))) as QuizState & { error?: string };
+  if (!res.ok) throw new Error(j.error ?? "Não foi possível carregar o quiz.");
+  return j;
+}
+
+export async function quizPost(body: { action: "read" } | { action: "answer"; q: number; choice: number }): Promise<QuizState> {
+  const res = await fetch("/api/devocional-quiz", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+  const j = (await res.json().catch(() => ({}))) as QuizState & { error?: string };
+  if (!res.ok) throw new Error(j.error ?? "Não foi possível enviar.");
+  return j;
+}
+
+export type RankRow = { pos: number; name: string; photo: string | null; city: string | null; points: number; days: number; me: boolean };
+export type Ranking = { period: "week" | "all"; total: number; list: RankRow[]; me: RankRow | null };
+
+export async function loadRanking(period: "week" | "all"): Promise<Ranking> {
+  const h = await authHeaders();
+  const res = await fetch(`/api/sabedoria?period=${period}`, { headers: h });
+  const j = (await res.json().catch(() => ({}))) as Ranking & { error?: string };
+  if (!res.ok) throw new Error(j.error ?? "Não foi possível carregar o ranking.");
+  return j;
+}
+
+const RIGHT = [
+  "Glória a Deus! Você acertou! 🙌",
+  "Amém! Mandou muito bem! 🔥",
+  "Isso aí! Jesus está orgulhoso de você 🤍",
+  "Acertou! Que o Senhor continue te ensinando! 🙏",
+];
+const WRONG = [
+  "Quase! Mas Jesus te ama do mesmo jeito 🤍",
+  "Não foi dessa vez, mas Deus nunca desiste de você 💛",
+  "Calma, a gente aprende junto. Jesus mandou falar que te ama!",
+  "Errar faz parte de aprender. Segue firme, ele está contigo 🙏",
+];
+export const rightMsg = (i: number) => RIGHT[i % RIGHT.length]!;
+export const wrongMsg = (i: number) => WRONG[i % WRONG.length]!;
+
+export function finalMsg(correct: number, total: number): { title: string; text: string } {
+  if (correct === total) return { title: "Muito bom! Gabaritou! 🎉", text: "Jesus mandou falar que te ama!! Você acertou tudo e ganhou o bônus. Glória a Deus!" };
+  if (correct >= 1) return { title: "Muito bom! 🙌", text: "Você foi bem e aprendeu mais da Palavra hoje. Amanhã tem mais, e Jesus mandou falar que te ama!" };
+  return { title: "Obrigado por participar 🤍", text: "O importante é ter ficado um tempo com Deus. Amanhã tem outro versículo, e Jesus te ama do jeitinho que você é!" };
+}
