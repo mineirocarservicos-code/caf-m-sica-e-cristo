@@ -34,7 +34,9 @@ import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
 // Leitor do e-book: tela própria, sem o menu do site, com cabeçalho e rodapé estilo player.
-const PREVIEW_PAGES = 10;
+const PREVIEW_PAGES = 12;
+/** Depois da prévia, abre o final do livro: orelha, prefácio e contracapa. */
+const TAIL_PAGES = 3;
 
 export const Route = createFileRoute("/ler/$slug")({
   loader: async ({ params }) => ({ book: await safe(getBookBySlug(params.slug)) }),
@@ -105,7 +107,14 @@ function Ler() {
   }, [book?.toc, textsQ.data]);
 
   // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo
-  const totalPages = Math.min(urlsQ.data?.length ?? 0, need !== null ? 1 + PREVIEW_PAGES : Number.MAX_SAFE_INTEGER);
+  const shownUrls = useMemo(() => {
+    const all = urlsQ.data ?? [];
+    if (need === null) return all;
+    const head = all.slice(0, 1 + PREVIEW_PAGES);
+    const tail = all.length > head.length + TAIL_PAGES ? all.slice(-TAIL_PAGES) : all.slice(head.length);
+    return [...head, ...tail];
+  }, [urlsQ.data, need]);
+  const totalPages = shownUrls.length;
   const visible = useMemo(() => {
     if (!totalPages) return [];
     const p = Math.min(page, totalPages - 1);
@@ -114,10 +123,10 @@ function Ler() {
   // música da página: lê o QR Code da página aberta (o mesmo link que a câmera abriria)
   const firstQrPage = visible.find((i) => i >= 0) ?? -1;
   const qrQ = useQuery({
-    queryKey: ["page-qr", book?.id, visible.join(",")],
+    queryKey: ["page-qr", book?.id, visible.join(","), shownUrls.length],
     queryFn: async () => {
       for (const i of visible) {
-        const u = urlsQ.data?.[i];
+        const u = shownUrls[i];
         const slug = u ? await songSlugFromPage(u) : null;
         if (slug) return slug;
       }
@@ -168,7 +177,7 @@ function Ler() {
   // sem acesso: todo livro mostra a capa + 10 páginas para a pessoa conhecer, depois pede conta ou Pro
   const locked = need !== null;
   const preview = locked;
-  const urls = locked ? (urlsQ.data ?? []).slice(0, 1 + PREVIEW_PAGES) : (urlsQ.data ?? []);
+  const urls = shownUrls;
   const askAccess = () => (need === "account" ? openAuth("book") : openPlans("book-pro"));
   const ratio = book?.page_width && book.page_height ? book.page_width / book.page_height : 148 / 210;
   const total = urls.length;
@@ -468,8 +477,8 @@ function LockFooter({
 }) {
   const text = preview
     ? kind === "account"
-      ? `Prévia grátis: ${PREVIEW_PAGES} páginas. Crie sua conta para continuar.`
-      : `Prévia grátis: ${PREVIEW_PAGES} páginas. O livro inteiro é para quem é Pro.`
+      ? `Prévia grátis: as primeiras ${PREVIEW_PAGES} páginas e o final do livro. Crie sua conta para continuar.`
+      : `Prévia grátis: as primeiras ${PREVIEW_PAGES} páginas e o final do livro. O livro inteiro é para quem é Pro.`
     : kind === "account"
       ? "Crie sua conta grátis para folhear este livro"
       : "Só quem é Pro folheia este livro";

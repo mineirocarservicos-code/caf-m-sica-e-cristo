@@ -176,7 +176,7 @@ function Home() {
       )}
 
       {/* 5. Explore a plataforma */}
-      <section className="band-coffee py-16 sm:py-24">
+      <section className="band-gray py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <p className="kicker">Descubra</p>
           <h2 className="display rise mt-2 text-4xl font-semibold tracking-tight sm:text-6xl">Explore a plataforma</h2>
@@ -198,7 +198,7 @@ function Home() {
 
 function Tile({ to, icon, title, text, className = "", big = false }: { to: "/biblia" | "/versiculo-do-dia" | "/devocional-do-dia" | "/sabedoria" | "/podcast" | "/blog" | "/playlists" | "/criar"; icon: ReactNode; title: string; text: string; className?: string; big?: boolean }) {
   return (
-    <Link to={to} className={`lift rise group flex flex-col justify-between rounded-3xl border border-[var(--stroke)] bg-[var(--surface)] p-6 hover:bg-[var(--surface-2)] ${big ? "min-h-[260px] bg-[#f2ebdd] !text-[#2a2118] hover:!bg-[#fff8e8] sm:p-9" : ""} ${className}`}>
+    <Link to={to} className={`lift rise group flex flex-col justify-between rounded-3xl border border-[var(--stroke)] bg-[var(--surface)] p-6 hover:bg-[var(--surface-2)] [&_.display]:text-[var(--text)] ${big ? "min-h-[260px] bg-[#f2ebdd] !text-[#2a2118] hover:!bg-[#fff8e8] sm:p-9" : ""} ${className}`}>
       <span className={big ? "text-[#667451]" : "text-[var(--brand)]"}>{icon}</span>
       <span>
         <span className={`display block font-semibold ${big ? "text-4xl" : "text-xl"}`}>{title}</span>
