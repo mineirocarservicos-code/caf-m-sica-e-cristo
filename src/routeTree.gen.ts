@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as EstudioRenderRouteImport } from './routes/estudio-render'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
+import { Route as DevocionalDoDiaRouteImport } from './routes/devocional-do-dia'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteContaRouteImport } from './routes/_site/conta'
 import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
@@ -95,6 +96,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
 const VersiculoDoDiaRoute = VersiculoDoDiaRouteImport.update({
   id: '/versiculo-do-dia',
   path: '/versiculo-do-dia',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevocionalDoDiaRoute = DevocionalDoDiaRouteImport.update({
+  id: '/devocional-do-dia',
+  path: '/devocional-do-dia',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
@@ -394,6 +400,7 @@ export interface FileRoutesByFullPath {
   '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/conta': typeof SiteContaRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -456,6 +463,7 @@ export interface FileRoutesByTo {
   '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/conta': typeof SiteContaRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -522,6 +530,7 @@ export interface FileRoutesById {
   '/estudio-render': typeof EstudioRenderRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/_site/conta': typeof SiteContaRoute
   '/_site/lancamentos': typeof SiteLancamentosRoute
   '/_site/livro': typeof SiteLivroRoute
@@ -589,6 +598,7 @@ export interface FileRouteTypes {
     | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/devocional-do-dia'
     | '/conta'
     | '/lancamentos'
     | '/livro'
@@ -651,6 +661,7 @@ export interface FileRouteTypes {
     | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/devocional-do-dia'
     | '/conta'
     | '/lancamentos'
     | '/livro'
@@ -716,6 +727,7 @@ export interface FileRouteTypes {
     | '/estudio-render'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/devocional-do-dia'
     | '/_site/conta'
     | '/_site/lancamentos'
     | '/_site/livro'
@@ -782,6 +794,7 @@ export interface RootRouteChildren {
   EstudioRenderRoute: typeof EstudioRenderRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
+  DevocionalDoDiaRoute: typeof DevocionalDoDiaRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
@@ -837,6 +850,13 @@ declare module '@tanstack/react-router' {
       path: '/versiculo-do-dia'
       fullPath: '/versiculo-do-dia'
       preLoaderRoute: typeof VersiculoDoDiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/devocional-do-dia': {
+      id: '/devocional-do-dia'
+      path: '/devocional-do-dia'
+      fullPath: '/devocional-do-dia'
+      preLoaderRoute: typeof DevocionalDoDiaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_site/': {
@@ -1350,6 +1370,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstudioRenderRoute: EstudioRenderRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
+  DevocionalDoDiaRoute: DevocionalDoDiaRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiAssinarRoute: ApiAssinarRoute,

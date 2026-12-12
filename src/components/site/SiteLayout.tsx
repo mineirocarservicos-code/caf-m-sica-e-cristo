@@ -49,6 +49,7 @@ type Path =
   | "/playlists"
   | "/biblia"
   | "/versiculo-do-dia"
+  | "/devocional-do-dia"
   | "/livros"
   | "/devocional"
   | "/livro"
@@ -76,7 +77,8 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Palavra",
     items: [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
-      { to: "/versiculo-do-dia", label: "Devocional do dia + quiz", icon: Sun },
+      { to: "/versiculo-do-dia", label: "Versículo do dia", icon: Sun },
+      { to: "/devocional-do-dia", label: "Devocional + quiz", icon: Trophy },
       { to: "/devocional", label: "Devocional", icon: BookOpen },
     ],
   },

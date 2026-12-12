@@ -58,12 +58,6 @@ async function state(db: { from: (t: string) => any }, userId: string, day: stri
   };
 }
 
-/** Se um devocional do painel substitui o versículo de hoje, o quiz do dia não vale. */
-async function overridden(db: { from: (t: string) => any }, day: string): Promise<boolean> { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { data } = await db.from("devotionals").select("id").eq("publish_date", day).eq("is_published", true).limit(1).maybeSingle();
-  return !!data;
-}
-
 export const Route = createFileRoute("/api/devocional-quiz")({
   server: {
     handlers: {
@@ -72,7 +66,6 @@ export const Route = createFileRoute("/api/devocional-quiz")({
           const c = await context(request);
           if ("error" in c) return c.error;
           const day = todayKey();
-          if (await overridden(c.db, day)) return json({ available: false });
           return json({ available: true, ...(await state(c.db, c.userId, day, dayIdx(day))) });
         } catch (e) {
           return json({ error: e instanceof Error ? e.message : "erro" }, 500);
@@ -84,7 +77,6 @@ export const Route = createFileRoute("/api/devocional-quiz")({
           if ("error" in c) return c.error;
           const body = (await request.json().catch(() => ({}))) as { action?: string; q?: number; choice?: number };
           const day = todayKey();
-          if (await overridden(c.db, day)) return json({ error: "Hoje o devocional é especial e não tem quiz." }, 400);
           const idx = dayIdx(day);
           const { QUIZ_KEY } = await import("@/lib/devotionalKey.server");
           const key = QUIZ_KEY[idx]!;

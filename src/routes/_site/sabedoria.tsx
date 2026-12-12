@@ -73,7 +73,7 @@ function Sabedoria() {
       <p className="mt-2 text-[var(--text-muted)]">
         Todo dia tem um versículo, um estudo e um quiz. Ler vale 10 pontos, cada acerto vale 10 e quem acerta tudo ganha mais 10. Bora crescer na Palavra!
       </p>
-      <Link to="/versiculo-do-dia" className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">
+      <Link to="/devocional-do-dia" className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">
         <BookOpen size={18} /> Fazer o devocional de hoje
       </Link>
 

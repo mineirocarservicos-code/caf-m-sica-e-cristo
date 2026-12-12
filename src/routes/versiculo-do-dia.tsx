@@ -1,12 +1,10 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, Download, Headphones, Loader2 } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Download, Headphones, Loader2, Trophy } from "lucide-react";
 import { useState } from "react";
 import { adminGetSong, toTrack } from "@/lib/api";
 import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
-import { dayIndex, verseText } from "@/lib/dailyVerse";
-import { DEVOTIONALS } from "@/lib/devotionalData";
-import { DailyQuiz } from "@/components/site/DailyQuiz";
+import { verseText } from "@/lib/dailyVerse";
 import { downloadBlob } from "@/lib/verseImage";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
@@ -114,30 +112,18 @@ function VersiculoDoDia() {
             ))}
           </div>
 
-          {/* estudo devocional completo (versículo do dia da lista do site) */}
-          {!v && !data.fromDevotional && (() => {
-            const ex = DEVOTIONALS[dayIndex(data.dateKey)];
-            return ex ? (
-              <div className="mt-10 space-y-8">
-                <section>
-                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Reflexão</h2>
-                  <div className="mt-3 space-y-4 text-lg leading-relaxed text-[var(--text)]/90">
-                    {ex.r.split(/\n{2,}/).map((p, i) => (
-                      <p key={i}>{p}</p>
-                    ))}
-                  </div>
-                </section>
-                <section className="rounded-2xl bg-[var(--surface-2)] p-5">
-                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Para viver hoje</h2>
-                  <p className="mt-2 text-[17px] leading-relaxed">{ex.a}</p>
-                </section>
-                <section>
-                  <h2 className="text-lg font-extrabold text-[var(--brand)]">Oração</h2>
-                  <p className="mt-2 text-[17px] italic leading-relaxed text-[var(--text)]/90">{ex.p}</p>
-                </section>
-              </div>
-            ) : null;
-          })()}
+          {/* convite para o devocional completo + quiz */}
+          {!v && (
+            <Link to="/devocional-do-dia" className="mt-10 flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[var(--brand)]/25 to-[var(--surface-2)] p-5 ring-1 ring-[var(--brand)]/30 transition hover:ring-[var(--brand)]/60">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/25 text-[var(--brand)]"><Trophy size={22} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold uppercase tracking-wider text-[var(--brand)]">Missão do dia</span>
+                <span className="block text-lg font-extrabold leading-tight">Faça o devocional completo e o quiz</span>
+                <span className="block text-sm text-[var(--text-muted)]">Ganhe pontos de Sabedoria e suba no ranking.</span>
+              </span>
+              <ChevronRight size={20} className="shrink-0 text-[var(--text-muted)]" />
+            </Link>
+          )}
 
           {/* música ligada (devocional) */}
           {song.data && toTrack(song.data) && (
@@ -193,9 +179,6 @@ function VersiculoDoDia() {
               })()}
             </section>
           )}
-
-          {/* quiz do dia */}
-          {!v && !data.fromDevotional && <DailyQuiz index={dayIndex(data.dateKey)} />}
 
           {/* nota de rodapé */}
           <footer className="mt-12 border-t border-[var(--stroke)] pt-5 text-sm leading-relaxed text-[var(--text-muted)]">

@@ -7,7 +7,6 @@ import {
   type Ref,
   type Verse,
 } from "./bible";
-import { db } from "./db";
 
 /**
  * Versículo do dia.
@@ -391,41 +390,8 @@ function finishText(verses: Verse[]): Verse[] {
 export async function getDailyVerse(key = todayKey()): Promise<DailyVerse> {
   const books = await loadBooks();
 
-  // 1) Devocional publicado para hoje (painel) tem prioridade
-  const { data: dev } = await db()
-    .from("devotionals")
-    .select("*")
-    .eq("publish_date", key)
-    .eq("is_published", true)
-    .limit(1)
-    .maybeSingle();
-  if (dev) {
-    const d = dev as Record<string, unknown>;
-    const refText = String(d["verse_reference"] ?? "");
-    const ref = parseReference(refText, books);
-    const passageRef: Ref | null = ref ? { book: ref.book, chapter: ref.chapter } : null;
-    const verses: Verse[] =
-      typeof d["verse_text"] === "string" && d["verse_text"]
-        ? [{ number: ref?.verseStart ?? 1, text: String(d["verse_text"]) }]
-        : ref
-          ? await getVerses(ref)
-          : [];
-    return {
-      dateKey: key,
-      verseRef: ref ? formatRef(ref) : refText,
-      passageRef: passageRef ? formatRef(passageRef) : null,
-      verses,
-      passage: passageRef ? await getVerses(passageRef) : [],
-      title: String(d["title"] ?? "Mensagem do dia"),
-      message: String(d["body"] ?? ""),
-      note: "",
-      coverPath: (d["cover_path"] as string | null) ?? null,
-      songId: (d["song_id"] as string | null) ?? null,
-      fromDevotional: true,
-    };
-  }
+  // O versículo e o devocional do dia são fixos (a mesma missão para todos): o painel não substitui.
 
-  // 2) Lista do próprio site, um por dia
   const entry = DAILY[dayIndex(key)]!;
   const vRef = parseReference(entry.verse, books)!;
   const pRef = parseReference(entry.passage, books);
