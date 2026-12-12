@@ -44,6 +44,14 @@ function Jogos() {
           </span>
           <ArrowRight className="text-white/80" size={20} />
         </Link>
+        <Link to="/jogo-mimica" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#5a2a6b,#1e0f26)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🎭</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-white">Mímica Bíblica</span>
+            <span className="block text-xs text-white/75">Até 6 jogadores: faça a mímica e todos adivinham</span>
+          </span>
+          <ArrowRight className="text-white/80" size={20} />
+        </Link>
       </div>
     </div>
   );
