@@ -41,7 +41,7 @@ function QuizHub() {
         Escolha um tema e responda 5 perguntas. Pode fazer quantos quiser: os pontos entram quando você finaliza e somam no ranking Sabedoria.
       </p>
 
-      <Link to="/devocional-do-dia" className="lift mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#3f4a1f,#2a3315)] p-4 ring-1 ring-white/10">
+      <Link to="/devocional-do-dia" search={{ quiz: 1 }} className="lift mt-5 flex items-center gap-3 rounded-2xl bg-[linear-gradient(135deg,#3f4a1f,#2a3315)] p-4 ring-1 ring-white/10">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-xl">📖</span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--gold)]">Missão do dia</span>

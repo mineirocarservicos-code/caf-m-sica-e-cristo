@@ -282,6 +282,7 @@ function QuizSection() {
           </p>
           <Link
             to="/devocional-do-dia"
+            search={{ quiz: 1 }}
             className="lift mt-8 flex h-16 w-full max-w-md items-center justify-between rounded-2xl bg-[#f2ebdd] px-6 text-lg font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white"
           >
             <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder o quiz de hoje</span>

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, Headphones, Trophy } from "lucide-react";
 import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
@@ -15,11 +16,29 @@ export const Route = createFileRoute("/devocional-do-dia")({
       { name: "description", content: "Um estudo devocional completo todo dia, com quiz, pontos e o ranking Sabedoria." },
     ],
   }),
+  validateSearch: (s: Record<string, unknown>): { quiz?: 1 } => (s.quiz === 1 || s.quiz === "1" ? { quiz: 1 } : {}),
   component: DevocionalDoDia,
 });
 
+function QuizIntro({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="theme-dark fixed inset-0 z-[95] flex items-center justify-center bg-black/70 p-5" onClick={onClose}>
+      <div role="dialog" aria-label="Como funciona o quiz" onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-center text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10">
+        <span className="text-5xl">📖</span>
+        <h2 className="mt-3 text-xl font-extrabold">Olá, seja bem-vindo!</h2>
+        <p className="mt-3 text-[15px] leading-relaxed text-[var(--text-muted)]">
+          Primeiro faça o devocional: estude, leia com calma e medite na Palavra. O quiz de 10 perguntas está <b className="text-[var(--text)]">no final desta tela</b>. Quando terminar a leitura, é só descer e responder para ganhar seus pontos. 🙌
+        </p>
+        <button type="button" onClick={onClose} className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">Começar o devocional</button>
+      </div>
+    </div>
+  );
+}
+
 function DevocionalDoDia() {
   const router = useRouter();
+  const { quiz } = Route.useSearch();
+  const [intro, setIntro] = useState(quiz === 1);
   const { data, isLoading, isError } = useDailyVerse();
   const books = useQuery({ queryKey: ["bible-books"], queryFn: loadBooks });
   const back = () => {
@@ -32,6 +51,7 @@ function DevocionalDoDia() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]">
+      {intro && <QuizIntro onClose={() => setIntro(false)} />}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-[var(--bg)]/90 px-2 py-2 backdrop-blur">
         <button type="button" onClick={back} aria-label="Voltar" className={iconBtn}>
           <ArrowLeft size={22} />
