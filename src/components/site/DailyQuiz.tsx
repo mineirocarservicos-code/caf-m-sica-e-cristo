@@ -6,6 +6,7 @@ import { finalMsg, quizCheck, quizPost, quizState, rightMsg, wrongMsg, type Chec
 import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
 import { makeQuizCard } from "@/lib/quizCard";
+import { BrandMark } from "./Decor";
 
 const TOTAL = 10;
 
@@ -217,8 +218,16 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
   };
 
   return (
-    <div className="theme-dark fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div className="theme-dark fixed inset-0 z-[95] flex flex-col items-center justify-end p-0 sm:flex-row sm:justify-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+      {/* Marca do quiz preenchendo o espaço de cima (só no celular) */}
+      <div className="pointer-events-none relative flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-1 overflow-hidden px-6 text-center sm:hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_55%,rgba(224,169,74,.18),transparent_65%)]" />
+        <BrandMark className="relative h-16 w-16 max-h-[18dvh]" />
+        <p className="relative mt-1 text-[11px] font-extrabold uppercase tracking-[0.4em] text-[var(--gold)]">Quiz</p>
+        <p className="display relative text-3xl font-semibold leading-none text-[var(--text)]">Café, Música e <span className="text-[var(--brand-strong)]">Cristo</span></p>
+        <p className="relative mt-1 text-sm italic text-[var(--text-muted)]">Crescendo e aprendendo na Palavra</p>
+      </div>
       <div role="dialog" aria-label="Quiz do dia" className="dark-scroll relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]">
         <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
           <X size={18} />
