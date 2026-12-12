@@ -135,7 +135,7 @@ export const Route = createFileRoute("/api/devocional-quiz")({
           if (body.action === "check") {
             const pick = body.pick as [number, number] | undefined;
             const choice = Number(body.choice);
-            if (!Array.isArray(pick) || !QUIZ_KEY[pick[0]!]?.[pick[1]!] || !Number.isInteger(choice) || choice < 0 || choice > 3) {
+            if (!Array.isArray(pick) || !QUIZ_KEY[pick[0]!]?.[pick[1]!] || !Number.isInteger(choice) || choice < 0 || choice > 4) {
               return json({ error: "Resposta inválida." }, 400);
             }
             const before = await state(c.db, c.userId, day, idx);

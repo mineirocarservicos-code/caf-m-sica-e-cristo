@@ -80,20 +80,14 @@ function Home() {
               Aqui cada música autoral vira um capítulo de um livro. Você escuta a canção, lê a mensagem, estuda a Palavra e ainda testa o que aprendeu. Tudo para um momento a sós com Deus. Grátis, e sempre será.
             </p>
           </div>
-          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {[
-              ["📖", "Livro do projeto", "Cada música vira um capítulo"],
-              ["📚", "Biblioteca", "Livros para ler online"],
-              ["🖍️", "Desenhos para colorir", "Para imprimir e colorir"],
-              ["🎧", "Músicas autorais", "Para ouvir e se aquietar"],
-              ["🌅", "Versículo do dia", "Uma Palavra para hoje"],
-              ["☕", "Devocional do dia", "Estudo completo e reflexão"],
-              ["🎮", "Quizzes da Bíblia", "Centenas de perguntas"],
-              ["🏆", "Rankings", "Do devocional e do jogo"],
-              ["🎬", "Imagens e vídeos", "Para stories e status"],
+              ["☕", "Devocional e estudo da Palavra", "Todo dia, com quiz"],
               ["✝️", "Bíblia online", "Para ler e pesquisar"],
-              ["🎙️", "Podcast e blog", "Mensagens para o dia a dia"],
-              ["🎶", "Suas playlists", "Monte a sua trilha"],
+              ["🎬", "Status personalizado", "Versículos e vídeos para stories"],
+              ["🎧", "Músicas autorais", "Para ouvir e se aquietar"],
+              ["🖍️", "Desenhos para colorir", "Para imprimir e colorir"],
+              ["📚", "Livros para ler", "Biblioteca online"],
             ].map(([e, t, d]) => (
               <div key={t} className="rise flex items-center gap-2.5 rounded-2xl bg-black/20 px-3 py-2.5 ring-1 ring-white/10">
                 <span className="text-xl leading-none">{e}</span>

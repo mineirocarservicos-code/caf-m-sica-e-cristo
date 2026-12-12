@@ -7,6 +7,7 @@ import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
 import { makeQuizCard } from "@/lib/quizCard";
 import { BrandMark } from "./Decor";
+import { setSfxMuted, sfx, sfxMuted } from "@/lib/sfx";
 
 const TOTAL = 10;
 
@@ -201,8 +202,28 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
       else setQuestions(r.questions);
     },
   });
-  const check = useMutation({ mutationFn: (v: { i: number; choice: number }) => api.check(v.i, v.choice), onSuccess: (r) => setFeedback(r) });
-  const submit = useMutation({ mutationFn: (ch: number[]) => api.finish(ch), onSuccess: (r) => setResult(r) });
+  const check = useMutation({
+    mutationFn: (v: { i: number; choice: number }) => api.check(v.i, v.choice),
+    onSuccess: (r) => { setFeedback(r); sfx(r.choice === 4 ? "timeout" : r.correct ? "right" : "wrong"); },
+  });
+  // Cronômetro: 10 segundos por pergunta. Acabou o tempo, conta como errada.
+  const SECONDS = 10;
+  const [left, setLeft] = useState(SECONDS);
+  const [muted, setMuted] = useState(false);
+  useEffect(() => { setMuted(sfxMuted()); }, []);
+  const running = questions.length > 0 && !feedback && !check.isPending && !result && !submit.isPending;
+  useEffect(() => { setLeft(SECONDS); }, [step, questions.length]);
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setInterval(() => setLeft((n) => Math.max(0, n - 1)), 1000);
+    return () => window.clearInterval(id);
+  }, [running, step]);
+  useEffect(() => {
+    if (!running) return;
+    if (left === 0) { setPicked(null); check.mutate({ i: step, choice: 4 }); }
+    else if (left <= 3) sfx("tick");
+  }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
+  const submit = useMutation({ mutationFn: (ch: number[]) => api.finish(ch), onSuccess: (r) => { setResult(r); sfx("win"); } });
   useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = questions[step];
@@ -237,9 +258,15 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
         <p className="relative mt-1 text-sm italic text-[var(--text-muted)]">Crescendo e aprendendo na Palavra</p>
       </div>
       <div role="dialog" aria-label="Quiz do dia" className="dark-scroll relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute left-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
           <X size={18} />
         </button>
+        {!result && questions.length > 0 && (
+          <div className="absolute right-4 top-3 z-10 flex items-center gap-2">
+            <button type="button" aria-label={muted ? "Ligar sons" : "Silenciar"} onClick={() => { const m = !muted; setMuted(m); setSfxMuted(m); }} className="rounded-full bg-black/20 px-2 py-1 text-base">{muted ? "🔇" : "🔊"}</button>
+            <span className={`flex h-14 min-w-[3.5rem] items-center justify-center rounded-full border-4 px-2 text-3xl font-black tabular-nums ${left <= 3 ? "animate-pulse border-red-400 text-red-300" : "border-[var(--brand)] text-[var(--text)]"}`}>{left}</span>
+          </div>
+        )}
 
         {result ? (
           <div className="relative overflow-hidden pt-4 text-center">
@@ -273,7 +300,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
           <p className="py-14 text-center text-[var(--text-muted)]"><Loader2 className="mx-auto mb-2 animate-spin" />{submit.isPending ? "Contando seus pontos…" : "Preparando suas perguntas…"}</p>
         ) : (
           <div className="pt-2">
-            <div className="flex items-center gap-2 pr-10">
+            <div className="flex items-center gap-2 pt-16">
               {questions.map((_, i) => (
                 <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && feedback) ? "bg-[var(--brand)]" : i === step ? "bg-[var(--brand)]/50" : "bg-[var(--on)]/10"}`} />
               ))}
@@ -308,7 +335,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
               <div className={`relative mt-4 overflow-hidden rounded-2xl p-4 pop-in ${feedback.correct ? "bg-green-500/15 ring-1 ring-green-400/40" : "bg-amber-500/10 ring-1 ring-amber-400/30"}`}>
                 {feedback.correct && <Celebration count={14} emojis={["🙌", "💛"]} />}
                 <div className="relative">
-                  <p className="text-lg font-extrabold">{feedback.correct ? rightMsg(step + index) : wrongMsg(step + index)}</p>
+                  <p className="text-lg font-extrabold">{feedback.choice === 4 ? "⏰ O tempo acabou! Vamos para a próxima." : feedback.correct ? rightMsg(step + index) : wrongMsg(step + index)}</p>
                   <p className="mt-1 text-sm leading-relaxed text-[var(--text)]/85">{feedback.explain}</p>
                   <p className="mt-2 text-sm font-bold text-[var(--brand-strong)]">{feedback.correct ? "+10 pontos de Sabedoria ao finalizar" : "Sem pontos nesta, mas segue firme!"}</p>
                   <button type="button" onClick={advance} className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">

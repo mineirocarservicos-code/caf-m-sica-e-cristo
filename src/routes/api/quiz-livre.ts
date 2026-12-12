@@ -87,7 +87,7 @@ export const Route = createFileRoute("/api/quiz-livre")({
             const i = Number(body.pick);
             const choice = Number(body.choice);
             const k = bank[i];
-            if (!k || !Number.isInteger(choice) || choice < 0 || choice > 3) return json({ error: "Resposta inválida." }, 400);
+            if (!k || !Number.isInteger(choice) || choice < 0 || choice > 4) return json({ error: "Resposta inválida." }, 400);
             return json({ ok: true, choice, correct: k.a === choice, answer: k.a, explain: k.e });
           }
 
@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/quiz-livre")({
             const ok =
               Array.isArray(picks) && Array.isArray(choices) && picks.length === PER_QUIZ && choices.length === PER_QUIZ &&
               new Set(picks).size === PER_QUIZ && picks.every((p) => Number.isInteger(p) && !!bank[p]) &&
-              choices.every((x) => Number.isInteger(x) && x >= 0 && x <= 3);
+              choices.every((x) => Number.isInteger(x) && x >= 0 && x <= 4);
             if (!ok) return json({ error: "Resposta inválida." }, 400);
             const correct = picks!.filter((p, n) => bank[p]!.a === choices![n]).length;
             const used = await usedToday(c.db, c.userId, day);
