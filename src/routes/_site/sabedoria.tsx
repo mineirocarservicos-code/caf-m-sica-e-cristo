@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_site/sabedoria")({
 
 const MEDAL = ["🥇", "🥈", "🥉"];
 
-function Avatar({ row, size = 48 }: { row: RankRow; size?: number }) {
+function Avatar({ row, size = 36 }: { row: RankRow; size?: number }) {
   return row.photo ? (
     <img src={row.photo} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-2 ring-[var(--brand)]/40" style={{ width: size, height: size }} />
   ) : (
@@ -31,11 +31,11 @@ function Avatar({ row, size = 48 }: { row: RankRow; size?: number }) {
 
 function Row({ r }: { r: RankRow }) {
   return (
-    <li className={`flex items-center gap-3 rounded-2xl p-3 ${r.me ? "bg-[var(--brand)]/15 ring-1 ring-[var(--brand)]/50" : "bg-[var(--surface-2)]"}`}>
-      <span className="w-9 shrink-0 text-center text-lg font-extrabold">{r.pos <= 3 ? MEDAL[r.pos - 1] : r.pos}</span>
-      <Avatar row={r} size={r.pos <= 3 ? 54 : 46} />
+    <li className={`flex items-center gap-2.5 rounded-xl p-2 ${r.me ? "bg-[var(--brand)]/15 ring-1 ring-[var(--brand)]/50" : "bg-[var(--surface-2)]"}`}>
+      <span className="w-7 shrink-0 text-center text-base font-bold">{r.pos <= 3 ? MEDAL[r.pos - 1] : r.pos}</span>
+      <Avatar row={r} size={r.pos <= 3 ? 40 : 36} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold text-[var(--text)]">{r.name}{r.me ? " (você)" : ""}</p>
+        <p className="truncate text-sm font-bold text-[var(--text)]">{r.name}{r.me ? " (você)" : ""}</p>
         {r.city && (
           <p className="flex items-center gap-1 truncate text-xs text-[var(--text-muted)]">
             <MapPin size={12} /> {r.city}
@@ -43,8 +43,8 @@ function Row({ r }: { r: RankRow }) {
         )}
       </div>
       <div className="text-right">
-        <p className="text-lg font-extrabold text-[var(--brand)]">{r.points}</p>
-        <p className="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">pontos</p>
+        <p className="text-base font-bold text-[var(--brand-strong)]">{r.points}</p>
+        <p className="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">pontos</p>
       </div>
     </li>
   );
@@ -60,24 +60,24 @@ function Sabedoria() {
   });
   const d = q.data;
   const tab = (p: "week" | "all", label: string) => (
-    <button type="button" onClick={() => setPeriod(p)} className={`min-h-[44px] flex-1 rounded-full text-sm font-extrabold ${period === p ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-[var(--text-muted)]"}`}>
+    <button type="button" onClick={() => setPeriod(p)} className={`min-h-[32px] rounded-full px-4 text-xs font-bold ${period === p ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "text-[var(--text-muted)]"}`}>
       {label}
     </button>
   );
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 md:px-8">
       <p className="kicker">Devocional + Quiz</p>
-      <h1 className="page-title flex items-center gap-2">
-        <Crown className="text-[var(--brand)]" /> Ranking Sabedoria
+      <h1 className="page-title flex items-center gap-2 !text-2xl">
+        <Crown size={22} className="text-[var(--brand)]" /> Ranking Sabedoria
       </h1>
-      <p className="mt-2 text-[var(--text-muted)]">
-        Todo dia tem um versículo, um estudo e um quiz. Ler vale 10 pontos, cada acerto vale 10 e quem acerta tudo ganha mais 10. Bora crescer na Palavra!
+      <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+        Todo dia tem um versículo, um estudo e um quiz. Ao finalizar, ler vale 10 pontos, cada acerto vale 10 e quem acerta tudo ganha mais 10. Quiz que não é finalizado não pontua. Os pontos acumulam!
       </p>
-      <Link to="/devocional-do-dia" className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">
-        <BookOpen size={18} /> Fazer o devocional de hoje
+      <Link to="/devocional-do-dia" className="mt-3 inline-flex min-h-[38px] items-center gap-2 rounded-full bg-[var(--brand)] px-4 text-sm font-bold text-[var(--brand-ink)]">
+        <BookOpen size={15} /> Fazer o devocional de hoje
       </Link>
 
-      <div className="mt-6 flex gap-1 rounded-full bg-[var(--surface-2)] p-1">
+      <div className="mt-5 flex w-fit gap-0.5 rounded-full bg-[var(--surface-2)] p-0.5">
         {tab("week", "Esta semana")}
         {tab("all", "Geral")}
       </div>
@@ -99,14 +99,14 @@ function Sabedoria() {
             Ainda ninguém pontuou {period === "week" ? "nesta semana" : ""}. Seja o primeiro a fazer o devocional e o quiz de hoje! 🙌
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-1.5">
             {d.list.map((r) => (
               <Row key={r.pos} r={r} />
             ))}
           </ul>
         )}
       </div>
-      <p className="mt-6 text-center text-xs text-[var(--text-muted)]">O ranking mostra foto, nome e cidade de quem participa do quiz. Atualiza sozinho.</p>
+      <p className="mt-5 text-center text-xs text-[var(--text-muted)]">O ranking mostra foto, nome e cidade de quem participa do quiz. Atualiza sozinho.</p>
     </div>
   );
 }

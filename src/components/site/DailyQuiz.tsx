@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, Loader2, Trophy, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { finalMsg, quizPost, quizState, rightMsg, wrongMsg, type QuizState } from "@/lib/wisdom";
+import { finalMsg, quizCheck, quizPost, quizState, rightMsg, wrongMsg, type CheckResult, type QuizState } from "@/lib/wisdom";
 import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
 import { makeQuizCard } from "@/lib/quizCard";
@@ -107,70 +107,94 @@ export function DailyQuiz({ index }: { index: number }) {
   );
 }
 
+const CONFETTI = ["#e0a94a", "#9ab944", "#f2ebdd", "#e8806a", "#7fb7e6", "#d9bd83"];
+
+/** Confete e emojis animados para comemorar. */
+function Celebration({ count = 26, emojis = ["🙌", "💛", "🙏", "✨", "🎉"] }: { count?: number; emojis?: string[] }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 h-full overflow-hidden" aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="confetti-bit"
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CONFETTI[i % CONFETTI.length],
+            ["--delay" as string]: `${(i % 9) * 0.22}s`,
+            ["--dur" as string]: `${2.1 + (i % 5) * 0.35}s`,
+            ["--rot" as string]: `${360 + (i % 4) * 180}deg`,
+            ["--fall" as string]: "520px",
+          }}
+        />
+      ))}
+      {emojis.map((e, i) => (
+        <span key={e} className="float-up absolute bottom-10 text-2xl" style={{ left: `${12 + i * 19}%`, ["--delay" as string]: `${i * 0.45}s` }}>
+          {e}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 function QuizModal({ index, onState, onClose }: { index: number; onState: (s: QuizState) => void; onClose: () => void }) {
-  // Nada é salvo até o fim: se fechar ou voltar, o quiz recomeça com outras perguntas.
+  // Nada pontua até finalizar: se fechar ou voltar, o quiz recomeça com outras perguntas.
   const [round, setRound] = useState<QuizState | null>(null);
   const [step, setStep] = useState(0);
-  const [choices, setChoices] = useState<number[]>([]);
   const [picked, setPicked] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<CheckResult | null>(null);
   const [result, setResult] = useState<QuizState | null>(null);
   const start = useMutation({ mutationFn: () => quizPost({ action: "start" }), onSuccess: (s) => { if (s.done) { onState(s); setResult(s); } else setRound(s); } });
+  const check = useMutation({ mutationFn: (v: { pick: [number, number]; choice: number }) => quizCheck(v.pick, v.choice), onSuccess: (r) => setFeedback(r) });
   const submit = useMutation({
-    mutationFn: (ch: number[]) => quizPost({ action: "submit", picks: round!.picks!, choices: ch }),
+    mutationFn: () => quizPost({ action: "submit", picks: round!.picks! }),
     onSuccess: (s) => { const { review: _r, ...rest } = s; void _r; onState(rest); setResult(s); },
   });
   useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const questions = round?.questions ?? [];
   const q = questions[step];
-  const review = result?.review ?? [];
   const correctCount = (result?.answers ?? []).filter((a) => a.correct).length;
   const share = useQuizShare(result?.points ?? 0, correctCount);
 
+  const choose = (i: number) => {
+    if (feedback || check.isPending || !round?.picks) return;
+    setPicked(i);
+    check.mutate({ pick: round.picks[step]!, choice: i });
+  };
   const advance = () => {
-    if (picked == null) return;
-    const ch = [...choices, picked];
+    setFeedback(null);
     setPicked(null);
-    if (step + 1 >= TOTAL) submit.mutate(ch);
-    else {
-      setChoices(ch);
-      setStep(step + 1);
-    }
+    if (step + 1 >= TOTAL) submit.mutate();
+    else setStep(step + 1);
   };
 
   return (
     <div className="theme-dark fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
       <div role="dialog" aria-label="Quiz do dia" className="dark-scroll relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
           <X size={18} />
         </button>
 
         {result ? (
-          <div className="pt-6 text-center">
-            <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[var(--brand)]/20 text-4xl">{correctCount === TOTAL ? "🏆" : "🙌"}</span>
-            <p className="mt-4 text-2xl font-extrabold">{finalMsg(correctCount, TOTAL).title}</p>
-            <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{finalMsg(correctCount, TOTAL).text}</p>
-            <p className="mt-4 rounded-2xl bg-[var(--surface-2)] py-3 text-lg font-extrabold text-[var(--brand-strong)]">
-              Você fez {result.points ?? 0} pontos hoje · {correctCount}/{TOTAL} acertos
-            </p>
-            {review.length > 0 && (
-              <ul className="mt-4 space-y-2 text-left">
-                {review.map((r, i) => (
-                  <li key={i} className={`rounded-2xl p-3 text-sm ${r.correct ? "bg-green-500/15 ring-1 ring-green-400/40" : "bg-amber-500/10 ring-1 ring-amber-400/30"}`}>
-                    <p className="font-extrabold">{r.correct ? rightMsg(i + index) : wrongMsg(i + index)}</p>
-                    <p className="mt-1 text-[var(--text)]/85">{questions[i]?.q}</p>
-                    {!r.correct && questions[i] && <p className="mt-1 font-bold text-[var(--brand-strong)]">Resposta certa: {questions[i]!.o[r.answer]}</p>}
-                    <p className="mt-1 text-[var(--text)]/80">{r.explain}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <ShareButton payload={share} label=" Compartilhar minha nota" size={17} className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]" />
-            <Link to="/sabedoria" onClick={onClose} className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-[15px] font-extrabold">
-              <Trophy size={17} /> Ver o ranking Sabedoria
-            </Link>
-            <button type="button" onClick={onClose} className="mt-1 min-h-[44px] w-full text-sm font-bold text-[var(--text-muted)]">Fechar</button>
+          <div className="relative overflow-hidden pt-4 text-center">
+            <Celebration count={34} emojis={correctCount === TOTAL ? ["🏆", "🎉", "🙌", "💛", "✨"] : ["🙏", "💛", "✨", "🙌"]} />
+            <div className="relative">
+              <span className="trophy-bounce mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)]/20 text-6xl">{correctCount === TOTAL ? "🏆" : "🙌"}</span>
+              <p className="pop-in mt-3 text-3xl font-extrabold">Parabéns!</p>
+              <p className="mt-1 text-lg font-bold text-[var(--brand-strong)]">{finalMsg(correctCount, TOTAL).title}</p>
+              <p className="mt-2 px-2 text-[15px] leading-relaxed text-[var(--text-muted)]">Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus. 🙏</p>
+              <div className="mx-auto mt-4 rounded-3xl bg-[var(--surface-2)] px-4 py-4 ring-1 ring-[var(--brand)]/30">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Sua nota no Quiz da Sabedoria</p>
+                <p className="pop-in mt-1 text-5xl font-extrabold text-[var(--brand-strong)]">{result.points ?? 0}<span className="ml-1 text-base font-bold text-[var(--text-muted)]">pontos</span></p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">{correctCount} de {TOTAL} acertos</p>
+              </div>
+              <ShareButton payload={share} label=" Compartilhar minha nota" size={17} className="mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]" />
+              <Link to="/sabedoria" onClick={onClose} className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-sm font-bold">
+                <Trophy size={16} /> Ver o ranking Sabedoria
+              </Link>
+              <button type="button" onClick={onClose} className="mt-1 min-h-[40px] w-full text-sm font-semibold text-[var(--text-muted)]">Fechar</button>
+            </div>
           </div>
         ) : start.error || submit.error ? (
           <div className="pt-8 text-center">
@@ -178,28 +202,54 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
             <button type="button" onClick={onClose} className="mt-4 min-h-[44px] w-full text-sm font-bold">Fechar</button>
           </div>
         ) : !q || submit.isPending ? (
-          <p className="py-14 text-center text-[var(--text-muted)]"><Loader2 className="mx-auto mb-2 animate-spin" />{submit.isPending ? "Conferindo suas respostas…" : "Preparando suas perguntas…"}</p>
+          <p className="py-14 text-center text-[var(--text-muted)]"><Loader2 className="mx-auto mb-2 animate-spin" />{submit.isPending ? "Contando seus pontos…" : "Preparando suas perguntas…"}</p>
         ) : (
           <div className="pt-2">
             <div className="flex items-center gap-2 pr-10">
               {questions.map((_, i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-[var(--brand)]" : i === step ? "bg-[var(--brand)]/60" : "bg-[var(--on)]/10"}`} />
+                <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && feedback) ? "bg-[var(--brand)]" : i === step ? "bg-[var(--brand)]/50" : "bg-[var(--on)]/10"}`} />
               ))}
             </div>
             <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand-strong)]">Pergunta {step + 1} de {TOTAL}</p>
             <p className="mt-1 text-xl font-extrabold leading-snug">{q.q}</p>
             <div className="mt-4 space-y-2">
-              {q.o.map((o, i) => (
-                <button key={i} type="button" onClick={() => setPicked(i)} className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-[15px] font-semibold transition ${picked === i ? "border-[var(--brand)] bg-[var(--brand)]/15" : "border-[var(--on)]/10 hover:border-[var(--brand)]/60"}`}>
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--on)]/10 text-xs font-extrabold">{"ABCD"[i]}</span>
-                  <span className="flex-1">{o}</span>
-                </button>
-              ))}
+              {q.o.map((o, i) => {
+                const chosen = feedback ? feedback.choice === i : picked === i;
+                const isRight = !!feedback && feedback.answer === i;
+                const cls = feedback
+                  ? isRight
+                    ? "border-green-400 bg-green-500/20"
+                    : chosen
+                      ? "border-amber-400 bg-amber-500/15"
+                      : "border-[var(--on)]/10 opacity-60"
+                  : chosen
+                    ? "border-[var(--brand)] bg-[var(--brand)]/15"
+                    : "border-[var(--on)]/10 hover:border-[var(--brand)]/60";
+                return (
+                  <button key={i} type="button" disabled={!!feedback || check.isPending} onClick={() => choose(i)} className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-[15px] font-semibold transition ${cls}`}>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--on)]/10 text-xs font-extrabold">{"ABCD"[i]}</span>
+                    <span className="flex-1">{o}</span>
+                    {isRight && <Check size={18} className="text-green-300" />}
+                  </button>
+                );
+              })}
             </div>
-            <button type="button" disabled={picked == null} onClick={advance} className="mt-4 inline-flex min-h-[50px] w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)] disabled:opacity-40">
-              {step + 1 >= TOTAL ? "Finalizar e ver minha nota" : "Próxima pergunta"}
-            </button>
-            <p className="mt-3 text-center text-xs text-[var(--text-muted)]">Se sair agora, o quiz recomeça com outras perguntas.</p>
+            {check.isPending && <p className="mt-3 text-center text-sm text-[var(--text-muted)]">Conferindo…</p>}
+            {check.error && <p className="mt-3 text-center text-sm text-red-300">{(check.error as Error).message}</p>}
+            {feedback && (
+              <div className={`relative mt-4 overflow-hidden rounded-2xl p-4 pop-in ${feedback.correct ? "bg-green-500/15 ring-1 ring-green-400/40" : "bg-amber-500/10 ring-1 ring-amber-400/30"}`}>
+                {feedback.correct && <Celebration count={14} emojis={["🙌", "💛"]} />}
+                <div className="relative">
+                  <p className="text-lg font-extrabold">{feedback.correct ? rightMsg(step + index) : wrongMsg(step + index)}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--text)]/85">{feedback.explain}</p>
+                  <p className="mt-2 text-sm font-bold text-[var(--brand-strong)]">{feedback.correct ? "+10 pontos de Sabedoria ao finalizar" : "Sem pontos nesta, mas segue firme!"}</p>
+                  <button type="button" onClick={advance} className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">
+                    {step + 1 >= TOTAL ? "Finalizar e ver minha nota" : "Próxima pergunta"}
+                  </button>
+                </div>
+              </div>
+            )}
+            {!feedback && <p className="mt-3 text-center text-xs text-[var(--text-muted)]">Os pontos só entram quando você finalizar. Se sair, recomeça com outras perguntas.</p>}
           </div>
         )}
       </div>

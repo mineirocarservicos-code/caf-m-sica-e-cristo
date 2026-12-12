@@ -494,7 +494,7 @@ export function SiteLayout({ children }: { children?: ReactNode }) {
       <main id="conteudo" className={wide ? "min-w-0 overflow-x-clip" : "mx-auto min-w-0 max-w-[1180px] overflow-hidden pb-16 md:min-h-[70vh]"}>
         {children ?? <Outlet />}
       </main>
-      <SiteFooter />
+      {wide && <SiteFooter />}
       <div className={current ? "h-[150px] md:h-[88px]" : "h-[72px] md:h-0"} />
       <MobileNav />
     </div>

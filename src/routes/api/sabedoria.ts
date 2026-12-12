@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/sabedoria")({
           // só entram no ranking os dias em que o quiz foi finalizado (3 perguntas respondidas)
           const answered = new Map<string, number>();
           for (const r of (data ?? []) as Log[]) {
-            if (r.q >= 0) answered.set(`${r.user_id}|${r.day}`, (answered.get(`${r.user_id}|${r.day}`) ?? 0) + 1);
+            if (r.q >= 0 && r.q < 100) answered.set(`${r.user_id}|${r.day}`, (answered.get(`${r.user_id}|${r.day}`) ?? 0) + 1);
           }
           for (const r of (data ?? []) as Log[]) {
             if ((answered.get(`${r.user_id}|${r.day}`) ?? 0) < 3) continue;

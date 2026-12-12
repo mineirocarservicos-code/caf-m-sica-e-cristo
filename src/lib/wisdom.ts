@@ -28,10 +28,18 @@ export async function quizState(): Promise<QuizState> {
   return j;
 }
 
-export async function quizPost(body: { action: "read" } | { action: "start" } | { action: "submit"; picks: [number, number][]; choices: number[] }): Promise<QuizState> {
+export async function quizPost(body: { action: "read" } | { action: "start" } | { action: "submit"; picks: [number, number][] }): Promise<QuizState> {
   const res = await fetch("/api/devocional-quiz", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
   const j = (await res.json().catch(() => ({}))) as QuizState & { error?: string };
   if (!res.ok) throw new Error(j.error ?? "Não foi possível enviar.");
+  return j;
+}
+
+export type CheckResult = { ok: boolean; choice: number; correct: boolean; answer: number; explain: string };
+export async function quizCheck(pick: [number, number], choice: number): Promise<CheckResult> {
+  const res = await fetch("/api/devocional-quiz", { method: "POST", headers: await authHeaders(), body: JSON.stringify({ action: "check", pick, choice }) });
+  const j = (await res.json().catch(() => ({}))) as CheckResult & { error?: string };
+  if (!res.ok) throw new Error(j.error ?? "Não foi possível conferir.");
   return j;
 }
 
@@ -47,10 +55,12 @@ export async function loadRanking(period: "week" | "all"): Promise<Ranking> {
 }
 
 const RIGHT = [
-  "Glória a Deus! Você acertou! 🙌",
-  "Amém! Mandou muito bem! 🔥",
-  "Isso aí! Jesus está orgulhoso de você 🤍",
-  "Acertou! Que o Senhor continue te ensinando! 🙏",
+  "Glória, glória a Deus! Parabéns, acertou! 🙌",
+  "Jesus te ama! Acertou! 💛",
+  "Amém! Mandou muito bem, parabéns! 🔥",
+  "Acertou! Jesus mandou falar que está orgulhoso de você 🤍",
+  "Aleluia! Acertou em cheio, parabéns! 🎉",
+  "Que o Senhor continue te ensinando! Acertou! 🙏",
 ];
 const WRONG = [
   "Quase! Mas Jesus te ama do mesmo jeito 🤍",

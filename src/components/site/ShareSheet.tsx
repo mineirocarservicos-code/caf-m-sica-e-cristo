@@ -167,7 +167,7 @@ export function ShareSheet({
   return (
     <Portal>
     <div
-      className="theme-dark fixed inset-0 z-[70] flex items-end justify-center sm:items-center"
+      className="theme-dark fixed inset-0 z-[120] flex items-end justify-center sm:items-center"
       onClick={(e) => e.stopPropagation()}
     >
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
