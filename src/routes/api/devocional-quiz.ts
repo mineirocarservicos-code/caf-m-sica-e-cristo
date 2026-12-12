@@ -97,7 +97,7 @@ export const Route = createFileRoute("/api/devocional-quiz")({
           };
 
           if (body.action === "read") {
-            await put({ q: -1, points: READ_POINTS });
+            await put({ q: -1, points: 0 }); // só pontua quando terminar o quiz
             return json({ available: true, ...(await state(c.db, c.userId, day, idx)) });
           }
 
@@ -136,6 +136,9 @@ export const Route = createFileRoute("/api/devocional-quiz")({
             if (!before.done) {
               for (const r of review) await put({ q: r.q, choice: r.choice, correct: r.correct, points: r.points });
               if (review.every((r) => r.correct)) await put({ q: -2, points: BONUS_POINTS });
+              // a leitura só vale pontos depois que o quiz é finalizado
+              const up = await c.db.from("wisdom_log").update({ points: READ_POINTS }).eq("user_id", c.userId).eq("day", day).eq("q", -1);
+              if (up.error) throw new Error(up.error.message);
               const after = await state(c.db, c.userId, day, idx);
               return json({ available: true, ...after, review });
             }
