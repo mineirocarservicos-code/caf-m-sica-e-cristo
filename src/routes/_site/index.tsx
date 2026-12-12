@@ -14,6 +14,7 @@ import { ShareButton } from "@/components/site/ShareSheet";
 import { BrandMark } from "@/components/site/Decor";
 import { ErrorState, SongListSkeleton } from "@/components/site/States";
 import { fileUrl } from "@/lib/db";
+import { loadRanking } from "@/lib/wisdom";
 import { verseText } from "@/lib/dailyVerse";
 
 export const Route = createFileRoute("/_site/")({
@@ -81,7 +82,7 @@ function Home() {
       <WordOfToday />
 
       {/* 3. Música */}
-      <section className="band-graphite py-16 sm:py-24">
+      <section className="band-black py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <div className="rise flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -112,7 +113,7 @@ function Home() {
       </section>
 
       {/* 4. Biblioteca */}
-      <section className="band-graphite py-16 sm:py-24">
+      <section className="band-sand py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <div className="rise flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -122,7 +123,7 @@ function Home() {
             <Link to="/livros" className="btn btn-outline lift">Ver toda a biblioteca</Link>
           </div>
 
-          <div className="rise mt-10 overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#4a3120,#1a110b)] p-6 ring-1 ring-white/10 sm:p-12">
+          <div className="band-graphite rise mt-10 overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
             <div className="flex items-center gap-5 sm:gap-14">
               <div className="min-w-0 flex-1">
                 <p className="kicker">O livro</p>
@@ -160,15 +161,18 @@ function Home() {
       </section>
 
       {!!banners.data?.length && (
-        <section className="band-sand py-12 sm:py-16">
+        <section className="band-graphite py-12 sm:py-16">
           <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
             <HeroBanner banners={banners.data} />
           </div>
         </section>
       )}
 
+      {/* Quiz + ranking */}
+      <QuizSection />
+
       {/* 5. Explore a plataforma */}
-      <section className="band-olive py-16 sm:py-24">
+      <section className="band-coffee py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <p className="kicker">Descubra</p>
           <h2 className="display rise mt-2 text-4xl font-semibold tracking-tight sm:text-6xl">Explore a plataforma</h2>
@@ -234,9 +238,6 @@ function WordOfToday() {
                 <Link to="/versiculo-do-dia" className="btn btn-outline lift">Reflexão rápida</Link>
                 {payload && <ShareButton payload={payload} size={18} className="icon-btn" />}
               </div>
-              <Link to="/devocional-do-dia" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-strong)]">
-                <Trophy size={16} /> Responda o quiz de hoje e ganhe pontos <ArrowRight size={14} />
-              </Link>
             </>
           )}
         </div>
@@ -254,6 +255,64 @@ function WordOfToday() {
               <div className="h-32 animate-pulse rounded-xl bg-white/10" />
             )}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Missão do dia: chamada grande para o quiz e o top 5 do ranking Sabedoria. */
+function QuizSection() {
+  const rank = useQuery({ queryKey: ["sabedoria-top5"], queryFn: () => loadRanking("week"), staleTime: 60_000 });
+  const list = (rank.data?.list ?? []).slice(0, 5);
+  const medal = ["🥇", "🥈", "🥉"];
+  return (
+    <section className="band-olive relative overflow-hidden py-16 sm:py-24">
+      <Trophy className="pointer-events-none absolute -right-8 -top-6 h-64 w-64 text-white/[0.06]" strokeWidth={1} />
+      <div className="relative mx-auto grid max-w-[1180px] items-center gap-10 px-5 sm:px-8 md:grid-cols-[1.05fr_1fr] md:gap-16">
+        <div className="rise">
+          <p className="kicker">Missão do dia</p>
+          <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Quiz da Palavra</h2>
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[var(--text-muted)]">
+            Leia o devocional, responda 3 perguntas e ganhe até 50 pontos de Sabedoria hoje. Todo mundo recebe a mesma missão.
+          </p>
+          <Link
+            to="/devocional-do-dia"
+            className="lift mt-8 flex h-16 w-full max-w-md items-center justify-between rounded-2xl bg-[#f2ebdd] px-6 text-lg font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white"
+          >
+            <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder o quiz de hoje</span>
+            <ArrowRight size={22} />
+          </Link>
+          <Link to="/sabedoria" className="mt-4 inline-block text-sm font-bold text-[var(--brand-strong)] underline-offset-4 hover:underline">Ver ranking completo</Link>
+        </div>
+        <div className="rise rounded-3xl bg-black/25 p-5 ring-1 ring-white/10 sm:p-7">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="display text-2xl font-semibold">Top 5 da semana</h3>
+            <span className="text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">Sabedoria</span>
+          </div>
+          {rank.isLoading ? (
+            <div className="space-y-2">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-14 animate-pulse rounded-xl bg-white/10" />)}</div>
+          ) : list.length === 0 ? (
+            <p className="py-6 text-center text-[var(--text-muted)]">Ninguém pontuou ainda. Seja o primeiro!</p>
+          ) : (
+            <ol className="space-y-2">
+              {list.map((r) => (
+                <li key={r.pos} className="flex items-center gap-3 rounded-xl bg-white/[0.07] p-2.5 pr-4">
+                  <span className="w-8 shrink-0 text-center text-xl font-extrabold">{medal[r.pos - 1] ?? r.pos}</span>
+                  {r.photo ? (
+                    <img src={r.photo} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                  ) : (
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold">{r.name.slice(0, 1).toUpperCase()}</span>
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{r.name}</span>
+                    {r.city && <span className="block truncate text-xs text-[var(--text-muted)]">{r.city}</span>}
+                  </span>
+                  <span className="shrink-0 text-lg font-extrabold tabular-nums">{r.points}<span className="ml-1 text-xs font-semibold text-[var(--text-muted)]">pts</span></span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </div>
     </section>
