@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Camera, Headphones, Play, ShoppingBag } from "lucide-react";
 import { listSongs, toTracks } from "@/lib/api";
 import { listCategories, listRows } from "@/lib/content";
+import { listLatestBooks, listSections } from "@/lib/books";
 import { pageMeta, safe } from "@/lib/ssr";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { SongList } from "@/components/site/SongList";
@@ -43,6 +44,12 @@ function Livro() {
   const livrosId = bookCategory.data?.find((c) => c.slug === "livros")?.id;
   const bookProduct = (products.data ?? []).find((p) => livrosId && p["category_id"] === livrosId);
 
+  const booksQ = useQuery({ queryKey: ["latest-books"], queryFn: () => listLatestBooks(10) });
+  const sectionsQ = useQuery({ queryKey: ["book-sections"], queryFn: listSections });
+  const libraryId = sectionsQ.data?.find((x) => x.slug === "biblioteca")?.id;
+  const bookList = booksQ.data ?? [];
+  const mainBook = [...bookList].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? bookList[bookList.length - 1];
+
   const { playQueue } = usePlayer();
   const chapters = (songs.data ?? []).filter((s) => s.chapter_number != null);
   const tracks = toTracks(chapters);
@@ -67,9 +74,15 @@ function Livro() {
                   <Play size={16} fill="currentColor" /> Ouvir os capítulos
                 </button>
               )}
-              <Link to="/livros" className="btn btn-outline">
-                <BookOpen size={16} /> Folhear o livro
-              </Link>
+              {mainBook ? (
+                <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-outline">
+                  <BookOpen size={16} /> Folhear o livro
+                </Link>
+              ) : (
+                <Link to="/livros" className="btn btn-outline">
+                  <BookOpen size={16} /> Folhear o livro
+                </Link>
+              )}
             </div>
           </div>
           <div className="mx-auto hidden h-48 w-48 items-center justify-center rounded-full bg-[var(--text)] text-[var(--coffee)] shadow-2xl md:flex">

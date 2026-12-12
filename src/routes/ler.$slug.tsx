@@ -34,7 +34,7 @@ import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
 // Leitor do e-book: tela própria, sem o menu do site, com cabeçalho e rodapé estilo player.
-const PREVIEW_PAGES = 5;
+const PREVIEW_PAGES = 10;
 
 export const Route = createFileRoute("/ler/$slug")({
   loader: async ({ params }) => ({ book: await safe(getBookBySlug(params.slug)) }),
@@ -104,7 +104,7 @@ function Ler() {
     return fromBook.length > stored.length ? fromBook : stored;
   }, [book?.toc, textsQ.data]);
 
-  // sem acesso: a capa + 5 páginas de prévia; com acesso: o livro todo
+  // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo
   const totalPages = Math.min(urlsQ.data?.length ?? 0, need !== null ? 1 + PREVIEW_PAGES : Number.MAX_SAFE_INTEGER);
   const visible = useMemo(() => {
     if (!totalPages) return [];
@@ -165,7 +165,7 @@ function Ler() {
     else void router.navigate({ to: "/livros" });
   };
 
-  // sem acesso: todo livro mostra a capa + 5 páginas para a pessoa conhecer, depois pede conta ou Pro
+  // sem acesso: todo livro mostra a capa + 10 páginas para a pessoa conhecer, depois pede conta ou Pro
   const locked = need !== null;
   const preview = locked;
   const urls = locked ? (urlsQ.data ?? []).slice(0, 1 + PREVIEW_PAGES) : (urlsQ.data ?? []);
