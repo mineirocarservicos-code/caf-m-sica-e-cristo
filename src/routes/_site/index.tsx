@@ -184,7 +184,7 @@ function Home() {
             <Tile to="/biblia" icon={<BookMarked size={26} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." className="sm:col-span-2 sm:row-span-2" big />
             <Tile to="/versiculo-do-dia" icon={<Sparkles size={22} />} title="Versículo do dia" text="Leitura rápida para começar o dia." className="sm:col-span-2" />
             <Tile to="/devocional-do-dia" icon={<BookOpen size={22} />} title="Devocionais" text="Estudo completo e quiz." />
-            <Tile to="/sabedoria" icon={<Trophy size={22} />} title="Ranking Sabedoria" text="Ganhe pontos na Palavra." />
+            <Tile to="/quiz" icon={<Trophy size={22} />} title="Quizzes" text="Responda e pontue no ranking." />
             <Tile to="/podcast" icon={<Mic size={22} />} title="Podcast" text="Ministrações para ouvir." />
             <Tile to="/blog" icon={<Newspaper size={22} />} title="Blog" text="Textos para meditar." />
             <Tile to="/playlists" icon={<ListMusic size={22} />} title="Playlists" text="Seleções para cada momento." />
@@ -196,7 +196,7 @@ function Home() {
   );
 }
 
-function Tile({ to, icon, title, text, className = "", big = false }: { to: "/biblia" | "/versiculo-do-dia" | "/devocional-do-dia" | "/sabedoria" | "/podcast" | "/blog" | "/playlists" | "/criar"; icon: ReactNode; title: string; text: string; className?: string; big?: boolean }) {
+function Tile({ to, icon, title, text, className = "", big = false }: { to: "/biblia" | "/versiculo-do-dia" | "/devocional-do-dia" | "/quiz" | "/podcast" | "/blog" | "/playlists" | "/criar"; icon: ReactNode; title: string; text: string; className?: string; big?: boolean }) {
   return (
     <Link to={to} className={`lift rise group flex flex-col justify-between rounded-3xl border border-[var(--stroke)] bg-[var(--surface)] p-6 hover:bg-[var(--surface-2)] [&_.display]:text-[var(--text)] ${big ? "min-h-[260px] bg-[#f2ebdd] !text-[#2a2118] hover:!bg-[#fff8e8] sm:p-9" : ""} ${className}`}>
       <span className={big ? "text-[#667451]" : "text-[var(--brand)]"}>{icon}</span>
@@ -278,7 +278,7 @@ function QuizSection() {
           <p className="kicker">Missão do dia</p>
           <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Quiz da Palavra</h2>
           <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Leia o devocional, responda 3 perguntas e ganhe até 50 pontos de Sabedoria hoje. Todo mundo recebe a mesma missão.
+            Leia o devocional e responda 10 perguntas para ganhar pontos de Sabedoria. Os pontos só entram quando você finaliza.
           </p>
           <Link
             to="/devocional-do-dia"
@@ -287,7 +287,7 @@ function QuizSection() {
             <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder o quiz de hoje</span>
             <ArrowRight size={22} />
           </Link>
-          <Link to="/sabedoria" className="mt-4 inline-block text-sm font-bold text-[var(--brand-strong)] underline-offset-4 hover:underline">Ver ranking completo</Link>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-[var(--brand-strong)]"><Link to="/quiz" className="underline-offset-4 hover:underline">Mais quizzes rápidos</Link><Link to="/sabedoria" className="underline-offset-4 hover:underline">Ver ranking completo</Link></div>
         </div>
         <div className="rise rounded-3xl bg-black/25 p-5 ring-1 ring-white/10 sm:p-7">
           <div className="mb-4 flex items-center justify-between">

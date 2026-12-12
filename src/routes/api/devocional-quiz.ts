@@ -12,12 +12,11 @@ function json(body: unknown, status = 200) {
 
 const READ_POINTS = 10;
 const RIGHT_POINTS = 10;
-const BONUS_POINTS = 10;
-const QUESTIONS_PER_QUIZ = 3;
+const BONUS_POINTS = 20;
+const QUESTIONS_PER_QUIZ = 10;
 /** Respostas conferidas durante um quiz ficam guardadas (sem pontos) com q = STAGE + número da pergunta. */
 const STAGE = 100;
 const qid = (di: number, qi: number) => STAGE + di * 10 + qi;
-const POOL_OTHERS = 21;
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -122,9 +121,12 @@ export const Route = createFileRoute("/api/devocional-quiz")({
             DEVOTIONALS.forEach((d, di) => {
               if (di !== idx) d.qs.forEach((_, qi) => others.push([di, qi]));
             });
-            const pool = [...today, ...shuffle(others).slice(0, POOL_OTHERS)].filter(([di, qi]) => !seen.has(qid(di, qi)));
+            // as perguntas do estudo de hoje entram sempre; o resto vem de outros estudos
+            const todayLeft = today.filter(([di, qi]) => !seen.has(qid(di, qi)));
+            const othersLeft = shuffle(others).filter(([di, qi]) => !seen.has(qid(di, qi)));
+            const pool = [...todayLeft, ...othersLeft.slice(0, Math.max(0, QUESTIONS_PER_QUIZ - todayLeft.length))];
             if (pool.length < QUESTIONS_PER_QUIZ) return json({ error: "Você já viu as perguntas de hoje. Volte amanhã para um novo quiz! 🙏" }, 400);
-            const picks = shuffle(pool).slice(0, QUESTIONS_PER_QUIZ);
+            const picks = shuffle(pool.slice(0, QUESTIONS_PER_QUIZ));
             const questions = picks.map(([di, qi]) => ({ q: DEVOTIONALS[di]!.qs[qi]!.q, o: DEVOTIONALS[di]!.qs[qi]!.o }));
             return json({ available: true, ...before, picks, questions });
           }

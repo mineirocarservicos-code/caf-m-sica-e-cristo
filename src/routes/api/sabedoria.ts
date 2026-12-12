@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Ranking de Sabedoria: quem mais fez o devocional e acertou o quiz. Mostra foto, nome, cidade e pontos.
+// Ranking de Sabedoria: quem mais fez o devocional e os quizzes. Mostra foto, nome, cidade e pontos.
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -45,6 +45,18 @@ export const Route = createFileRoute("/api/sabedoria")({
             cur.points += r.points;
             cur.days.add(r.day);
             sums.set(r.user_id, cur);
+          }
+          // quizzes rápidos: somam no mesmo ranking
+          let fq = db.from("wisdom_free").select("user_id,day,points").limit(100000);
+          if (period === "week") fq = fq.gte("day", weekStart());
+          const free = await fq;
+          if (!free.error) {
+            for (const r of (free.data ?? []) as { user_id: string; day: string; points: number }[]) {
+              const cur = sums.get(r.user_id) ?? { points: 0, days: new Set<string>() };
+              cur.points += r.points;
+              cur.days.add(r.day);
+              sums.set(r.user_id, cur);
+            }
           }
           const ordered = [...sums.entries()]
             .filter(([, v]) => v.points > 0)

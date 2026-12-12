@@ -43,6 +43,25 @@ export async function quizCheck(pick: [number, number], choice: number): Promise
   return j;
 }
 
+// ---- Quizzes rápidos por tema ----
+export type FreeRound = { picks: number[]; questions: { q: string; o: string[] }[]; used: number; cap: number };
+export type FreeResult = { correct: number; total: number; points: number; used: number; cap: number; capped: boolean };
+async function freePost<T>(body: unknown): Promise<T> {
+  const res = await fetch("/api/quiz-livre", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
+  const j = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new Error((j as { error?: string }).error ?? "Não foi possível continuar.");
+  return j;
+}
+export const freeStart = (theme: string) => freePost<FreeRound>({ action: "start", theme });
+export const freeCheck = (theme: string, pick: number, choice: number) => freePost<CheckResult>({ action: "check", theme, pick, choice });
+export const freeSubmit = (theme: string, picks: number[], choices: number[]) => freePost<FreeResult>({ action: "submit", theme, picks, choices });
+export async function freeUsage(): Promise<{ used: number; cap: number; perQuiz: number }> {
+  const res = await fetch("/api/quiz-livre", { headers: await authHeaders() });
+  const j = (await res.json().catch(() => ({}))) as { used: number; cap: number; perQuiz: number; error?: string };
+  if (!res.ok) throw new Error(j.error ?? "erro");
+  return j;
+}
+
 export type RankRow = { pos: number; name: string; photo: string | null; city: string | null; points: number; days: number; me: boolean };
 export type Ranking = { period: "week" | "all"; total: number; list: RankRow[]; me: RankRow | null };
 

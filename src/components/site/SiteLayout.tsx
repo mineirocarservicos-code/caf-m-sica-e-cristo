@@ -60,6 +60,7 @@ type Path =
   | "/planos"
   | "/criar"
   | "/sabedoria"
+  | "/quiz"
   | "/palavra"
   | "/conta";
 
@@ -91,6 +92,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
       { to: "/versiculo-do-dia", label: "Palavra do dia", icon: Sun },
       { to: "/devocional-do-dia", label: "Devocional + quiz", icon: Trophy },
+      { to: "/quiz", label: "Quizzes", icon: Trophy },
       { to: "/sabedoria", label: "Ranking Sabedoria", icon: Trophy },
       { to: "/devocional", label: "Devocionais", icon: BookOpen },
     ],

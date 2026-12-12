@@ -1,24 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, Loader2, Trophy, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { finalMsg, quizCheck, quizPost, quizState, rightMsg, wrongMsg, type CheckResult, type QuizState } from "@/lib/wisdom";
 import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
 import { makeQuizCard } from "@/lib/quizCard";
 
-const TOTAL = 3;
+const TOTAL = 10;
 
 /** Cartão e texto para compartilhar a nota. */
-export function useQuizShare(points: number, correct: number): SharePayload {
+export function useQuizShare(points: number, correct: number, total: number = TOTAL, label = "Quiz da Sabedoria"): SharePayload {
   const { profile } = useAuth();
   const name = profile?.name?.trim() || "Participante";
-  const url = typeof window !== "undefined" ? `${window.location.origin}/devocional-do-dia` : "https://cafemusicaecristo.com.br/devocional-do-dia";
+  const url = typeof window !== "undefined" ? `${window.location.origin}/quiz` : "https://cafemusicaecristo.com.br/quiz";
   return {
     title: "Quiz da Sabedoria — Café, Música e Cristo",
-    text: `Parabéns! Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus! 🙏\n\nMinha nota no Quiz da Sabedoria hoje: ${points} pontos (${correct} de ${TOTAL} acertos).\n\nFaça você também o quiz:`,
+    text: `Parabéns! Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus! 🙏\n\nMinha nota no ${label} hoje: ${points} pontos (${correct} de ${total} acertos).\n\nFaça você também o quiz:`,
     url,
-    getImage: () => makeQuizCard({ name, points, correct, total: TOTAL }),
+    getImage: () => makeQuizCard({ name, points, correct, total }),
     imageName: "quiz-sabedoria.png",
   };
 }
@@ -59,7 +59,7 @@ export function DailyQuiz({ index }: { index: number }) {
       </p>
       <h2 className="mt-1 text-2xl font-extrabold leading-tight">Ganhe pontos de Sabedoria</h2>
       <p className="mt-1 text-[15px] leading-relaxed text-[var(--text-muted)]">
-        Leia o devocional com calma e responda {total} perguntinhas. Ler vale 10 pontos, cada acerto vale 10, e quem acerta tudo leva mais 10. Se sair no meio, o quiz recomeça com outras perguntas.
+        Leia o devocional com calma e responda {total} perguntas, mais desafiadoras que os quizzes rápidos. Ler vale 10 pontos, cada acerto vale 10, e quem acerta tudo leva mais 20. Se sair no meio, o quiz recomeça com outras perguntas.
       </p>
 
       <div className="mt-4">
@@ -136,36 +136,84 @@ function Celebration({ count = 26, emojis = ["🙌", "💛", "🙏", "✨", "�
   );
 }
 
+export type RunnerApi = {
+  start: () => Promise<{ questions: { q: string; o: string[] }[]; done?: boolean }>;
+  check: (index: number, choice: number) => Promise<CheckResult>;
+  finish: (choices: number[]) => Promise<{ points: number; correct: number; total: number; note?: string }>;
+  /** Texto do cartão final. */
+  scoreLabel: string;
+  shareLabel: string;
+  /** Quantas perguntas (para a legenda). */
+  total: number;
+};
+
+/** Daily: o quiz do devocional (10 perguntas, vale no ranking). */
 function QuizModal({ index, onState, onClose }: { index: number; onState: (s: QuizState) => void; onClose: () => void }) {
+  const roundRef = useRef<QuizState | null>(null);
+  const api: RunnerApi = {
+    scoreLabel: "Sua nota no Quiz da Sabedoria de hoje",
+    shareLabel: "Quiz da Sabedoria",
+    total: TOTAL,
+    start: async () => {
+      const s = await quizPost({ action: "start" });
+      if (s.done) onState(s);
+      roundRef.current = s;
+      return { questions: s.questions ?? [], done: !!s.done };
+    },
+    check: (i, choice) => quizCheck(roundRef.current!.picks![i]!, choice),
+    finish: async () => {
+      if (roundRef.current?.done) {
+        const d = roundRef.current;
+        return { points: d.points ?? 0, correct: (d.answers ?? []).filter((a) => a.correct).length, total: TOTAL };
+      }
+      const s = await quizPost({ action: "submit", picks: roundRef.current!.picks! });
+      const { review: _r, ...rest } = s; void _r;
+      onState(rest);
+      return { points: s.points ?? 0, correct: (s.answers ?? []).filter((a) => a.correct).length, total: TOTAL };
+    },
+  };
+  return <QuizRunner api={api} index={index} onClose={onClose} />;
+}
+
+/** Roda um quiz (do devocional ou de um tema): pergunta, feedback na hora e cartão final. */
+export function QuizRunner({ api, index = 0, onClose }: { api: RunnerApi; index?: number; onClose: () => void }) {
   // Nada pontua até finalizar: se fechar ou voltar, o quiz recomeça com outras perguntas.
-  const [round, setRound] = useState<QuizState | null>(null);
+  const total = api.total;
+  const [questions, setQuestions] = useState<{ q: string; o: string[] }[]>([]);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<CheckResult | null>(null);
-  const [result, setResult] = useState<QuizState | null>(null);
-  const start = useMutation({ mutationFn: () => quizPost({ action: "start" }), onSuccess: (s) => { if (s.done) { onState(s); setResult(s); } else setRound(s); } });
-  const check = useMutation({ mutationFn: (v: { pick: [number, number]; choice: number }) => quizCheck(v.pick, v.choice), onSuccess: (r) => setFeedback(r) });
-  const submit = useMutation({
-    mutationFn: () => quizPost({ action: "submit", picks: round!.picks! }),
-    onSuccess: (s) => { const { review: _r, ...rest } = s; void _r; onState(rest); setResult(s); },
+  const [choices, setChoices] = useState<number[]>([]);
+  const [result, setResult] = useState<{ points: number; correct: number; total: number; note?: string } | null>(null);
+  const start = useMutation({
+    mutationFn: () => api.start(),
+    onSuccess: async (r) => {
+      if (r.done) setResult(await api.finish([]));
+      else setQuestions(r.questions);
+    },
   });
+  const check = useMutation({ mutationFn: (v: { i: number; choice: number }) => api.check(v.i, v.choice), onSuccess: (r) => setFeedback(r) });
+  const submit = useMutation({ mutationFn: (ch: number[]) => api.finish(ch), onSuccess: (r) => setResult(r) });
   useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const questions = round?.questions ?? [];
   const q = questions[step];
-  const correctCount = (result?.answers ?? []).filter((a) => a.correct).length;
-  const share = useQuizShare(result?.points ?? 0, correctCount);
+  const correctCount = result?.correct ?? 0;
+  const share = useQuizShare(result?.points ?? 0, correctCount, result?.total ?? total, api.shareLabel);
 
   const choose = (i: number) => {
-    if (feedback || check.isPending || !round?.picks) return;
+    if (feedback || check.isPending || !questions.length) return;
     setPicked(i);
-    check.mutate({ pick: round.picks[step]!, choice: i });
+    check.mutate({ i: step, choice: i });
   };
   const advance = () => {
+    const ch = [...choices, feedback!.choice];
     setFeedback(null);
     setPicked(null);
-    if (step + 1 >= TOTAL) submit.mutate();
-    else setStep(step + 1);
+    if (step + 1 >= total) submit.mutate(ch);
+    else {
+      setChoices(ch);
+      setStep(step + 1);
+    }
   };
 
   return (
@@ -178,16 +226,16 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
 
         {result ? (
           <div className="relative overflow-hidden pt-4 text-center">
-            <Celebration count={34} emojis={correctCount === TOTAL ? ["🏆", "🎉", "🙌", "💛", "✨"] : ["🙏", "💛", "✨", "🙌"]} />
+            <Celebration count={34} emojis={correctCount === result.total ? ["🏆", "🎉", "🙌", "💛", "✨"] : ["🙏", "💛", "✨", "🙌"]} />
             <div className="relative">
-              <span className="trophy-bounce mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)]/20 text-6xl">{correctCount === TOTAL ? "🏆" : "🙌"}</span>
+              <span className="trophy-bounce mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)]/20 text-6xl">{correctCount === result.total ? "🏆" : "🙌"}</span>
               <p className="pop-in mt-3 text-3xl font-extrabold">Parabéns!</p>
-              <p className="mt-1 text-lg font-bold text-[var(--brand-strong)]">{finalMsg(correctCount, TOTAL).title}</p>
+              <p className="mt-1 text-lg font-bold text-[var(--brand-strong)]">{finalMsg(correctCount, result.total).title}</p>
               <p className="mt-2 px-2 text-[15px] leading-relaxed text-[var(--text-muted)]">Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus. 🙏</p>
               <div className="mx-auto mt-4 rounded-3xl bg-[var(--surface-2)] px-4 py-4 ring-1 ring-[var(--brand)]/30">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">Sua nota no Quiz da Sabedoria</p>
-                <p className="pop-in mt-1 text-5xl font-extrabold text-[var(--brand-strong)]">{result.points ?? 0}<span className="ml-1 text-base font-bold text-[var(--text-muted)]">pontos</span></p>
-                <p className="mt-1 text-sm text-[var(--text-muted)]">{correctCount} de {TOTAL} acertos</p>
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">{api.scoreLabel}</p>
+                <p className="pop-in mt-1 text-5xl font-extrabold text-[var(--brand-strong)]">{result.points}<span className="ml-1 text-base font-bold text-[var(--text-muted)]">pontos</span></p>
+                <p className="mt-1 text-sm text-[var(--text-muted)]">{correctCount} de {result.total} acertos</p>{result.note && <p className="mt-1 text-xs text-[var(--gold)]">{result.note}</p>}
               </div>
               <ShareButton payload={share} label=" Compartilhar minha nota" size={17} className="mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]" />
               <Link to="/sabedoria" onClick={onClose} className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-sm font-bold">
@@ -210,7 +258,7 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
                 <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && feedback) ? "bg-[var(--brand)]" : i === step ? "bg-[var(--brand)]/50" : "bg-[var(--on)]/10"}`} />
               ))}
             </div>
-            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand-strong)]">Pergunta {step + 1} de {TOTAL}</p>
+            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand-strong)]">Pergunta {step + 1} de {total}</p>
             <p className="mt-1 text-xl font-extrabold leading-snug">{q.q}</p>
             <div className="mt-4 space-y-2">
               {q.o.map((o, i) => {
@@ -244,7 +292,7 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
                   <p className="mt-1 text-sm leading-relaxed text-[var(--text)]/85">{feedback.explain}</p>
                   <p className="mt-2 text-sm font-bold text-[var(--brand-strong)]">{feedback.correct ? "+10 pontos de Sabedoria ao finalizar" : "Sem pontos nesta, mas segue firme!"}</p>
                   <button type="button" onClick={advance} className="mt-3 inline-flex min-h-[46px] w-full items-center justify-center rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]">
-                    {step + 1 >= TOTAL ? "Finalizar e ver minha nota" : "Próxima pergunta"}
+                    {step + 1 >= total ? "Finalizar e ver minha nota" : "Próxima pergunta"}
                   </button>
                 </div>
               </div>
