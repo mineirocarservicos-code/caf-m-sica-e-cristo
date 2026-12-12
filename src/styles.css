@@ -768,6 +768,9 @@ body {
 .band-olive { --bg:#3f4a1f; --surface:#4a5726; --surface-2:#55632b; --surface-3:#617132; --text:#f6f1e3; --text-muted:#d9dfc2; --brand:#c9d98a; --brand-strong:#e0ebad; --brand-ink:#2b3314; --kicker:#e0c98a; --stroke:rgba(255,255,255,.18); }
 .band-sand { --bg:#f2ebdd; --surface:#fbf6ea; --surface-2:#e8dfcb; --surface-3:#ddd1ba; --text:#2a2118; --text-muted:#5e5140; --brand:#5f7a22; --brand-strong:#4a6118; --brand-ink:#fff8ea; --kicker:#7a5a22; --stroke:rgba(60,40,20,.16); --on:#2a2118; color-scheme:light; }
 
+/* Cartão escuro do livro dentro da faixa clara: textos claros para aparecer */
+.book-feature { --text:#f6eedf; --text-muted:#e2d4bb; --brand-strong:#a8c64e; --kicker:#e6b06a; --on:#ffffff; --stroke:rgba(255,255,255,.18); color: var(--text); }
+
 /* Entrada suave das seções (só onde o navegador suporta; sem custo de JS) */
 @keyframes rise-in { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @supports (animation-timeline: view()) {

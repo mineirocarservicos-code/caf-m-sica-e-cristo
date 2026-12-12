@@ -123,7 +123,7 @@ function Home() {
             <Link to="/livros" className="btn btn-outline lift">Ver toda a biblioteca</Link>
           </div>
 
-          <div className="band-graphite rise mt-10 overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
+          <div className="band-graphite book-feature rise mt-10 overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
             <div className="flex items-center gap-5 sm:gap-14">
               <div className="min-w-0 flex-1">
                 <p className="kicker">O livro</p>
