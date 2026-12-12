@@ -82,7 +82,8 @@ function Sobre() {
           </ul>
           <div className="rounded-2xl bg-[var(--brand)]/15 p-5 ring-1 ring-[var(--brand)]/40">
             <p className="display text-2xl font-semibold text-[var(--brand-strong)]">Plano grátis, e sempre será.</p>
-            <p className="mt-1 text-[15px]">Ou tenha acesso a todo o conteúdo por apenas <b>R$ 9,90</b>.</p>
+            <p className="mt-2 text-[15px]">Obtenha acesso a outros conteúdos exclusivos por apenas <b>R$ 9,90</b>.</p>
+            <p className="mt-1 text-[15px]">Leia todos os livros da biblioteca por <b>R$ 9,90</b>.</p>
             <Link to="/planos" className="btn btn-primary btn-sm mt-3">Ver os planos <ArrowRight size={15} /></Link>
           </div>
         </Block>
