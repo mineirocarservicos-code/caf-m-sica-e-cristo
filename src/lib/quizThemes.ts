@@ -36,5 +36,29 @@ export const QUIZ_THEMES: QuizTheme[] = [
   "title": "A vida de Jesus",
   "emoji": "✝️",
   "desc": "Do nascimento à ressurreição"
+ },
+ {
+  "id": "profetas",
+  "title": "Reis e Profetas",
+  "emoji": "👑",
+  "desc": "Os homens que falaram por Deus"
+ },
+ {
+  "id": "igreja",
+  "title": "Apóstolos e Igreja",
+  "emoji": "🕊️",
+  "desc": "Atos e as primeiras cartas"
+ },
+ {
+  "id": "lugares",
+  "title": "Lugares e números",
+  "emoji": "🗺️",
+  "desc": "Terras, cidades e números da Bíblia"
+ },
+ {
+  "id": "versiculos",
+  "title": "Versículos famosos",
+  "emoji": "📜",
+  "desc": "Complete a Palavra que você conhece"
  }
 ];
