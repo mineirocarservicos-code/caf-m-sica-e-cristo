@@ -100,6 +100,13 @@ export function TopShowcase({ songs }: { songs: Song[] }) {
   );
 }
 
+/** Cantor e compositor, um embaixo do outro (quebra linha se precisar). */
+const credits = (song: Song) => {
+  const singer = artistOf(song);
+  const comp = song.composer?.trim();
+  return comp && comp !== singer ? `${singer} · Composição: ${comp}` : singer;
+};
+
 const fmt = (t: number) => {
   const n = Math.max(0, Math.floor(t || 0));
   return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
@@ -124,7 +131,7 @@ export function TopPlayer({ songs }: { songs: Song[] }) {
   const pct = d > 0 ? Math.min(100, (t / d) * 100) : 0;
   const cover = fileUrl("covers", shown.cover_path);
   return (
-    <div className="relative overflow-hidden rounded-[1.75rem] bg-[#0a0705] ring-1 ring-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,.9)]">
+    <div className="relative overflow-hidden rounded-[1.5rem] bg-[#0a0705] ring-1 ring-white/10 shadow-[0_40px_80px_-40px_rgba(0,0,0,.9)]">
       {cover && <img src={cover} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-30 blur-3xl" />}
       <div className="absolute inset-0 bg-gradient-to-b from-black/30 to-black/70" />
       <div className="relative">
@@ -132,7 +139,7 @@ export function TopPlayer({ songs }: { songs: Song[] }) {
           <span className="flex items-center gap-2"><span className={`h-2 w-2 rounded-full ${playing ? "bg-[var(--brand-strong)]" : "bg-white/30"}`} />{playing ? "Tocando agora" : "Café, Música e Cristo · Top 10"}</span>
           <SoundBars bars={14} animated={playing} className="h-4 w-16 text-[var(--brand-strong)]" />
         </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 p-5 sm:p-7 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-10">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-3 sm:p-7 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] md:gap-10">
           {/* disco + controles */}
           <div>
             <div className="relative mx-auto w-full max-w-[420px] pr-[22%]">
@@ -173,22 +180,22 @@ export function TopPlayer({ songs }: { songs: Song[] }) {
           {/* fila */}
           <div>
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-[var(--text-muted)]">Fila · mais ouvidas</p>
-            <ol className="max-h-[520px] space-y-1 overflow-y-auto pr-1 [scrollbar-width:thin]">
+            <ol className="space-y-0.5 md:max-h-[520px] md:overflow-y-auto md:pr-1 [scrollbar-width:thin]">
               {songs.map((song, i) => {
                 const isCur = current?.id === song.id;
                 return (
                   <li key={song.id}>
-                    <button type="button" onClick={() => playSong(song)} className={`group flex w-full items-center gap-3 rounded-xl p-2 text-left transition hover:bg-white/10 ${isCur ? "bg-white/10" : ""}`}>
-                      <span className="flex w-6 shrink-0 justify-center text-sm font-bold tabular-nums text-[var(--text-muted)]">
+                    <button type="button" onClick={() => playSong(song)} className={`group flex w-full items-center gap-2 rounded-xl py-1.5 pl-0.5 pr-1 text-left transition hover:bg-white/10 ${isCur ? "bg-white/10" : ""}`}>
+                      <span className="flex w-5 shrink-0 justify-center text-sm font-bold tabular-nums text-[var(--text-muted)]">
                         {isCur && isPlaying ? <SoundBars bars={4} className="h-4 w-4 text-[var(--brand-strong)]" /> : i + 1}
                       </span>
-                      <Cover src={fileUrl("covers", song.cover_path)} alt={song.title} className="h-12 w-12 shrink-0 rounded-lg" />
+                      <Cover src={fileUrl("covers", song.cover_path)} alt={song.title} className="h-11 w-11 shrink-0 rounded-md" />
                       <span className="min-w-0 flex-1">
-                        <span className={`block truncate font-bold ${isCur ? "text-[var(--brand-strong)]" : ""}`}>{song.title}</span>
-                        <span className="block truncate text-sm text-[var(--text-muted)]">{artistOf(song)}</span>
+                        <span className={`block text-[15px] font-bold leading-tight ${isCur ? "text-[var(--brand-strong)]" : ""}`}>{song.title}</span>
+                        <span className="mt-0.5 block text-xs leading-snug text-[var(--text-muted)]">{credits(song)}</span>
                       </span>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 opacity-80 transition group-hover:bg-[var(--brand)] group-hover:opacity-100">
-                        {isCur && isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 opacity-80 transition group-hover:bg-[var(--brand)] group-hover:opacity-100">
+                        {isCur && isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
                       </span>
                     </button>
                   </li>
