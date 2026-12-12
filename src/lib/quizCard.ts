@@ -31,7 +31,7 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string
   return lines;
 }
 
-export async function makeQuizCard(o: { name: string; points: number; correct: number; total: number }): Promise<Blob> {
+export async function makeQuizCard(o: { name: string; points: number; correct: number; total: number; label?: string }): Promise<Blob> {
   const W = 1080;
   const H = 1350;
   const c = document.createElement("canvas");
@@ -63,52 +63,68 @@ export async function makeQuizCard(o: { name: string; points: number; correct: n
   ctx.fillStyle = "#9ab944";
   ctx.fillText("Cristo", W / 2 + ctx.measureText("Café, Música e ").width / 2 + 2, 270);
 
+  // convite: quem compartilha chama outra pessoa para fazer o teste
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `700 30px ${sans}`;
+  ctx.fillText("VEM FAZER COMIGO!", W / 2, 330);
   ctx.fillStyle = "#f7efe0";
-  ctx.font = `700 120px ${serif}`;
-  ctx.fillText("Parabéns!", W / 2, 440);
+  ctx.font = `700 100px ${serif}`;
+  ctx.fillText("Faça o teste", W / 2, 440);
+  ctx.fillStyle = "#9ab944";
+  ctx.fillText("comigo!", W / 2, 548);
   ctx.fillStyle = "#e6d9bf";
   ctx.font = `400 38px ${sans}`;
-  const blessing = wrap(ctx, "Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus.", 820);
-  blessing.forEach((l, i) => ctx.fillText(l, W / 2, 515 + i * 54));
+  ctx.fillText("Será que você acerta mais que eu?", W / 2, 620);
 
   // cartão da nota
   const x = 120;
-  const y = 700;
+  const y = 670;
   const w = W - 240;
-  const h = 360;
+  const h = 340;
   ctx.fillStyle = "rgba(255,255,255,.08)";
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 40);
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,.18)";
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(224,169,74,.55)";
+  ctx.lineWidth = 3;
   ctx.stroke();
   ctx.fillStyle = "#e0a94a";
-  ctx.font = `700 28px ${sans}`;
-  ctx.fillText("QUIZ DA SABEDORIA", W / 2, y + 62);
+  ctx.font = `700 26px ${sans}`;
+  ctx.fillText(`MINHA NOTA · ${(o.label ?? "QUIZ DA SABEDORIA").toUpperCase()}`, W / 2, y + 56);
   ctx.fillStyle = "#f7efe0";
-  ctx.font = `700 150px ${serif}`;
-  ctx.fillText(String(o.points), W / 2 - 40, y + 210);
-  ctx.font = `600 52px ${sans}`;
+  ctx.font = `700 140px ${serif}`;
+  const pts = String(o.points);
+  const ptsW = ctx.measureText(pts).width;
+  ctx.textAlign = "left";
+  const unitW = 190;
+  const startX = W / 2 - (ptsW + unitW) / 2;
+  ctx.fillText(pts, startX, y + 190);
+  ctx.font = `600 50px ${sans}`;
   ctx.fillStyle = "#9ab944";
-  ctx.fillText("pontos", W / 2 + ctx.measureText(String(o.points)).width * 0 + 215 + Math.max(0, String(o.points).length - 2) * 40, y + 210);
+  ctx.fillText("pontos", startX + ptsW + 20, y + 190);
+  ctx.textAlign = "center";
   ctx.fillStyle = "#e6d9bf";
-  ctx.font = `500 36px ${sans}`;
-  ctx.fillText(`${o.correct} de ${o.total} acertos hoje`, W / 2, y + 270);
+  ctx.font = `500 34px ${sans}`;
+  ctx.fillText(`${o.correct} de ${o.total} acertos`, W / 2, y + 250);
   ctx.fillStyle = "#f7efe0";
-  ctx.font = `700 40px ${sans}`;
+  ctx.font = `700 38px ${sans}`;
   const nm = o.name.length > 28 ? `${o.name.slice(0, 27)}…` : o.name;
-  ctx.fillText(nm, W / 2, y + 328);
+  ctx.fillText(nm, W / 2, y + 306);
 
-  ctx.fillStyle = "#f2ebdd";
-  ctx.font = `600 54px ${serif}`;
-  ctx.fillText("Faça você também o quiz!", W / 2, 1150);
+  // botão de chamada
+  ctx.fillStyle = "#7d9a32";
+  ctx.beginPath();
+  ctx.roundRect(150, 1075, W - 300, 100, 50);
+  ctx.fill();
+  ctx.fillStyle = "#fff8ea";
+  ctx.font = `800 42px ${sans}`;
+  ctx.fillText("Responda agora o quiz  →", W / 2, 1140);
   ctx.fillStyle = "#9ab944";
   ctx.font = `700 40px ${sans}`;
-  ctx.fillText("cafemusicaecristo.com.br", W / 2, 1220);
+  ctx.fillText("cafemusicaecristo.com.br", W / 2, 1235);
   ctx.fillStyle = "#b8ab94";
   ctx.font = `400 28px ${sans}`;
-  ctx.fillText("Para ler, ouvir e se apaixonar por Jesus", W / 2, 1280);
+  ctx.fillText("Para ler, ouvir e se apaixonar por Jesus", W / 2, 1290);
 
   return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))), "image/png"));
 }

@@ -17,9 +17,9 @@ export function useQuizShare(points: number, correct: number, total: number = TO
   const url = typeof window !== "undefined" ? `${window.location.origin}/quiz` : "https://cafemusicaecristo.com.br/quiz";
   return {
     title: "Quiz da Sabedoria — Café, Música e Cristo",
-    text: `Parabéns! Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus! 🙏\n\nMinha nota no ${label} hoje: ${points} pontos (${correct} de ${total} acertos).\n\nFaça você também o quiz:`,
+    text: `${points > 0 ? `Fiz ${points} pontos` : `Acertei ${correct} de ${total}`} no ${label} hoje (${correct} de ${total} acertos). 🙌\n\nVem fazer comigo o teste! Será que você acerta mais que eu? Que o seu dia seja abençoado por Jesus! 🙏\n\nResponda o quiz:`,
     url,
-    getImage: () => makeQuizCard({ name, points, correct, total }),
+    getImage: () => makeQuizCard({ name, points, correct, total, label }),
     imageName: "quiz-sabedoria.png",
   };
 }
