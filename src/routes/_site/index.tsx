@@ -83,6 +83,7 @@ function Home() {
 
       {/* Quiz + ranking */}
       <QuizSection />
+      <QuizFree />
 
       {/* 3. Música */}
       <section className="band-black py-16 sm:py-24">
@@ -259,6 +260,27 @@ function WordOfToday() {
               <div className="h-32 animate-pulse rounded-xl bg-white/10" />
             )}
           </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Quiz livre: gerar quiz de qualquer passagem ou escolher entre os prontos. */
+function QuizFree() {
+  return (
+    <section className="band-coffee relative overflow-x-clip py-16 sm:py-24">
+      <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8">
+        <div className="rise mx-auto max-w-2xl text-center">
+          <p className="kicker">Quiz livre</p>
+          <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">Responda, aprenda e fixe a Palavra</h2>
+          <p className="mt-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
+            Escolha entre quizzes prontos ou digite uma passagem da Bíblia e gere um quiz na hora. Não gostou? Gere outro, sempre com perguntas diferentes.
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-2 text-2xl" aria-hidden>🧔 🌱 ✨ 📖 🌍 ✝️</div>
+          <Link to="/quiz" className="lift mt-6 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#f2ebdd] px-8 text-base font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white">
+            Fazer um quiz <ArrowRight size={20} />
+          </Link>
         </div>
       </div>
     </section>

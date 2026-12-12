@@ -176,7 +176,7 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
 }
 
 /** Roda um quiz (do devocional ou de um tema): pergunta, feedback na hora e cartão final. */
-export function QuizRunner({ api, index = 0, onClose }: { api: RunnerApi; index?: number; onClose: () => void }) {
+export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerApi; index?: number; onClose: () => void; onAgain?: () => void }) {
   // Nada pontua até finalizar: se fechar ou voltar, o quiz recomeça com outras perguntas.
   const total = api.total;
   const [questions, setQuestions] = useState<{ q: string; o: string[] }[]>([]);
@@ -238,6 +238,9 @@ export function QuizRunner({ api, index = 0, onClose }: { api: RunnerApi; index?
                 <p className="mt-1 text-sm text-[var(--text-muted)]">{correctCount} de {result.total} acertos</p>{result.note && <p className="mt-1 text-xs text-[var(--gold)]">{result.note}</p>}
               </div>
               <ShareButton payload={share} label=" Compartilhar minha nota" size={17} className="mt-4 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-[15px] font-extrabold text-[var(--brand-ink)]" />
+              {onAgain && (
+                <button type="button" onClick={onAgain} className="mt-2 inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[var(--brand)] px-6 text-sm font-extrabold text-[var(--brand-strong)]">Gerar outro quiz</button>
+              )}
               <Link to="/sabedoria" onClick={onClose} className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-sm font-bold">
                 <Trophy size={16} /> Ver o ranking Sabedoria
               </Link>

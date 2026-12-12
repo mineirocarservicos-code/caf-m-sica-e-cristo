@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Trophy } from "lucide-react";
 import { useRef, useState } from "react";
+import { BookOpen, Sparkles } from "lucide-react";
+import { formatRef, getVerses, loadBooks, parseReference } from "@/lib/bible";
+import { generatePassageQuiz, type PassageQ } from "@/lib/passageQuiz";
 import { pageMeta } from "@/lib/ssr";
 import { useAuth } from "@/lib/authContext";
 import { QUIZ_THEMES, type QuizTheme } from "@/lib/quizThemes";
@@ -51,7 +54,9 @@ function QuizHub() {
         <ArrowRight size={18} className="shrink-0 text-white/80" />
       </Link>
 
-      <div className="mt-6 flex items-center justify-between gap-3">
+      <PassageStudio />
+
+      <div className="mt-8 flex items-center justify-between gap-3">
         <h2 className="text-sm font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Quizzes rápidos · 5 perguntas</h2>
         {usage.data && <span className="text-xs text-[var(--text-muted)]">Hoje: {usage.data.used}/{usage.data.cap} pts</span>}
       </div>
@@ -95,4 +100,82 @@ function ThemeQuiz({ theme, onClose }: { theme: QuizTheme; onClose: () => void }
     },
   };
   return <QuizRunner api={api} onClose={onClose} />;
+}
+
+const IDEAS = ["Salmos 23", "João 3", "Mateus 5", "Romanos 8", "Filipenses 4", "Lucas 15", "Isaías 40", "1 Coríntios 13"];
+
+/** Gera um quiz de qualquer passagem. Estudo livre: confere na hora, sem pontos no ranking. */
+function PassageStudio() {
+  const [text, setText] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [play, setPlay] = useState<{ label: string; qs: PassageQ[]; seed: number } | null>(null);
+  const last = useRef<{ label: string; verses: Awaited<ReturnType<typeof getVerses>> } | null>(null);
+
+  const generate = async (input: string) => {
+    setErr("");
+    if (!input.trim()) { setErr("Escreva uma passagem, por exemplo: João 3 ou Salmos 23:1-6."); return; }
+    setBusy(true);
+    try {
+      let src = last.current;
+      const books = await loadBooks();
+      const ref = parseReference(input, books);
+      if (!ref) { setErr("Não encontrei essa passagem. Tente assim: João 3 ou Salmos 23:1-6."); return; }
+      const label = formatRef(ref);
+      if (!src || src.label !== label) src = { label, verses: await getVerses(ref) };
+      last.current = src;
+      const qs = generatePassageQuiz(src.verses, label, 5);
+      if (qs.length < 3) { setErr("Essa passagem é curta demais para um quiz. Tente um capítulo inteiro."); return; }
+      setPlay({ label, qs, seed: Date.now() });
+    } catch {
+      setErr("Não consegui carregar a passagem agora. Tente de novo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const qsRef = useRef<PassageQ[]>([]);
+  qsRef.current = play?.qs ?? [];
+  const api: RunnerApi | null = play && {
+    scoreLabel: `Sua nota em ${play.label}`,
+    shareLabel: `Quiz ${play.label}`,
+    total: play.qs.length,
+    start: async () => ({ questions: play.qs.map((q) => ({ q: q.q, o: q.o })) }),
+    check: async (i, choice) => {
+      const k = qsRef.current[i]!;
+      return { ok: true, choice, correct: choice === k.a, answer: k.a, explain: k.e };
+    },
+    finish: async (choices) => ({
+      points: 0,
+      correct: choices.filter((c, i) => c === qsRef.current[i]?.a).length,
+      total: qsRef.current.length,
+      note: "Estudo livre: este quiz não vale pontos. Gere outro ou faça um quiz com pontos!",
+    }),
+  };
+
+  return (
+    <section className="mt-6 rounded-3xl bg-[var(--surface)] p-5 ring-1 ring-[var(--stroke)]">
+      <div className="flex items-center gap-2 text-[var(--brand-strong)]"><Sparkles size={18} /><span className="text-xs font-bold uppercase tracking-[0.16em]">Estude do seu jeito</span></div>
+      <h2 className="mt-1 text-xl font-bold">Gere um quiz da passagem que você quer estudar</h2>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">Escolha um capítulo ou versículos. Não gostou? Gere outro e saem perguntas diferentes.</p>
+      <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void generate(text); }}>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex.: João 3 ou Salmos 23:1-6" className="min-h-[48px] min-w-0 flex-1 rounded-full border border-[var(--stroke)] bg-[var(--surface-2)] px-4 text-[15px] outline-none focus:border-[var(--brand)]" />
+        <button type="submit" disabled={busy} className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-full bg-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-ink)] disabled:opacity-60"><BookOpen size={16} />{busy ? "Gerando…" : "Gerar quiz"}</button>
+      </form>
+      {err && <p className="mt-2 text-sm text-amber-400">{err}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {IDEAS.map((i) => (
+          <button key={i} type="button" onClick={() => { setText(i); void generate(i); }} className="rounded-full border border-[var(--stroke)] px-3 py-1.5 text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--surface-2)]">{i}</button>
+        ))}
+      </div>
+      {play && api && (
+        <QuizRunner
+          key={play.seed}
+          api={api}
+          onClose={() => setPlay(null)}
+          onAgain={() => void generate(play.label)}
+        />
+      )}
+    </section>
+  );
 }
