@@ -117,7 +117,7 @@ function QuizModal({ index, onState, onClose }: { index: number; onState: (s: Qu
   const start = useMutation({ mutationFn: () => quizPost({ action: "start" }), onSuccess: (s) => { if (s.done) { onState(s); setResult(s); } else setRound(s); } });
   const submit = useMutation({
     mutationFn: (ch: number[]) => quizPost({ action: "submit", picks: round!.picks!, choices: ch }),
-    onSuccess: (s) => { onState({ ...s, review: undefined }); setResult(s); },
+    onSuccess: (s) => { const { review: _r, ...rest } = s; void _r; onState(rest); setResult(s); },
   });
   useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
