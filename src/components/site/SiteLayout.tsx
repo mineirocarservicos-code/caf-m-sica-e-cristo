@@ -494,6 +494,8 @@ export function SiteFooter() {
 export function SiteLayout({ children }: { children?: ReactNode }) {
   const { current } = usePlayer();
   const wide = useRouterState({ select: (s) => s.location.pathname === "/" });
+  // nas telas dos jogos o menu de baixo some, para a tela ficar inteira
+  const inGame = useRouterState({ select: (s) => ["/jogo-memoria", "/jogo-carrinho", "/jogo-mimica"].includes(s.location.pathname.replace(/\/$/, "")) });
   const style = { "--player-h": current ? "88px" : "0px" } as CSSProperties;
   return (
     <div style={style} className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -509,8 +511,8 @@ export function SiteLayout({ children }: { children?: ReactNode }) {
         {children ?? <Outlet />}
       </main>
       {wide && <SiteFooter />}
-      <div className={current ? "h-[150px] md:h-[88px]" : "h-[72px] md:h-0"} />
-      <MobileNav />
+      {!inGame && <div className={current ? "h-[150px] md:h-[88px]" : "h-[72px] md:h-0"} />}
+      {!inGame && <MobileNav />}
     </div>
   );
 }
