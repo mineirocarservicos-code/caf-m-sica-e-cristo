@@ -286,6 +286,7 @@ function Carrinho() {
     const levelComplete = (s: G) => {
       phaseRef.current = "fase";
       s.score += 100;
+      s.lives = Math.min(MAX_LIVES, s.lives + 1);
       sfx("win");
       const nextName = LEVELS[(s.level + 1) % LEVELS.length]!.name + (s.level + 1 >= LEVELS.length ? ` · volta ${Math.floor((s.level + 1) / LEVELS.length) + 1}` : "");
       setFaseInfo({ done: s.level + 1, next: nextName });
@@ -746,7 +747,7 @@ function Carrinho() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
             <p className="text-6xl">🏁</p>
             <h2 className="text-2xl font-black text-white">Fase {faseInfo.done} completa!</h2>
-            <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus</p>
+            <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus · +1 vida ❤️</p>
             <p className="mt-3 text-xs uppercase tracking-widest text-white/60">Carregando a próxima fase</p>
             <p className="text-lg font-extrabold text-[#e0a94a]">{faseInfo.next}</p>
             <div className="mt-1 h-2 w-52 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#e0a94a]" style={{ animation: "cmcload 3.2s linear forwards" }} /></div>
@@ -795,7 +796,7 @@ function Carrinho() {
           getImage={() => makeGameCard({ game: "ESTRADA DE JERICÓ", emoji: "🚙", headline: `MINHA PONTUAÇÃO · ${dl.toUpperCase()}`, big: String(final.score), unit: "pontos", note: `Fase ${final.level} · ${final.fruits} frutas`, lines: [{ name: "Fase alcançada", value: String(final.level) }, { name: "Frutas colhidas", value: String(final.fruits) }, { name: "Estrelas", value: String(final.stars) }], url: window.location.origin })}
         />
       )}
-      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · sem vidas, acabou. A cada 10 frutas, TURBO! A cada 5 estrelas, +1 vida ❤️</p>
+      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · sem vidas, acabou. A cada 10 frutas, TURBO! A cada 5 estrelas e a cada fase, +1 vida ❤️</p>
     </div>
   );
 }
