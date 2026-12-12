@@ -1,4 +1,4 @@
-import { Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookMarked,
   BookOpen,
@@ -450,7 +450,7 @@ export function SiteFooter() {
     { to: "/planos", label: "Planos" },
   ];
   return (
-    <footer className="mt-20 border-t border-[var(--stroke)] bg-[var(--surface-2)]/60 px-5 pb-8 pt-12 text-sm text-[var(--text-muted)] sm:px-8">
+    <footer className="band-black px-5 pb-8 pt-14 text-sm text-[var(--text-muted)] sm:px-8">
       <div className="mx-auto max-w-[1180px]">
         <p className="display max-w-xl text-2xl font-semibold leading-snug text-[var(--text)] sm:text-3xl">
           Jesus é o centro. Jesus é o caminho. Jesus é o alvo.
@@ -496,6 +496,7 @@ export function SiteFooter() {
 /** Moldura das páginas públicas. */
 export function SiteLayout({ children }: { children?: ReactNode }) {
   const { current } = usePlayer();
+  const wide = useRouterState({ select: (s) => s.location.pathname === "/" });
   const style = { "--player-h": current ? "88px" : "0px" } as CSSProperties;
   return (
     <div style={style} className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
@@ -507,7 +508,7 @@ export function SiteLayout({ children }: { children?: ReactNode }) {
       </a>
       <MobileHeader />
       <TopBar />
-      <main id="conteudo" className="mx-auto min-w-0 max-w-[1180px] overflow-hidden md:min-h-[70vh]">
+      <main id="conteudo" className={wide ? "min-w-0 overflow-x-clip" : "mx-auto min-w-0 max-w-[1180px] overflow-hidden pb-16 md:min-h-[70vh]"}>
         {children ?? <Outlet />}
       </main>
       <SiteFooter />
