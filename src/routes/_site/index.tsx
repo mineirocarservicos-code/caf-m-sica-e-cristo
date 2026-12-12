@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, ListMusic, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { QuizChooser } from "@/components/site/QuizChooser";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
@@ -68,14 +68,6 @@ function Home() {
           <p className="rise mt-6 max-w-md text-lg leading-relaxed text-[var(--text)]/90 sm:text-xl">
             Coloque o fone, pegue seu café e tenha um momento a sós com Deus.
           </p>
-          <div className="rise mt-9 flex flex-wrap gap-3">
-            <Link to="/palavra" className="btn btn-primary lift !h-14 !gap-3 !px-8 !text-base shadow-[0_12px_30px_-10px_rgba(125,154,50,.7)]">
-              <Play size={18} fill="currentColor" /> Começar agora <ArrowRight size={18} />
-            </Link>
-            <Link to="/musicas" className="btn btn-outline lift !h-14 !gap-3 !px-8 !text-base !border-[#e0c98a]/60">
-              <Headphones size={18} /> Ouvir músicas <ArrowRight size={18} />
-            </Link>
-          </div>
         </div>
       </section>
 
