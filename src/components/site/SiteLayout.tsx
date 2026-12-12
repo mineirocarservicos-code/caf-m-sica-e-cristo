@@ -36,7 +36,7 @@ import { PushToggle } from "@/components/PushNotifications";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
 import { shareSite } from "@/lib/shareSite";
-import { SoundBars } from "./Decor";
+import { BrandMark, SoundBars } from "./Decor";
 
 // ---------------------------------------------------------------------------
 // Arquitetura de navegação: Música · Palavra · Conteúdo · Loja
@@ -129,29 +129,12 @@ export function Logo({ compact = false }: { compact?: boolean }) {
           else openAuth("generic", "login");
         }}
         aria-label={session ? "Minha conta" : "Entrar na minha conta"}
-        className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]"
+        className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
       >
         {photo ? (
           <img src={photo} alt="Sua foto" className="h-full w-full rounded-full object-cover" />
         ) : (
-          <>
-            <svg
-              viewBox="0 0 24 24"
-              width="19"
-              height="19"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--text)] text-[var(--bg)]">
-              <Music2 size={10} strokeWidth={3} />
-            </span>
-          </>
+          <BrandMark className="h-10 w-10" />
         )}
         {plan === "pro" && (
           <span
@@ -163,8 +146,8 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         )}
       </button>
       {!compact && (
-        <span className="truncate whitespace-nowrap text-base font-extrabold tracking-tight text-[var(--text)] sm:text-[17px]">
-          Café, Música <span className="text-[var(--brand)]">e</span> Cristo
+        <span className="display truncate whitespace-nowrap text-[17px] font-semibold tracking-tight text-[var(--text)] sm:text-lg">
+          Café, Música <span className="text-[var(--brand-strong)]">e Cristo</span>
         </span>
       )}
     </div>

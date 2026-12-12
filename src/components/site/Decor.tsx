@@ -189,3 +189,22 @@ export function LatinCross({ size = 24, className = "" }: { size?: number; class
     </svg>
   );
 }
+
+/** Marca do projeto: fones de ouvido, xícara de café e livro aberto. */
+export function BrandMark({ className = "", mono = false }: { className?: string; mono?: boolean }) {
+  const gold = mono ? "currentColor" : "#e0a94a";
+  const cream = mono ? "currentColor" : "#f2e3c4";
+  const green = mono ? "currentColor" : "#8aa83a";
+  return (
+    <svg viewBox="0 0 120 120" className={className} fill="none" aria-hidden="true">
+      <path d="M22 66V58a38 38 0 0 1 76 0v8" stroke={gold} strokeWidth="6" strokeLinecap="round" />
+      <rect x="14" y="58" width="12" height="26" rx="6" fill={green} />
+      <rect x="94" y="58" width="12" height="26" rx="6" fill={green} />
+      <path d="M52 30c-4-5 4-8 0-13M62 30c-4-5 4-8 0-13" stroke={gold} strokeWidth="3.5" strokeLinecap="round" />
+      <path d="M40 40h40v18a20 20 0 0 1-40 0V40Z" fill={cream} />
+      <path d="M80 44h6a8 8 0 0 1 0 16h-7" stroke={cream} strokeWidth="5" strokeLinecap="round" />
+      <path d="M14 82c14-5 30-3 46 6 16-9 32-11 46-6v12c-14-4-30-2-46 7-16-9-32-11-46-7V82Z" fill={gold} />
+      <path d="M16 100c14-3 30 0 44 8 14-8 30-11 44-8" stroke={green} strokeWidth="3.5" strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookMarked, BookOpen, Clapperboard, Disc3, ListMusic, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
@@ -11,7 +11,7 @@ import { pageMeta, safe } from "@/lib/ssr";
 import { HeroBanner } from "@/components/site/HeroBanner";
 import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
 import { ShareButton } from "@/components/site/ShareSheet";
-import { Vinyl } from "@/components/site/Decor";
+import { BrandMark } from "@/components/site/Decor";
 import { ErrorState, SongListSkeleton } from "@/components/site/States";
 import { fileUrl } from "@/lib/db";
 import { verseText } from "@/lib/dailyVerse";
@@ -44,35 +44,35 @@ function Home() {
   const bookList = books.data ?? [];
   const mainBook = [...bookList].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? bookList[bookList.length - 1];
   const otherBooks = bookList.filter((b) => b.id !== mainBook?.id);
-  const heroImage = banners.data?.[0] ? fileUrl("covers", banners.data[0].image_path) : null;
 
   return (
     <div>
       {/* 1. Abertura cinematográfica */}
       <section className="band-black relative isolate overflow-hidden">
-        {heroImage ? (
-          <img src={heroImage} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-70" />
-        ) : (
-          <div className="absolute inset-0 -z-20 bg-[radial-gradient(70%_90%_at_82%_30%,#6b4a2c_0%,#2c2118_45%,#101110_100%)]" />
-        )}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#101110] via-[#101110]/40 to-[#101110]/30" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#101110]/90 via-[#101110]/40 to-transparent" />
-        {!heroImage && (
-          <div className="pointer-events-none absolute -right-24 top-1/2 -z-10 hidden w-[560px] -translate-y-1/2 opacity-90 md:block">
-            <Vinyl label="/capas/capa-cafe-musica-e-cristo.jpg" spinning className="w-full" />
-          </div>
-        )}
-        <div className="mx-auto flex min-h-[560px] max-w-[1180px] flex-col justify-end px-5 pb-14 pt-28 sm:min-h-[680px] sm:px-8 sm:pb-24">
-          <p className="rise text-xs font-bold uppercase tracking-[0.3em] text-[var(--brand)]">Para ler, ouvir e se apaixonar por Jesus</p>
-          <h1 className="display rise mt-5 max-w-[11ch] text-[clamp(3.4rem,13vw,8rem)] font-bold leading-[0.95] tracking-tight">
-            Café, Música e Cristo
+        <div className="absolute inset-0 -z-30 bg-[radial-gradient(80%_60%_at_85%_12%,#8a5a26_0%,#3a2514_38%,#0d0905_80%)]" />
+        <img src="/hero.jpg" alt="" fetchPriority="high" onError={(e) => { e.currentTarget.style.display = "none"; }} className="absolute inset-0 -z-20 h-full w-full object-cover" />
+        <img src="/hero-base.jpg" alt="" loading="eager" className="absolute inset-x-0 bottom-0 -z-20 h-[34%] w-full object-cover object-left opacity-90 [mask-image:linear-gradient(to_top,black_55%,transparent)]" />
+        <BrandMark className="pointer-events-none absolute -right-10 top-10 -z-10 w-[300px] opacity-[0.13] sm:right-[6%] sm:top-1/2 sm:w-[480px] sm:-translate-y-1/2" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0d0905]/85 via-[#0d0905]/35 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-t from-[#0d0905] to-transparent" />
+        <div className="mx-auto flex min-h-[600px] max-w-[1180px] flex-col justify-center px-5 pb-40 pt-20 sm:min-h-[700px] sm:px-8 sm:pb-44">
+          <p className="rise max-w-md border-l-[3px] border-[var(--brand)] pl-4 text-xs font-bold uppercase leading-relaxed tracking-[0.28em] text-[var(--gold)]">
+            Para ler, ouvir e se apaixonar por Jesus
+          </p>
+          <h1 className="display rise mt-6 max-w-[11ch] text-[clamp(3.4rem,13vw,7.5rem)] font-bold leading-[0.96] tracking-tight text-[#f7efe0]">
+            Café, Música e <span className="text-[var(--brand-strong)]">Cristo</span>
           </h1>
-          <p className="rise mt-6 max-w-md text-lg leading-relaxed text-[var(--text)]/85 sm:text-xl">
+          <svg viewBox="0 0 240 12" className="mt-1 h-3 w-48 text-[var(--brand)]" aria-hidden="true"><path d="M2 8C50 3 120 2 238 5" stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" /></svg>
+          <p className="rise mt-6 max-w-md text-lg leading-relaxed text-[var(--text)]/90 sm:text-xl">
             Coloque o fone, pegue seu café e tenha um momento a sós com Deus.
           </p>
           <div className="rise mt-9 flex flex-wrap gap-3">
-            <Link to="/palavra" className="btn btn-primary lift !h-14 !px-9 !text-base">Começar agora</Link>
-            <Link to="/musicas" className="btn btn-outline lift !h-14 !px-8 !text-base">Ouvir músicas</Link>
+            <Link to="/palavra" className="btn btn-primary lift !h-14 !gap-3 !px-8 !text-base shadow-[0_12px_30px_-10px_rgba(125,154,50,.7)]">
+              <Play size={18} fill="currentColor" /> Começar agora <ArrowRight size={18} />
+            </Link>
+            <Link to="/musicas" className="btn btn-outline lift !h-14 !gap-3 !px-8 !text-base !border-[#e0c98a]/60">
+              <Headphones size={18} /> Ouvir músicas <ArrowRight size={18} />
+            </Link>
           </div>
         </div>
       </section>
