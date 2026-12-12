@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookMarked, BookOpen, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
 import type { ReactNode } from "react";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
@@ -111,43 +111,48 @@ function Home() {
         </div>
       </section>
 
-      {/* 4. Livros */}
-      <section className="band-coffee py-16 sm:py-24">
+      {/* 4. Biblioteca */}
+      <section className="band-graphite py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-          <div className="grid items-center gap-10 sm:grid-cols-[minmax(0,330px)_1fr] sm:gap-16">
-            <div className="rise mx-auto w-[66%] max-w-[330px] sm:w-full">
-              {mainBook ? (
-                <Link to="/ler/$slug" params={{ slug: mainBook.slug }} aria-label={`Abrir ${mainBook.title}`} className="lift block">
+          <div className="rise flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="kicker">Biblioteca</p>
+              <h2 className="display mt-2 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Para ler com calma</h2>
+            </div>
+            <Link to="/livros" className="btn btn-outline lift">Ver toda a biblioteca</Link>
+          </div>
+
+          <div className="rise mt-10 overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#4a3120,#1a110b)] p-6 ring-1 ring-white/10 sm:p-12">
+            <div className="flex items-center gap-5 sm:gap-14">
+              <div className="min-w-0 flex-1">
+                <p className="kicker">O livro</p>
+                <h3 className="mt-2 text-[1.7rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+                  Conheça o livro <span className="text-[var(--brand-strong)]">Café, Música e Cristo</span>
+                </h3>
+                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-lg">
+                  Para ler e também ouvir: cada capítulo nasce de uma música autoral.
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link to="/livros" className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
+                  <Link to="/loja" className="btn btn-outline lift">Ir para a loja</Link>
+                </div>
+              </div>
+              {mainBook && (
+                <Link
+                  to="/ler/$slug"
+                  params={{ slug: mainBook.slug }}
+                  aria-label={`Abrir ${mainBook.title}`}
+                  className="w-[34%] max-w-[240px] shrink-0 -rotate-3 transition duration-500 hover:rotate-0"
+                >
                   <BookMockup book={mainBook} />
                 </Link>
-              ) : (
-                <div className="flex aspect-[148/210] items-center justify-center rounded bg-[var(--surface-3)]"><BookOpen className="text-[var(--brand)]" /></div>
               )}
             </div>
-            <div className="rise">
-              <p className="kicker">Livraria</p>
-              <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Café, Música e Cristo</h2>
-              <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-[var(--text)]/90">
-                Cada capítulo nasce de uma música autoral. Você lê a mensagem, medita na Palavra e, pelo QR Code, ouve a canção que inspirou a página.
-              </p>
-              <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-[var(--text-muted)]">
-                Um convite para fazer uma pausa a sós com Deus, como quem toma um café sem pressa.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                {mainBook && (
-                  <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift">Folhear o livro</Link>
-                )}
-                <Link to="/livro" className="btn btn-outline lift">Conhecer o livro</Link>
-                <Link to="/loja" className="btn btn-outline lift">Ir para a loja</Link>
-              </div>
-            </div>
           </div>
+
           {otherBooks.length > 0 && (
-            <div className="mt-16 border-t border-[var(--stroke)] pt-10">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <h3 className="display text-2xl font-semibold">Mais para ler</h3>
-                <Link to="/livros" className="section-link">Ver todos</Link>
-              </div>
+            <div className="mt-14">
+              <h3 className="display mb-5 text-2xl font-semibold">Mais livros</h3>
               <BooksCarousel books={otherBooks} />
             </div>
           )}
