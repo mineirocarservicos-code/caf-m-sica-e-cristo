@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
 import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
@@ -266,21 +266,64 @@ function WordOfToday() {
   );
 }
 
-/** Quiz livre: gerar quiz de qualquer passagem ou escolher entre os prontos. */
+const TEASERS = [
+  { q: "Quem foi lançado na cova dos leões por orar a Deus?", o: ["Daniel", "Josué", "Jonas", "Elias"], a: 0 },
+  { q: "Quantos pães Jesus usou para alimentar os cinco mil?", o: ["Três", "Cinco", "Sete", "Doze"], a: 1 },
+  { q: "Em qual cidade Jesus nasceu?", o: ["Nazaré", "Jerusalém", "Belém", "Cafarnaum"], a: 2 },
+  { q: "Quem construiu a arca por ordem de Deus?", o: ["Moisés", "Noé", "Abraão", "Davi"], a: 1 },
+];
+
+/** Quiz livre: um mini jogo de verdade na tela inicial (prova rápida) + níveis por tema. */
 function QuizFree() {
+  const [n, setN] = useState(0);
+  const [pick, setPick] = useState<number | null>(null);
+  const t = TEASERS[n % TEASERS.length]!;
+  const done = pick !== null;
+  const right = pick === t.a;
   return (
     <section className="band-coffee relative overflow-x-clip py-16 sm:py-24">
-      <div className="relative mx-auto max-w-[1180px] px-5 sm:px-8">
-        <div className="rise mx-auto max-w-2xl text-center">
-          <p className="kicker">Quiz livre</p>
-          <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">Responda, aprenda e fixe a Palavra</h2>
-          <p className="mt-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-            Escolha entre quizzes prontos ou digite uma passagem da Bíblia e gere um quiz na hora. Não gostou? Gere outro, sempre com perguntas diferentes.
+      <div className="pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden style={{ backgroundImage: "radial-gradient(circle at 20% 20%, #fff 0 2px, transparent 3px), radial-gradient(circle at 70% 60%, #fff 0 2px, transparent 3px)", backgroundSize: "46px 46px" }} />
+      <div className="relative mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-8 md:grid-cols-[1fr_1fr] md:gap-16">
+        <div className="rise">
+          <p className="kicker">Jogo de sabedoria</p>
+          <h2 className="display mt-2 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">Quanto você sabe da Bíblia?</h2>
+          <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[var(--text-muted)]">
+            Perguntas rápidas, acertos que valem pontos e um ranking para subir. Escolha um tema ou digite uma passagem e gere o seu quiz na hora.
           </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-2 text-2xl" aria-hidden>🧔 🌱 ✨ 📖 🌍 ✝️</div>
-          <Link to="/quiz" className="lift mt-6 inline-flex h-14 items-center justify-center gap-2 rounded-full bg-[#f2ebdd] px-8 text-base font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white">
-            Fazer um quiz <ArrowRight size={20} />
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-extrabold">
+            <span className="rounded-full bg-white/10 px-3 py-1.5">⚡ 5 perguntas</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5">🏆 Pontos no ranking</span>
+            <span className="rounded-full bg-white/10 px-3 py-1.5">🔁 Sempre um quiz novo</span>
+          </div>
+          <Link to="/quiz" className="lift mt-7 flex h-16 w-full max-w-md items-center justify-between rounded-2xl bg-[#f2ebdd] px-6 text-lg font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white">
+            <span className="flex items-center gap-3">🎮 Jogar agora</span>
+            <ArrowRight size={22} />
           </Link>
+        </div>
+        <div className="rise rounded-3xl bg-black/30 p-5 ring-1 ring-white/10 sm:p-7">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-[var(--text-muted)]">
+            <span>Teste rápido</span>
+            <span>{(n % TEASERS.length) + 1}/{TEASERS.length}</span>
+          </div>
+          <p className="mt-3 text-xl font-bold leading-snug">{t.q}</p>
+          <div className="mt-4 grid gap-2">
+            {t.o.map((o, i) => {
+              const cls = !done ? "border-white/15 bg-white/5 hover:bg-white/10" : i === t.a ? "border-green-400 bg-green-500/20" : i === pick ? "border-red-400/70 bg-red-500/15" : "border-white/10 bg-white/5 opacity-60";
+              return (
+                <button key={o} type="button" disabled={done} onClick={() => setPick(i)} className={`flex min-h-[50px] items-center gap-3 rounded-2xl border-2 px-4 text-left text-[15px] font-semibold transition ${cls}`}>
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-extrabold">{"ABCD"[i]}</span>
+                  {o}
+                  {done && i === t.a && <span className="ml-auto">✅</span>}
+                </button>
+              );
+            })}
+          </div>
+          {done && (
+            <div className="pop-in mt-4 flex items-center justify-between gap-3">
+              <p className="text-sm font-bold">{right ? "Glória a Deus, acertou! 🙌" : "Quase! A resposta certa está em verde. 💛"}</p>
+              <button type="button" onClick={() => { setPick(null); setN(n + 1); }} className="shrink-0 rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-extrabold text-[var(--brand-ink)]">Próxima</button>
+            </div>
+          )}
         </div>
       </div>
     </section>
