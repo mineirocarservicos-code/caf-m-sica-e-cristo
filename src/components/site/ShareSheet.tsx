@@ -149,7 +149,7 @@ export function ShareSheet({
       type="button"
       onClick={onClick}
       disabled={!!busy}
-      className="flex w-full items-center gap-4 rounded-xl p-3 text-left transition hover:bg-white/5 disabled:opacity-60"
+      className="flex w-full items-center gap-4 rounded-xl p-3 text-left transition hover:bg-[var(--on)]/5 disabled:opacity-60"
     >
       <span
         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white"
@@ -167,15 +167,15 @@ export function ShareSheet({
   return (
     <Portal>
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center"
+      className="theme-dark fixed inset-0 z-[70] flex items-end justify-center sm:items-center"
       onClick={(e) => e.stopPropagation()}
     >
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-[var(--surface-2)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-[var(--on)]/25 sm:hidden" />
         <div className="mb-2 flex items-center justify-between px-1">
           <p className="text-lg font-bold">Compartilhar</p>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--on)]/10">
             <X size={20} />
           </button>
         </div>

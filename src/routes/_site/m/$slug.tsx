@@ -183,7 +183,7 @@ function Lyrics({ text }: { text: string }) {
   const long = lines.length > 14;
   const shown = open || !long ? text.trim() : lines.slice(0, 12).join("\n");
   return (
-    <section className="rounded-2xl bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
+    <section className="theme-dark rounded-2xl text-[var(--text)] bg-[linear-gradient(160deg,oklch(0.42_0.07_55),oklch(0.28_0.04_50))] p-6 sm:p-10">
       <h2 className="mb-4 flex items-center gap-2 text-lg font-bold">
         <Mic2 size={20} /> Letra
       </h2>

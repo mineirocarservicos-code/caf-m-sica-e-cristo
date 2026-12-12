@@ -131,8 +131,8 @@ export function InstallBanner() {
   };
 
   return (
-    <div className="fixed inset-x-2 top-2 z-[65] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
-      <div className="w-full max-w-md rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-top duration-300">
+    <div className="theme-dark fixed inset-x-2 top-2 z-[65] flex justify-center sm:inset-x-auto sm:right-4 sm:top-4">
+      <div className="w-full max-w-md rounded-2xl bg-[var(--surface-2)] p-4 text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-top duration-300">
         <div className="flex items-start gap-3">
           <MiniLogo size={44} />
           <div className="min-w-0 flex-1">
@@ -141,7 +141,7 @@ export function InstallBanner() {
               Abra direto da tela do celular, em tela cheia, com o versículo do dia sempre à mão.
             </p>
           </div>
-          <button type="button" onClick={close} aria-label="Fechar" className="-mr-1 -mt-1 rounded-full p-1.5 hover:bg-white/10">
+          <button type="button" onClick={close} aria-label="Fechar" className="-mr-1 -mt-1 rounded-full p-1.5 hover:bg-[var(--on)]/10">
             <X size={18} />
           </button>
         </div>

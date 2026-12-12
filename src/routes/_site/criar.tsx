@@ -46,7 +46,7 @@ function Criar() {
       </div>
 
       {!ready ? null : isPro ? (
-        <div className="mt-6">
+        <div className="theme-dark mt-6 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
           <StudioApp />
         </div>
       ) : (

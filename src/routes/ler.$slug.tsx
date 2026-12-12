@@ -188,12 +188,12 @@ function Ler() {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">
       {/* cabeçalho */}
-      <header className="relative z-30 flex items-center gap-2 border-b border-white/5 bg-[var(--bg)]/95 px-2 py-2 backdrop-blur">
+      <header className="relative z-30 flex items-center gap-2 border-b border-[var(--on)]/5 bg-[var(--bg)]/95 px-2 py-2 backdrop-blur">
         <button
           type="button"
           onClick={back}
           aria-label="Voltar"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-[var(--on)]/10"
         >
           <ArrowLeft size={22} />
         </button>
@@ -248,7 +248,7 @@ function Ler() {
             footer={(c) => {
               if (locked) return <LockFooter kind={need ?? "account"} onAction={askAccess} preview={preview} ctl={c} />;
               return (
-              <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+              <footer className="relative z-30 border-t border-[var(--on)]/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
                 {/* barra de progresso, como no player */}
                 <input
                   type="range"
@@ -265,7 +265,7 @@ function Ler() {
                       type="button"
                       onClick={() => setTocOpen(true)}
                       aria-label="Sumário"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-[var(--on)]/10"
                     >
                       <List size={22} />
                     </button>
@@ -315,7 +315,7 @@ function Ler() {
                       }}
                       aria-label={bookmark.page === Math.min(page, total - 1) + 1 ? "Tirar o marcador desta página" : "Marcar esta página"}
                       aria-pressed={bookmark.page === Math.min(page, total - 1) + 1}
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-white/10 ${bookmark.page === Math.min(page, total - 1) + 1 ? "text-[var(--brand)]" : ""}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-[var(--on)]/10 ${bookmark.page === Math.min(page, total - 1) + 1 ? "text-[var(--brand)]" : ""}`}
                     >
                       <Bookmark size={22} fill={bookmark.page === Math.min(page, total - 1) + 1 ? "currentColor" : "none"} />
                     </button>
@@ -360,7 +360,7 @@ function ChapterSong({ song, onPlay }: { song: Song | null; onPlay: (id: string)
     <button
       type="button"
       onClick={play}
-      className="flex max-w-full items-center gap-2 rounded-full bg-[var(--surface-2)]/95 py-1.5 pl-1.5 pr-4 text-left shadow-lg ring-1 ring-white/10 backdrop-blur"
+      className="flex max-w-full items-center gap-2 rounded-full bg-[var(--surface-2)]/95 py-1.5 pl-1.5 pr-4 text-left shadow-lg ring-1 ring-[var(--on)]/10 backdrop-blur"
       aria-label={playing ? `Pausar ${song.title}` : `Ouvir ${song.title}`}
     >
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)]">
@@ -397,7 +397,7 @@ function TocSheet({
     activeRef.current?.scrollIntoView({ block: "center" });
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+    <div className="theme-dark fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
       <div
         className="flex max-h-[80dvh] w-full max-w-md flex-col rounded-t-3xl bg-[var(--surface)] pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
@@ -407,7 +407,7 @@ function TocSheet({
             <CoffeeCup className="h-7 w-7 text-[var(--brand)]" />
             <p className="text-lg font-extrabold">Sumário</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--on)]/10">
             <X size={20} />
           </button>
         </div>
@@ -432,7 +432,7 @@ function TocSheet({
                 ref={i === active ? activeRef : undefined}
                 type="button"
                 onClick={() => onPick(e.page)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-white/5 ${
+                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[var(--on)]/5 ${
                   i === active ? "bg-[var(--brand)]/15" : ""
                 }`}
               >
@@ -474,7 +474,7 @@ function LockFooter({
       ? "Crie sua conta grátis para folhear este livro"
       : "Só quem é Pro folheia este livro";
   return (
-    <footer className="relative z-30 border-t border-white/5 bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+    <footer className="relative z-30 border-t border-[var(--on)]/5 bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
       <div className="mx-auto flex max-w-md flex-col items-center gap-2 text-center">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <Lock size={16} className="shrink-0 text-[var(--brand)]" />

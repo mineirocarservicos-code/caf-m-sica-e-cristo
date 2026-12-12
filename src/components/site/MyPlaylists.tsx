@@ -96,7 +96,7 @@ function PlaylistCard({ playlist }: { playlist: MyPlaylist }) {
                       type="button"
                       aria-label={`Tirar ${s.title} da playlist`}
                       onClick={() => removeSong.mutate({ playlistId: playlist.id, songId: s.id })}
-                      className="rounded-full p-2 text-[var(--text-muted)] hover:bg-white/10"
+                      className="rounded-full p-2 text-[var(--text-muted)] hover:bg-[var(--on)]/10"
                     >
                       <X size={16} />
                     </button>
@@ -177,7 +177,7 @@ export function MyPlaylists({ compact = false }: { compact?: boolean }) {
               setAdding((v) => !v);
               setOpenList(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-white/5"
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-[var(--brand)] hover:bg-[var(--on)]/5"
           >
             <Plus size={16} /> Nova playlist
           </button>
@@ -256,12 +256,12 @@ function AddToPlaylistSheet({ songId, onClose }: { songId: string; onClose: () =
   const inList = new Set(has.data ?? []);
   return (
     <Portal>
-    <div className="fixed inset-0 z-[75] flex items-end justify-center sm:items-center">
+    <div className="theme-dark fixed inset-0 z-[75] flex items-end justify-center sm:items-center">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/70" />
       <div className="relative max-h-[80dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl sm:rounded-3xl">
         <div className="mb-3 flex items-center justify-between">
           <p className="text-lg font-extrabold">Adicionar à playlist</p>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--on)]/10">
             <X size={20} />
           </button>
         </div>
@@ -278,7 +278,7 @@ function AddToPlaylistSheet({ songId, onClose }: { songId: string; onClose: () =
                         ? removeSong.mutate({ playlistId: p.id, songId })
                         : addSong.mutate({ playlistId: p.id, songId })
                     }
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5"
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-[var(--on)]/5"
                   >
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "border border-[var(--stroke)]"}`}

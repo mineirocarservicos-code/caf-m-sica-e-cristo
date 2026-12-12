@@ -18,7 +18,7 @@ export function BookMockup({ book, className = "" }: { book: Book; className?: s
           <BookOpen size={26} className="text-[var(--brand)]" />
         </span>
       )}
-      <span className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/40 via-white/10 to-transparent" />
+      <span className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/40 via-[var(--on)]/10 to-transparent" />
     </div>
   );
 }

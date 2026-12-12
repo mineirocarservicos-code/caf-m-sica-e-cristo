@@ -287,7 +287,7 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
           {isPro ? (
             <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">Ativo</span>
           ) : (
-            <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">R$ 9,90 / 30 dias</span>
+            <span className="rounded-full bg-[var(--on)]/10 px-3 py-1 text-xs font-semibold">R$ 9,90 / 30 dias</span>
           )}
         </div>
         <BenefitList items={PRO_BENEFITS} />
@@ -295,7 +295,7 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
           <>
             <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por Pix e você fica Pro por 30 dias. Para continuar, é só pagar de novo.</p>
             {pix ? (
-              <div className="mt-3 rounded-2xl bg-white/5 p-4 text-center">
+              <div className="mt-3 rounded-2xl bg-[var(--on)]/5 p-4 text-center">
                 <p className="font-bold">Pague R$ 9,90 por Pix</p>
                 {pix.qr && <img alt="QR Code do Pix" src={`data:image/png;base64,${pix.qr}`} className="mx-auto mt-3 h-44 w-44 rounded-xl bg-white p-2" />}
                 <button
@@ -386,14 +386,14 @@ export function AuthModals() {
   const isPlans = gate.kind === "plans" && !welcome;
   const t = welcome ? PRO_TEXT.welcome :  isPlans ? PRO_TEXT[gate.reason] : REASON_TEXT[gate.reason];
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div className="theme-dark fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={closeGate} className="absolute inset-0 bg-black/75 backdrop-blur-sm" />
       <div
         role="dialog"
         aria-label={t.title}
-        className="dark-scroll relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]"
+        className="dark-scroll relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]"
       >
-        <button type="button" onClick={closeGate} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-white/10">
+        <button type="button" onClick={closeGate} aria-label="Fechar" className="absolute right-3 top-3 z-10 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
           <X size={18} />
         </button>
         <div className="bg-gradient-to-b from-[var(--brand)]/20 to-transparent px-6 pb-2 pt-8 text-center">

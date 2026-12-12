@@ -26,10 +26,10 @@ export function PageHeader({
 }) {
   const tint = useDominantColor(cover);
   return (
-    <div style={{ background: `linear-gradient(180deg, ${tint} 0%, transparent 100%)` }}>
+    <div style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${tint} 26%, var(--bg)) 0%, transparent 100%)` }}>
       <div
         className="px-4 pb-6 pt-8 sm:px-8 sm:pt-16"
-        style={{ background: `linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.25) 100%)` }}
+        
       >
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-end">
           <div className={`relative shrink-0 ${vinyl ? "mr-16 sm:mr-20" : ""}`}>

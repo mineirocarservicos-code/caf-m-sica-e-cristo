@@ -206,7 +206,7 @@ export function PlayerBar() {
       )}
       {/* Celular: mini player flutuante acima do menu */}
       <div
-        className={`fixed inset-x-2 z-40 md:hidden ${inAdmin ? "bottom-2" : "bottom-[calc(64px+env(safe-area-inset-bottom))]"}`}
+        className={`theme-dark fixed inset-x-2 z-40 md:hidden ${inAdmin ? "bottom-2" : "bottom-[calc(64px+env(safe-area-inset-bottom))]"}`}
         onTouchStart={(e) => {
           startX.current = e.touches[0]!.clientX;
           startY.current = e.touches[0]!.clientY;
@@ -261,7 +261,7 @@ export function PlayerBar() {
               type="button"
               onClick={toggle}
               aria-label={isPlaying ? "Pausar" : "Tocar"}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--on)]/60"
             >
               {buffering && isPlaying ? (
                 <Loader2 size={22} className="animate-spin" />
@@ -276,19 +276,19 @@ export function PlayerBar() {
               onClick={close}
               aria-label="Fechar player"
               title="Fechar"
-              className="-ml-1 flex h-9 w-8 shrink-0 items-center justify-center rounded-full opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-white/60"
+              className="-ml-1 flex h-9 w-8 shrink-0 items-center justify-center rounded-full opacity-80 outline-none hover:opacity-100 focus-visible:ring-2 focus-visible:ring-[var(--on)]/60"
             >
               <X size={20} />
             </button>
           </div>
-          <div className="h-[2px] bg-white/20">
+          <div className="h-[2px] bg-[var(--on)]/20">
             <div className="h-full bg-[var(--text)]" style={{ width: `${pct}%` }} />
           </div>
         </div>
       </div>
 
       {/* Computador: barra completa */}
-      <div className="fixed inset-x-0 bottom-0 z-40 hidden h-[88px] items-center gap-4 bg-[var(--bg)] px-4 text-[var(--text)] md:flex">
+      <div className="theme-dark fixed inset-x-0 bottom-0 z-40 hidden h-[88px] items-center gap-4 bg-[var(--bg)] px-4 text-[var(--text)] md:flex">
         <div className="flex w-[30%] min-w-0 items-center gap-3">
           <button type="button" onClick={() => setExpanded(true)} aria-label="Abrir player" className="group relative">
             <Cover src={current.coverUrl} alt={current.title} className="h-14 w-14 rounded-md" />
@@ -368,7 +368,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
 
   return (
     <div
-      className="dark-scroll fixed inset-0 z-50 overflow-y-auto text-[var(--text)] animate-in slide-in-from-bottom duration-300"
+      className="dark-scroll theme-dark fixed inset-0 z-50 overflow-y-auto text-[var(--text)] animate-in slide-in-from-bottom duration-300"
       style={{ background: `linear-gradient(180deg, ${tint} 0%, var(--bg) 85%)` }}
     >
       <div className="mx-auto flex min-h-full max-w-md flex-col px-6 pb-10 pt-[max(1rem,env(safe-area-inset-top))] lg:max-w-5xl">
@@ -377,7 +377,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
             type="button"
             onClick={() => setExpanded(false)}
             aria-label="Fechar player"
-            className="rounded-full p-2 hover:bg-white/10"
+            className="rounded-full p-2 hover:bg-[var(--on)]/10"
           >
             <ChevronDown size={28} />
           </button>
@@ -411,7 +411,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                     },
             }}
             size={22}
-            className="rounded-full p-2 hover:bg-white/10"
+            className="rounded-full p-2 hover:bg-[var(--on)]/10"
           />
         </div>
 
@@ -488,7 +488,7 @@ function FullPlayer({ tint, onComment }: { tint: string; onComment: () => void }
                       <button
                         type="button"
                         onClick={() => playQueue(queue, i)}
-                        className={`flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-white/10 ${i === index ? "bg-white/10" : ""}`}
+                        className={`flex w-full items-center gap-3 rounded-md p-2 text-left hover:bg-[var(--on)]/10 ${i === index ? "bg-[var(--on)]/10" : ""}`}
                       >
                         <Cover src={t.coverUrl} alt="" className="h-10 w-10 rounded" />
                         <span className={`leading-snug ${i === index ? "font-semibold text-[var(--brand)]" : ""}`}>

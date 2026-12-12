@@ -35,7 +35,7 @@ export function SectionHero({
   children?: ReactNode;
 }) {
   return (
-    <div className="bg-[linear-gradient(180deg,oklch(0.38_0.06_55)_0%,transparent_100%)] px-4 pb-6 pt-10 sm:px-8 sm:pt-14">
+    <div className="bg-[linear-gradient(180deg,var(--surface-2)_0%,transparent_100%)] px-4 pb-6 pt-10 sm:px-8 sm:pt-14">
       <div className="flex items-center gap-4">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--brand)] text-[var(--brand-ink)] sm:h-16 sm:w-16">
           <Icon size={28} />

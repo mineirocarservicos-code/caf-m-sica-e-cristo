@@ -60,10 +60,21 @@ type Path =
   | "/planos"
   | "/criar"
   | "/sabedoria"
+  | "/palavra"
   | "/conta";
 
 type NavItem = { to: Path; label: string; icon: LucideIcon };
 
+/** Menu principal (5 itens): no topo no computador e na barra de baixo no celular. */
+export const MAIN_NAV: { to: Path; label: string; icon: LucideIcon }[] = [
+  { to: "/", label: "Início", icon: Home },
+  { to: "/musicas", label: "Música", icon: Music2 },
+  { to: "/palavra", label: "Palavra", icon: BookMarked },
+  { to: "/livros", label: "Livros", icon: BookOpenText },
+  { to: "/loja", label: "Loja", icon: ShoppingBag },
+];
+
+/** Todo o resto fica em menus secundários, dentro de cada área. */
 export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Música",
@@ -71,37 +82,34 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/musicas", label: "Buscar músicas", icon: Search },
       { to: "/lancamentos", label: "Lançamentos", icon: Disc3 },
       { to: "/playlists", label: "Playlists", icon: ListMusic },
+      { to: "/podcast", label: "Podcast e ministrações", icon: Mic },
     ],
   },
   {
     title: "Palavra",
     items: [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
-      { to: "/versiculo-do-dia", label: "Versículo do dia", icon: Sun },
+      { to: "/versiculo-do-dia", label: "Palavra do dia", icon: Sun },
       { to: "/devocional-do-dia", label: "Devocional + quiz", icon: Trophy },
-      { to: "/devocional", label: "Devocional", icon: BookOpen },
+      { to: "/sabedoria", label: "Ranking Sabedoria", icon: Trophy },
+      { to: "/devocional", label: "Devocionais", icon: BookOpen },
     ],
   },
   {
-    title: "Conteúdo",
+    title: "Livros",
     items: [
       { to: "/livro", label: "O livro", icon: BookOpen },
       { to: "/livros", label: "Ler o e-book", icon: BookOpenText },
-      { to: "/podcast", label: "Podcast", icon: Mic },
-      { to: "/blog", label: "Blog", icon: Newspaper },
-      { to: "/sobre", label: "Sobre o projeto", icon: Info },
     ],
   },
   {
-    title: "Sabedoria e criar",
+    title: "Mais",
     items: [
-      { to: "/sabedoria", label: "Ranking Sabedoria", icon: Trophy },
+      { to: "/blog", label: "Blog", icon: Newspaper },
       { to: "/criar", label: "Criar vídeos (Pro)", icon: Sparkles },
+      { to: "/sobre", label: "Sobre o projeto", icon: Info },
+      { to: "/loja", label: "Loja", icon: ShoppingBag },
     ],
-  },
-  {
-    title: "Loja",
-    items: [{ to: "/loja", label: "Produtos", icon: ShoppingBag }],
   },
 ];
 
@@ -259,47 +267,48 @@ function MenuEnd({ className, onDone }: { className: string; onDone?: () => void
   );
 }
 
-const sideLink =
-  "flex items-center gap-3 rounded-lg px-3 py-2 text-[15px] font-medium text-[var(--text-muted)] transition hover:bg-white/[0.04] hover:text-[var(--text)]";
-const sideActive = { className: "!text-[var(--text)] bg-white/[0.06]" };
-
-function Sidebar() {
+function TopBar() {
+  const [open, setOpen] = useState(false);
+  const link =
+    "rounded-full px-4 py-2 text-[15px] font-semibold text-[var(--text-muted)] transition hover:text-[var(--text)]";
   return (
-    <aside
-      aria-label="Menu principal"
-      className="dark-scroll sticky top-2 hidden h-[calc(100vh-1rem-var(--player-h))] w-[272px] shrink-0 flex-col overflow-y-auto rounded-xl bg-[var(--surface)] px-3 py-5 md:flex"
-    >
-      <div className="px-3 pb-5">
-        <Logo />
-      </div>
-      <nav className="space-y-5">
-        <Link to="/" activeOptions={{ exact: true }} className={sideLink} activeProps={sideActive}>
-          <Home size={19} /> Início
-        </Link>
-        {NAV_GROUPS.map((g) => (
-          <div key={g.title}>
-            <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-muted)]/70">
-              {g.title}
-            </p>
-            <ul className="space-y-0.5">
-              {g.items.map((item) => (
-                <li key={item.to}>
-                  <Link to={item.to} className={sideLink} activeProps={sideActive}>
-                    <item.icon size={18} /> {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+    <>
+      <header className="sticky top-0 z-30 hidden border-b border-[var(--stroke)] bg-[var(--bg)]/90 backdrop-blur md:block">
+        <div className="mx-auto flex h-[68px] max-w-[1180px] items-center gap-6 px-8">
+          <Link to="/" className="shrink-0" aria-label="Início">
+            <Logo />
+          </Link>
+          <nav aria-label="Menu principal" className="mx-auto flex items-center gap-1">
+            {MAIN_NAV.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeOptions={{ exact: item.to === "/" }}
+                className={link}
+                activeProps={{ className: "!text-[var(--text)] bg-[var(--surface-2)]" }}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link to="/musicas" aria-label="Buscar músicas" className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] hover:bg-[var(--surface-2)]">
+              <Search size={19} />
+            </Link>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              aria-label="Mais opções"
+              aria-expanded={open}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] hover:bg-[var(--surface-2)]"
+            >
+              <MenuIcon size={20} />
+            </button>
           </div>
-        ))}
-      </nav>
-      <div className="mt-auto space-y-1 border-t border-[var(--stroke)] pt-4">
-        <AccountItems className={`${sideLink} w-full`} />
-        <PushToggle className={`${sideLink} w-full text-left`} />
-        <InstallItem className={`${sideLink} w-full`} />
-        <MenuEnd className={`${sideLink} w-full`} />
-      </div>
-    </aside>
+        </div>
+      </header>
+      <MobileMenu open={open} onClose={() => setOpen(false)} />
+    </>
   );
 }
 
@@ -307,7 +316,7 @@ function MobileHeader() {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-[var(--bg)]/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
+      <header className="fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--stroke)] bg-[var(--bg)]/95 px-4 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur md:hidden">
         <Logo />
         <div className="flex shrink-0 items-center gap-2">
           <Link
@@ -340,12 +349,12 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   const row = "flex w-full items-center gap-3 py-2.5 pl-1 text-[15px] text-[var(--text-muted)] transition hover:text-[var(--text)]";
   return (
-    <div className="fixed inset-0 z-[60] md:hidden">
-      <button type="button" aria-label="Fechar menu" onClick={onClose} className="absolute inset-0 bg-black/60" />
+    <div className="fixed inset-0 z-[60]">
+      <button type="button" aria-label="Fechar menu" onClick={onClose} className="absolute inset-0 bg-black/40" />
       <div
         role="dialog"
         aria-label="Menu"
-        className="dark-scroll absolute inset-x-0 top-0 max-h-[88vh] overflow-y-auto rounded-b-2xl bg-[var(--surface)] px-5 pb-5 pt-[max(0.625rem,env(safe-area-inset-top))] shadow-2xl animate-in slide-in-from-top duration-200"
+        className="dark-scroll absolute inset-x-0 top-0 max-h-[88vh] overflow-y-auto rounded-b-2xl bg-[var(--surface)] px-5 pb-5 pt-[max(0.625rem,env(safe-area-inset-top))] shadow-2xl animate-in slide-in-from-top duration-200 md:inset-x-auto md:right-6 md:top-[72px] md:max-h-[80vh] md:w-[400px] md:rounded-2xl md:pt-3 md:ring-1 md:ring-[var(--stroke)]"
       >
         <div className="flex items-center justify-between py-0.5">
           <Logo />
@@ -399,28 +408,21 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 function MobileNav() {
-  const items: { to: Path; label: string; icon: LucideIcon }[] = [
-    { to: "/", label: "Início", icon: Home },
-    { to: "/musicas", label: "Músicas", icon: Music2 },
-    { to: "/biblia", label: "Palavra", icon: BookMarked },
-    { to: "/loja", label: "Loja", icon: ShoppingBag },
-    { to: "/livros", label: "Livros", icon: BookOpenText },
-  ];
   return (
     <nav
       aria-label="Navegação"
-      className="fixed inset-x-0 bottom-0 z-[46] border-t border-white/5 bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-[46] border-t border-[var(--stroke)] bg-[var(--bg)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
       <div className="grid grid-cols-5">
-        {items.map((item) => (
+        {MAIN_NAV.map((item) => (
           <Link
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.to === "/" }}
-            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-[var(--text-muted)]"
-            activeProps={{ className: "!text-[var(--text)] font-semibold" }}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-medium text-[var(--text-muted)]"
+            activeProps={{ className: "!text-[var(--brand)] font-semibold" }}
           >
-            <item.icon size={22} />
+            <item.icon size={22} strokeWidth={1.8} />
             {item.label}
           </Link>
         ))}
@@ -438,15 +440,32 @@ export function SiteFooter() {
     { url: settings.whatsapp, label: "WhatsApp", icon: MessageCircle },
     { url: settings.email ? `mailto:${settings.email}` : "", label: "E-mail", icon: Mail },
   ].filter((s) => s.url);
+  const links: { to: Path; label: string }[] = [
+    { to: "/musicas", label: "Música" },
+    { to: "/palavra", label: "Palavra" },
+    { to: "/livros", label: "Livros" },
+    { to: "/loja", label: "Loja" },
+    { to: "/blog", label: "Blog" },
+    { to: "/sobre", label: "O projeto" },
+    { to: "/planos", label: "Planos" },
+  ];
   return (
-    <footer className="mt-12 border-t border-[var(--stroke)] px-4 pb-6 pt-8 text-sm text-[var(--text-muted)] sm:mt-16 sm:px-8 sm:pb-8 sm:pt-10">
-      <div className="grid gap-8 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
-        <div>
-          <Logo />
-          <p className="mt-3 max-w-xs">{settings.footer_text}</p>
-          <SoundBars bars={24} animated={false} className="mt-4 hidden h-5 w-36 text-[var(--brand)]/50 md:block" />
+    <footer className="mt-20 border-t border-[var(--stroke)] bg-[var(--surface-2)]/60 px-5 pb-8 pt-12 text-sm text-[var(--text-muted)] sm:px-8">
+      <div className="mx-auto max-w-[1180px]">
+        <p className="display max-w-xl text-2xl font-semibold leading-snug text-[var(--text)] sm:text-3xl">
+          Jesus é o centro. Jesus é o caminho. Jesus é o alvo.
+        </p>
+        <p className="mt-3 max-w-md">{settings.footer_text}</p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-6">
+          <nav aria-label="Links do rodapé" className="flex flex-wrap gap-x-6 gap-y-2">
+            {links.map((l) => (
+              <Link key={l.to} to={l.to} className="font-semibold hover:text-[var(--text)]">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
           {socials.length > 0 && (
-            <div className="mt-5 flex gap-2">
+            <div className="flex gap-2">
               {socials.map((s) => (
                 <a
                   key={s.label}
@@ -455,7 +474,7 @@ export function SiteFooter() {
                   rel="noreferrer"
                   aria-label={s.label}
                   title={s.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--surface-2)] text-[var(--text)] transition hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--stroke)] text-[var(--text)] transition hover:bg-[var(--brand)] hover:text-[var(--brand-ink)]"
                 >
                   <s.icon size={18} />
                 </a>
@@ -463,32 +482,12 @@ export function SiteFooter() {
             </div>
           )}
         </div>
-        {/* no celular o menu já está no topo: o rodapé fica enxuto */}
-        <div className="hidden gap-6 md:grid md:grid-cols-4 lg:contents">
-          {NAV_GROUPS.map((g) => (
-            <div key={g.title}>
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-[var(--text)]">{g.title}</p>
-              <ul className="space-y-1.5">
-                {g.items.map((item) => (
-                  <li key={item.to}>
-                    <Link to={item.to} className="hover:text-[var(--text)]">
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <div className="mt-8 flex items-center justify-between border-t border-[var(--stroke)] pt-5 text-xs">
+          <span>© {new Date().getFullYear()} Café, Música e Cristo</span>
+          <Link to="/admin" className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]">
+            <Lock size={12} /> Painel
+          </Link>
         </div>
-      </div>
-      <div className="mt-6 flex items-center justify-between border-t border-[var(--stroke)] pt-5 text-xs md:mt-10">
-        <span>© {new Date().getFullYear()} Café, Música e Cristo</span>
-        <Link
-          to="/admin"
-          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 transition hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
-        >
-          <Lock size={12} /> Painel
-        </Link>
       </div>
     </footer>
   );
@@ -507,16 +506,11 @@ export function SiteLayout({ children }: { children?: ReactNode }) {
         Pular para o conteúdo
       </a>
       <MobileHeader />
-      <div className="md:flex md:gap-2 md:p-2">
-        <Sidebar />
-        <main
-          id="conteudo"
-          className="min-w-0 flex-1 overflow-hidden md:min-h-[calc(100vh-1rem-var(--player-h))] md:rounded-xl md:bg-[var(--surface)]"
-        >
-          {children ?? <Outlet />}
-          <SiteFooter />
-        </main>
-      </div>
+      <TopBar />
+      <main id="conteudo" className="mx-auto min-w-0 max-w-[1180px] overflow-hidden md:min-h-[70vh]">
+        {children ?? <Outlet />}
+      </main>
+      <SiteFooter />
       <div className={current ? "h-[150px] md:h-[88px]" : "h-[72px] md:h-0"} />
       <MobileNav />
     </div>

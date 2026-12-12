@@ -433,7 +433,7 @@ function MemberCard() {
             : `Como você é Pro, pode convidar 1 amigo: ele ganha 30 dias de Pro grátis ao criar a conta pelo seu card, ou digitando o seu código${invite ? `: ${invite.code.toUpperCase()}` : ""}.`}
         </p>
       )}
-      <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-white/10">
+      <div className="mx-auto mt-4 aspect-[9/16] w-full max-w-[280px] overflow-hidden rounded-2xl bg-[var(--surface-2)] ring-1 ring-[var(--on)]/10">
         {preview ? (
           <img src={preview} alt="Sua credencial de membro" className="h-full w-full" />
         ) : (

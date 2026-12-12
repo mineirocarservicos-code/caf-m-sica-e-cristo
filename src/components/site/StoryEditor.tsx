@@ -323,11 +323,11 @@ export function StoryEditor({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex flex-col bg-[var(--bg)] text-[var(--text)]"
+      className="theme-dark fixed inset-0 z-[80] flex flex-col bg-[var(--bg)] text-[var(--text)]"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-center justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+        <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--on)]/10">
           <X size={24} />
         </button>
         <p className="font-bold">Compartilhar no Status</p>
@@ -417,7 +417,7 @@ export function StoryEditor({
                 {peaks.map((v, i) => (
                   <span
                     key={i}
-                    className="flex-1 rounded-full bg-white/25"
+                    className="flex-1 rounded-full bg-[var(--on)]/25"
                     style={{ height: `${Math.round(v * 80)}%` }}
                   />
                 ))}

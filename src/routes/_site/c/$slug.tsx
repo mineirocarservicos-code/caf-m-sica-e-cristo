@@ -44,7 +44,7 @@ function CategoryPage() {
 
   return (
     <div>
-      <div className="px-4 pb-6 pt-14 sm:px-8 sm:pt-20" style={{ background: `linear-gradient(180deg, ${color} 0%, transparent 100%)` }}>
+      <div className="px-4 pb-6 pt-14 sm:px-8 sm:pt-20" style={{ background: `linear-gradient(180deg, color-mix(in oklab, ${color} 26%, var(--bg)) 0%, transparent 100%)` }}>
         <p className="text-sm font-bold">Categoria</p>
         <h1 className="page-title mt-1">{cat.data.name}</h1>
         {cat.data.description && <p className="mt-3 text-[var(--text)]/85">{cat.data.description}</p>}

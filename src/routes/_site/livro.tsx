@@ -50,7 +50,7 @@ function Livro() {
   return (
     <div>
       {/* apresentação */}
-      <section className="bg-[radial-gradient(120%_100%_at_0%_0%,oklch(0.42_0.07_55)_0%,oklch(0.24_0.03_50)_55%,transparent_100%)] px-4 pb-10 pt-10 sm:px-8 sm:pt-14">
+      <section className="bg-[linear-gradient(180deg,var(--surface-2)_0%,transparent_100%)] px-4 pb-10 pt-10 sm:px-8 sm:pt-14">
         <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
           <div className="max-w-xl">
             <p className="kicker">O livro</p>
@@ -124,7 +124,7 @@ function Livro() {
           <Link
             to="/loja/$slug"
             params={{ slug: String(bookProduct["slug"]) }}
-            className="group mt-10 flex items-center gap-4 rounded-2xl border border-white/10 p-5 transition hover:bg-white/5"
+            className="group mt-10 flex items-center gap-4 rounded-2xl border border-[var(--on)]/10 p-5 transition hover:bg-[var(--on)]/5"
           >
             <ShoppingBag size={20} className="shrink-0 text-[var(--brand)]" />
             <span className="flex-1 font-bold">Quero o livro impresso</span>
@@ -133,7 +133,7 @@ function Livro() {
         ) : (
           <Link
             to="/loja"
-            className="group mt-10 flex items-center gap-4 rounded-2xl border border-white/10 p-5 transition hover:bg-white/5"
+            className="group mt-10 flex items-center gap-4 rounded-2xl border border-[var(--on)]/10 p-5 transition hover:bg-[var(--on)]/5"
           >
             <ShoppingBag size={20} className="shrink-0 text-[var(--brand)]" />
             <span className="flex-1 font-bold">Quero o livro impresso</span>

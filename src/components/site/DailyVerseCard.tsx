@@ -78,7 +78,7 @@ export function DailyVerseCard() {
   return (
     <article
       onClick={() => void navigate({ to: "/versiculo-do-dia" })}
-      className="relative cursor-pointer overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#3a2414_0%,#1a110b_60%,#120d0a_100%)] text-[var(--text)] ring-1 ring-white/5 transition hover:ring-white/15"
+      className="theme-dark relative cursor-pointer overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#3a2414_0%,#1a110b_60%,#120d0a_100%)] text-[var(--text)] ring-1 ring-[var(--on)]/5 transition hover:ring-[var(--on)]/15"
     >
       {bg && (
         <>
@@ -111,7 +111,7 @@ export function DailyVerseCard() {
         </blockquote>
 
         {/* ação */}
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
+        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--on)]/10 pt-4">
           <span className="text-sm text-[var(--text-muted)]">Mensagem e leitura do dia</span>
           <Link
             to="/versiculo-do-dia"

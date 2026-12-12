@@ -127,7 +127,7 @@ export function HeroBanner({ banners }: { banners: Banner[] }) {
                 type="button"
                 aria-label={`Banner ${i + 1}`}
                 onClick={() => setIndex(i)}
-                className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-2 bg-white/50"}`}
+                className={`h-2 rounded-full transition-all ${i === index ? "w-6 bg-white" : "w-2 bg-[var(--on)]/50"}`}
               />
             ))}
           </div>

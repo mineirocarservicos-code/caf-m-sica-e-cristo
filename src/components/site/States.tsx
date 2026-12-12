@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 /** Bloco cinza animado no lugar do conteúdo enquanto carrega. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-white/[0.06] ${className}`} />;
+  return <div aria-hidden="true" className={`animate-pulse rounded-lg bg-[var(--on)]/[0.06] ${className}`} />;
 }
 
 /** Lista de músicas carregando (mesmo formato das linhas reais). */
@@ -120,7 +120,7 @@ export function ErrorState({
 /** Quando não há nada para mostrar. */
 export function EmptyState({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed border-white/10 px-6 py-10 text-center">
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-[var(--on)]/10 px-6 py-10 text-center">
       {icon && <span className="text-[var(--text-muted)]">{icon}</span>}
       <p className="mt-3 font-bold">{title}</p>
       {text && <p className="mt-1 max-w-sm text-sm text-[var(--text-muted)]">{text}</p>}

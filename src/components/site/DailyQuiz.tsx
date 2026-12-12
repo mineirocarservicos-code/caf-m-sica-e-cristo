@@ -119,10 +119,10 @@ function QuizModal({ index, state, onState, onClose }: { index: number; state: Q
   };
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4">
+    <div className="theme-dark fixed inset-0 z-[95] flex items-end justify-center p-0 sm:items-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
-      <div role="dialog" aria-label="Quiz do dia" className="dark-scroll relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full bg-black/20 p-2 hover:bg-white/10">
+      <div role="dialog" aria-label="Quiz do dia" className="dark-scroll relative max-h-[94dvh] w-full max-w-md overflow-y-auto rounded-t-[2rem] bg-[var(--surface)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in slide-in-from-bottom duration-300 sm:rounded-[2rem]">
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full bg-black/20 p-2 hover:bg-[var(--on)]/10">
           <X size={18} />
         </button>
 
@@ -143,7 +143,7 @@ function QuizModal({ index, state, onState, onClose }: { index: number; state: Q
           <div className="pt-2">
             <div className="flex items-center gap-2 pr-10">
               {extra.qs.map((_, i) => (
-                <span key={i} className={`h-1.5 flex-1 rounded-full ${i < view || (i === view && ans) ? "bg-[var(--brand)]" : i === view ? "bg-[var(--brand)]/50" : "bg-white/10"}`} />
+                <span key={i} className={`h-1.5 flex-1 rounded-full ${i < view || (i === view && ans) ? "bg-[var(--brand)]" : i === view ? "bg-[var(--brand)]/50" : "bg-[var(--on)]/10"}`} />
               ))}
             </div>
             <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand)]">Pergunta {view + 1} de {total}</p>
@@ -158,13 +158,13 @@ function QuizModal({ index, state, onState, onClose }: { index: number; state: Q
                     ? "border-green-400 bg-green-500/20"
                     : chosen
                       ? "border-amber-400 bg-amber-500/15"
-                      : "border-white/10 opacity-60"
+                      : "border-[var(--on)]/10 opacity-60"
                   : chosen
                     ? "border-[var(--brand)] bg-[var(--brand)]/15"
-                    : "border-white/10 hover:border-[var(--brand)]/60";
+                    : "border-[var(--on)]/10 hover:border-[var(--brand)]/60";
                 return (
                   <button key={i} type="button" disabled={!!ans || send.isPending} onClick={() => choose(i)} className={`flex min-h-[52px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-[15px] font-semibold transition ${cls}`}>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-extrabold">{"ABCD"[i]}</span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--on)]/10 text-xs font-extrabold">{"ABCD"[i]}</span>
                     <span className="flex-1">{o}</span>
                     {isRight && <Check size={18} className="text-green-300" />}
                   </button>

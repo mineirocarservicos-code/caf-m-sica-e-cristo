@@ -371,7 +371,7 @@ export function CommentsSheet({
   if (!open) return null;
   return (
     <Portal>
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
+    <div className="theme-dark fixed inset-0 z-[60] flex items-end justify-center sm:items-center">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/60" />
       <div className="relative flex max-h-[85vh] w-full max-w-lg flex-col rounded-t-2xl bg-[var(--surface-2)] text-[var(--text)] shadow-2xl animate-in slide-in-from-bottom duration-200 sm:rounded-2xl">
         <div className="flex items-center justify-between border-b border-[var(--stroke)] p-4">
@@ -379,7 +379,7 @@ export function CommentsSheet({
             <p className="text-lg font-bold">Comentários</p>
             <p className="truncate text-sm text-[var(--text-muted)]">{title}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-white/10">
+          <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--on)]/10">
             <X size={22} />
           </button>
         </div>

@@ -49,7 +49,7 @@ function Sobre() {
 
   return (
     <div>
-      <header className="bg-[radial-gradient(120%_100%_at_0%_0%,oklch(0.42_0.07_55)_0%,oklch(0.24_0.03_50)_55%,transparent_100%)] px-4 pb-8 pt-10 sm:px-8 sm:pt-14">
+      <header className="bg-[linear-gradient(180deg,var(--surface-2)_0%,transparent_100%)] px-4 pb-8 pt-10 sm:px-8 sm:pt-14">
         <div className="mx-auto max-w-3xl">
           <p className="kicker">Sobre o projeto</p>
           <h1 className="page-title mt-2">Café, Música e Cristo</h1>
@@ -93,7 +93,7 @@ function Sobre() {
           <ol className="grid gap-3 sm:grid-cols-3">
             {STEPS.map((s, i) => (
               <li key={s.title} className="relative rounded-xl bg-[var(--surface-2)] p-5">
-                <span className="absolute right-4 top-3 text-3xl font-extrabold text-white/[0.06]">{i + 1}</span>
+                <span className="absolute right-4 top-3 text-3xl font-extrabold text-[var(--on)]/[0.06]">{i + 1}</span>
                 <s.icon size={22} className="text-[var(--brand)]" />
                 <h3 className="mt-3 font-bold text-[var(--text)]">{s.title}</h3>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">{s.text}</p>

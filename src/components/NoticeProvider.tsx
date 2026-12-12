@@ -24,12 +24,12 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
     <NoticeContext.Provider value={value}>
       {children}
       {notice && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-5">
+        <div className="theme-dark fixed inset-0 z-[120] flex items-center justify-center p-5">
           <button type="button" aria-label="Fechar" onClick={close} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
           <div
             role={error ? "alertdialog" : "status"}
             aria-live="polite"
-            className="relative w-full max-w-xs rounded-[2rem] bg-[var(--surface)] px-6 pb-6 pt-7 text-center text-[var(--text)] shadow-2xl ring-1 ring-white/10 animate-in zoom-in-95 fade-in duration-200"
+            className="relative w-full max-w-xs rounded-[2rem] bg-[var(--surface)] px-6 pb-6 pt-7 text-center text-[var(--text)] shadow-2xl ring-1 ring-[var(--on)]/10 animate-in zoom-in-95 fade-in duration-200"
           >
             <div className="relative mx-auto h-28 w-28">
               <CoffeeCup className="absolute left-1/2 top-0 z-10 h-12 w-12 -translate-x-1/2 text-[var(--brand)]" />

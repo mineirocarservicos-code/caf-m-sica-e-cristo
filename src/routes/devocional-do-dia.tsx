@@ -26,7 +26,7 @@ function DevocionalDoDia() {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
     else void router.navigate({ to: "/" });
   };
-  const iconBtn = "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-white/10";
+  const iconBtn = "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-[var(--on)]/10";
   const idx = data ? dayIndex(data.dateKey) : 0;
   const ex = DEVOTIONALS[idx];
 

@@ -47,7 +47,7 @@ function VersiculoDoDia() {
   };
 
   const iconBtn =
-    "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-white/10";
+    "flex h-10 w-10 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-[var(--on)]/10";
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-[var(--bg)] text-[var(--text)]">

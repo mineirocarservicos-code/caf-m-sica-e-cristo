@@ -38,7 +38,7 @@ function Devocionais() {
           <Link
             to="/devocional/$slug"
             params={{ slug: String(today["slug"]) }}
-            className="block overflow-hidden rounded-2xl bg-[linear-gradient(135deg,oklch(0.42_0.07_55),oklch(0.24_0.03_50))] p-6 transition hover:brightness-110 sm:p-10"
+            className="theme-dark block overflow-hidden rounded-2xl text-[var(--text)] bg-[linear-gradient(135deg,oklch(0.42_0.07_55),oklch(0.24_0.03_50))] p-6 transition hover:brightness-110 sm:p-10"
           >
             <p className="text-xs font-bold uppercase tracking-[0.25em] text-[var(--brand)]">
               {formatDate(today["publish_date"] as string)}
