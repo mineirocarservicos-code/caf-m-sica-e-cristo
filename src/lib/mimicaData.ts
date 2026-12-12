@@ -1,5 +1,6 @@
 import { MORE } from "./mimicaMore";
-export type MimicaWord = { w: string; d: string };
+import { REFS } from "./mimicaRefs";
+export type MimicaWord = { w: string; d: string; ref?: string | undefined };
 export type MimicaTheme = { id: string; emoji: string; title: string; words: MimicaWord[] };
 
 const BASE: MimicaTheme[] = [
@@ -73,14 +74,17 @@ const BASE: MimicaTheme[] = [
   },
 ];
 
-// junta as palavras base com as extras e tira repetidas
+// junta as palavras base com as extras, põe a leitura de cada uma e tira repetidas
+let refIdx = 0;
 export const MIMICA_THEMES: MimicaTheme[] = BASE.map((t) => {
   const seen = new Set<string>();
-  const all = [...t.words, ...(MORE[t.id] ?? []).map(([w, d]) => ({ w, d }))].filter((x) => {
-    const k = x.w.toLowerCase();
-    if (seen.has(k)) return false;
-    seen.add(k);
-    return true;
-  });
+  const all = [...t.words, ...(MORE[t.id] ?? []).map(([w, d]) => ({ w, d }))]
+    .map((x) => ({ ...x, ref: REFS[refIdx++] }))
+    .filter((x) => {
+      const k = x.w.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
   return { ...t, words: all };
 });

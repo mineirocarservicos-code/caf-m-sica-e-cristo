@@ -3,6 +3,7 @@ import { ArrowLeft, Shuffle, Play, RotateCcw, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { MuteButton } from "@/components/site/MuteButton";
 import { makeMemoryCard } from "@/lib/memoryCard";
 import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
 import { EXTRA_ITEMS, MEM_THEMES, type MemItem, type MemTheme } from "@/lib/memoryThemes";
@@ -111,6 +112,7 @@ function Memoria() {
   useEffect(() => {
     if (phase !== "jogo") return;
     showBanner("Vez de", players[turn] ?? "", COLORS[turn] ?? "#e0a94a");
+    sfx("beep");
     sfx("tick");
   }, [turn, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -145,14 +147,14 @@ function Memoria() {
   const shuffle = () => {
     if (!theme || mixing) return;
     setMixing(true);
-    sfx("tick");
+    sfx("shuffle");
     timers.current.push(window.setTimeout(() => { setDeck(shuffled(theme, nPairs)); }, 350));
     timers.current.push(window.setTimeout(() => setMixing(false), 800));
   };
 
   const flip = (i: number) => {
     if (phase !== "jogo" || lock || busy || flipped.includes(i) || i in matched || flipped.length >= 2) return;
-    sfx("tick");
+    sfx("flip");
     const next = [...flipped, i];
     setFlipped(next);
     if (next.length < 2) return;
@@ -201,6 +203,7 @@ function Memoria() {
       )}
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
+        <MuteButton />
         {phase !== "tema" && (
           <button type="button" onClick={() => { setPhase("tema"); setLock(false); }} className="text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:underline">Trocar tema</button>
         )}
@@ -312,7 +315,7 @@ function Memoria() {
           {phase === "mesa" && (
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button type="button" onClick={shuffle} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full border border-[var(--brand)] text-[15px] font-extrabold text-[var(--brand-strong)]"><Shuffle size={17} /> Embaralhar</button>
-              <button type="button" onClick={() => { setPhase("jogo"); sfx("tick"); }} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] text-[15px] font-extrabold text-[var(--brand-ink)]"><Play size={17} /> Começar</button>
+              <button type="button" onClick={() => { setPhase("jogo"); sfx("start"); }} className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] text-[15px] font-extrabold text-[var(--brand-ink)]"><Play size={17} /> Começar</button>
             </div>
           )}
         </>

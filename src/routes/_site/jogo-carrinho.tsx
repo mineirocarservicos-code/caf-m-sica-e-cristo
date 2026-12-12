@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Play, RotateCcw } from "lucide-re
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { MuteButton } from "@/components/site/MuteButton";
 
 export const Route = createFileRoute("/_site/jogo-carrinho")({
   head: () => ({
@@ -150,13 +151,15 @@ function Carrinho() {
   const move = useCallback((d: -1 | 1) => {
     if (phaseRef.current !== "play") return;
     const s = g.current;
-    s.lane = Math.max(-1, Math.min(1, s.lane + d));
+    const nl = Math.max(-1, Math.min(1, s.lane + d));
+    if (nl !== s.lane) sfx("swish");
+    s.lane = nl;
   }, []);
 
   const start = () => {
     g.current = fresh();
     setPhase("play");
-    sfx("tick");
+    sfx("start");
   };
 
   // teclado
@@ -221,9 +224,12 @@ function Carrinho() {
       else if (r < 0.9) for (let i = 0; i < 3; i++) s.objs.push({ z: ZFAR + 1.5 + i * 1.7, lane: l, kind: "fruit", e: FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 1 });
     };
 
+    let engT = 0;
     const update = (dt: number) => {
       const s = g.current;
       s.turbo = Math.max(0, s.turbo - dt);
+      engT -= dt;
+      if (engT <= 0) { sfx("engine"); engT = s.turbo > 0 ? 0.1 : 0.34 - Math.min(0.14, s.speed * 0.02); }
       s.speed = Math.min(7, 2.6 + s.dist * 0.006) * (s.turbo > 0 ? 1.8 : 1);
       s.dist += s.speed * dt;
       // suavização da troca de pista
@@ -263,24 +269,25 @@ function Carrinho() {
           s.hurt = 1.6;
           s.flash = 0.35;
           s.pop = { t: 0.9, text: "Ai! 💥", color: "#ff6b5a" };
-          sfx("wrong");
+          sfx("crash");
         } else {
           o.taken = true;
           if (o.kind === "turbo") {
             s.turbo = 3.5;
             s.score += 20;
             s.pop = { t: 1.1, text: "TURBO! 🚀", color: "#ff9d3a" };
-            sfx("win");
+            sfx("turbo");
             continue;
           } else if (o.kind === "star") {
             s.score += 50;
             s.pop = { t: 0.8, text: "+50 ⭐", color: "#ffd24a" };
+            sfx("win");
           } else {
             s.score += 10;
             s.fruits += 1;
             s.pop = { t: 0.7, text: "+10", color: "#b9e36a" };
+            sfx("coin");
           }
-          sfx("right");
         }
       }
       s.objs = s.objs.filter((o) => o.z > 0.8 && !o.taken);
@@ -511,7 +518,7 @@ function Carrinho() {
     <div className="mx-auto max-w-md px-4 py-5">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
-        <span className="text-xs font-bold text-[var(--text-muted)]">Recorde: {best}</span>
+        <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">Recorde: {best} <MuteButton /></span>
       </div>
       <p className="kicker mt-3">Jogo de corrida</p>
       <h1 className="page-title !text-2xl">Estrada de Jericó</h1>

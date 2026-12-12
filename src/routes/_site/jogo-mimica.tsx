@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, Play, RotateCcw, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { MuteButton } from "@/components/site/MuteButton";
 import { MIMICA_THEMES, type MimicaTheme, type MimicaWord } from "@/lib/mimicaData";
 
 export const Route = createFileRoute("/_site/jogo-mimica")({
@@ -17,7 +18,7 @@ export const Route = createFileRoute("/_site/jogo-mimica")({
 });
 
 const COLORS = ["#e0a94a", "#8fb03e", "#e0704a", "#4aa3d6", "#b985e0", "#e0679a"];
-type Phase = "tema" | "jogadores" | "passe" | "segredo" | "tempo" | "quem" | "fim";
+type Phase = "tema" | "jogadores" | "passe" | "segredo" | "tempo" | "quem" | "estudo" | "fim";
 
 function shuffle<T>(a: T[]): T[] {
   const r = [...a];
@@ -91,11 +92,12 @@ function Mimica() {
   useEffect(() => {
     if (phase !== "tempo") return;
     setLeft(secs);
+    sfx("start");
     const t0 = Date.now();
     const id = setInterval(() => {
       const l = Math.max(0, secs - Math.floor((Date.now() - t0) / 1000));
       setLeft((p) => {
-        if (l !== p && l > 0 && l <= 5) sfx("tick");
+        if (l !== p && l > 0) sfx(l <= 5 ? "beepHi" : "tick");
         return l;
       });
       if (l <= 0) {
@@ -112,7 +114,15 @@ function Mimica() {
       setScores((s) => s.map((v, i) => (i === winner ? v + 1 : v)));
       setLastPoint(players[winner] ?? null);
       sfx("right");
-    } else setLastPoint(null);
+    } else {
+      setLastPoint(null);
+      sfx("click");
+    }
+    setPhase("estudo");
+  };
+
+  const proximo = () => {
+    sfx("click");
     if (turn + 1 >= totalTurns) {
       setPhase("fim");
       sfx("win");
@@ -132,7 +142,8 @@ function Mimica() {
     <div className="mx-auto max-w-md px-4 py-5">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
-        {phase !== "tema" && phase !== "jogadores" && phase !== "fim" && (
+        <MuteButton />
+        {phase !== "tema" && phase !== "jogadores" && phase !== "fim" && phase !== "estudo" && (
           <button type="button" onClick={() => setPhase("fim")} className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-muted)]"><X size={14} /> Encerrar</button>
         )}
       </div>
@@ -144,7 +155,7 @@ function Mimica() {
           <p className="mt-1 text-sm text-[var(--text-muted)]">Um faz a mímica sem falar nem fazer som. Os outros adivinham!</p>
           <div className="mt-4 grid gap-3">
             {MIMICA_THEMES.map((t) => (
-              <button key={t.id} type="button" onClick={() => { setTheme(t); setPhase("jogadores"); }} className="lift flex items-center gap-4 rounded-3xl bg-[var(--surface)] p-4 text-left ring-1 ring-white/10">
+              <button key={t.id} type="button" onClick={() => { sfx("click"); setTheme(t); setPhase("jogadores"); }} className="lift flex items-center gap-4 rounded-3xl bg-[var(--surface)] p-4 text-left ring-1 ring-white/10">
                 <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--surface-2)] text-3xl">{t.emoji}</span>
                 <span className="font-extrabold">{t.title}</span>
               </button>
@@ -194,7 +205,7 @@ function Mimica() {
           <span className="flex h-24 w-24 items-center justify-center rounded-full text-4xl font-black text-black shadow-xl" style={{ background: color }}>{(players[cur] ?? "?").charAt(0).toUpperCase()}</span>
           <h2 className="text-3xl font-black">{players[cur]}</h2>
           <p className="max-w-[16rem] text-sm text-[var(--text-muted)]">Passe o celular para <b>{players[cur]}</b>. Só quem vai fazer a mímica pode olhar a tela!</p>
-          <button type="button" onClick={() => setPhase("segredo")} className="inline-flex min-h-[56px] items-center gap-2 rounded-full bg-[var(--brand)] px-10 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg"><Eye size={20} /> Começar</button>
+          <button type="button" onClick={() => { sfx("beep"); setPhase("segredo"); }} className="inline-flex min-h-[56px] items-center gap-2 rounded-full bg-[var(--brand)] px-10 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg"><Eye size={20} /> Começar</button>
           <div className="mt-2 flex flex-wrap justify-center gap-1.5">
             {players.map((p, i) => <span key={i} className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: `${COLORS[i]}30` }}>{p}: {scores[i]}</span>)}
           </div>
@@ -240,6 +251,18 @@ function Mimica() {
             ))}
             <button type="button" onClick={() => advance(null)} className="mt-1 rounded-full bg-[var(--surface-2)] py-3 text-sm font-extrabold active:scale-95">Ninguém acertou</button>
           </div>
+        </div>
+      )}
+
+      {phase === "estudo" && word && (
+        <div className="rise mt-4 rounded-[2rem] bg-[var(--surface)] p-6 ring-1 ring-white/10">
+          {lastPoint ? <p className="text-center text-sm font-extrabold text-[#b9e36a]">🎉 Ponto para {lastPoint}!</p> : <p className="text-center text-sm font-bold text-[var(--text-muted)]">Ninguém pontuou desta vez</p>}
+          <p className="mt-4 text-xs font-bold uppercase tracking-widest text-[#e0a94a]">📖 Hora de estudar</p>
+          <h2 className="mt-1 text-2xl font-black leading-tight">{word.w}</h2>
+          <p className="mt-3 rounded-2xl bg-[var(--surface-2)] p-4 text-sm leading-relaxed">{word.d}</p>
+          {word.ref && <p className="mt-3 text-sm">Leia na Bíblia: <b className="text-[#e0a94a]">{word.ref}</b></p>}
+          <p className="mt-1 text-xs text-[var(--text-muted)]">Vale a pena ler o texto junto com a turma antes de seguir.</p>
+          <button type="button" onClick={proximo} className="mt-5 inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] font-extrabold text-[var(--brand-ink)]">{turn + 1 >= totalTurns ? "Ver o resultado" : "Próximo jogador"}</button>
         </div>
       )}
 
