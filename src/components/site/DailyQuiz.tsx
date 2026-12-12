@@ -61,7 +61,7 @@ export function DailyQuiz({ index }: { index: number }) {
       </p>
       <h2 className="mt-1 text-2xl font-extrabold leading-tight">Ganhe pontos de Sabedoria</h2>
       <p className="mt-1 text-[15px] leading-relaxed text-[var(--text-muted)]">
-        Leia o devocional com calma e responda {total} perguntas, mais desafiadoras que os quizzes rápidos. Ler vale 10 pontos, cada acerto vale 10, e quem acerta tudo leva mais 20. Se sair no meio, o quiz recomeça com outras perguntas.
+        Leia o devocional com calma e responda {total} perguntas, mais desafiadoras que os quizzes rápidos. Cada acerto vale 10 pontos, então a nota vai de 0 a 100. Cada pergunta tem 10 segundos. Se sair no meio, o quiz recomeça do zero, sem pontuar.
       </p>
 
       <div className="mt-4">
@@ -206,6 +206,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
     mutationFn: (v: { i: number; choice: number }) => api.check(v.i, v.choice),
     onSuccess: (r) => { setFeedback(r); sfx(r.choice === 4 ? "timeout" : r.correct ? "right" : "wrong"); },
   });
+  const submit = useMutation({ mutationFn: (ch: number[]) => api.finish(ch), onSuccess: (r) => { setResult(r); sfx("win"); } });
   // Cronômetro: 10 segundos por pergunta. Acabou o tempo, conta como errada.
   const SECONDS = 10;
   const [left, setLeft] = useState(SECONDS);
@@ -223,7 +224,6 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
     if (left === 0) { setPicked(null); check.mutate({ i: step, choice: 4 }); }
     else if (left <= 3) sfx("tick");
   }, [left]); // eslint-disable-line react-hooks/exhaustive-deps
-  const submit = useMutation({ mutationFn: (ch: number[]) => api.finish(ch), onSuccess: (r) => { setResult(r); sfx("win"); } });
   useEffect(() => { start.mutate(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = questions[step];

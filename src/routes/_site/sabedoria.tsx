@@ -20,7 +20,7 @@ function Sabedoria() {
       board="devocional"
       kicker="Devocional + Quiz do dia"
       title="Ranking do Devocional"
-      intro="Só entra aqui quem faz o devocional do dia. Ao finalizar o quiz de 10 perguntas, ler vale 10 pontos, cada acerto vale 10 e quem acerta tudo ganha mais 20. Quiz que não é finalizado não pontua. Os pontos acumulam!"
+      intro="Só entra aqui quem faz o devocional do dia. Ao finalizar o quiz de 10 perguntas, cada acerto vale 10 pontos (nota de 0 a 100), com 10 segundos por pergunta. Quiz que não é finalizado não pontua. Os pontos acumulam!"
       cta={
         <Link to="/devocional-do-dia" search={{ quiz: 1 }} className="inline-flex min-h-[38px] items-center gap-2 rounded-full bg-[var(--brand)] px-4 text-sm font-bold text-[var(--brand-ink)]">
           <BookOpen size={15} /> Fazer o devocional de hoje

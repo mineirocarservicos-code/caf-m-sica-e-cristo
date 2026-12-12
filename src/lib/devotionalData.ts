@@ -43,6 +43,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Antes de tudo",
      "Depois de nos esforçarmos"
     ]
+   },
+   {
+    "q": "No estudo, o amor de Deus aparece antes de quê?",
+    "o": [
+     "Do dilúvio",
+     "De qualquer melhora da nossa parte",
+     "Da Lei de Moisés",
+     "Do templo"
+    ]
+   },
+   {
+    "q": "O que o verbo \"deu\" nos ensina sobre o amor, segundo a reflexão?",
+    "o": [
+     "Que amor é só sentimento",
+     "Que amor precisa ser merecido",
+     "Que amor é uma troca",
+     "Que amor de verdade se mostra em entrega"
+    ]
+   },
+   {
+    "q": "O que significa crer em Jesus, segundo o estudo?",
+    "o": [
+     "Cumprir uma lista de regras",
+     "Aceitar o presente e descansar",
+     "Pagar uma dívida a Deus",
+     "Fazer penitência"
+    ]
+   },
+   {
+    "q": "O que o estudo manda dizer quando nos sentimos pouco merecedores?",
+    "o": [
+     "Eu preciso melhorar primeiro",
+     "Eu não mereço nada",
+     "Eu vou tentar de novo",
+     "Eu sou amado antes de tudo"
+    ]
+   },
+   {
+    "q": "Quanto custou o amor de Deus por nós, segundo a reflexão?",
+    "o": [
+     "Um sacrifício de animais",
+     "O próprio Filho Dele",
+     "Anos de espera",
+     "Um templo"
+    ]
+   },
+   {
+    "q": "Em João 3, a vida eterna está ligada a qual ação?",
+    "o": [
+     "Guardar o sábado",
+     "Ser batizado cedo",
+     "Doar dinheiro",
+     "Crer no Filho"
+    ]
+   },
+   {
+    "q": "Qual é a atitude da oração do dia diante do amor de Deus?",
+    "o": [
+     "Pedir riquezas",
+     "Agradecer por ser amado primeiro",
+     "Prometer mudar sozinho",
+     "Pedir um sinal"
+    ]
    }
   ]
  },
@@ -76,6 +139,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "A sorte",
      "A coragem própria",
      "O vale é curto"
+    ]
+   },
+   {
+    "q": "O versículo promete que o vale não vem?",
+    "o": [
+     "Não, promete que não atravessamos sozinhos",
+     "Sim, o vale nunca vem",
+     "Sim, só para os justos",
+     "Não, mas o vale é curto"
+    ]
+   },
+   {
+    "q": "O que a frase \"tu estás comigo\" muda na conversa, segundo o estudo?",
+    "o": [
+     "Passa a falar do vale",
+     "Passa a falar dos inimigos",
+     "Antes se falava de Deus, agora se fala com Deus",
+     "Deixa de falar de medo"
+    ]
+   },
+   {
+    "q": "Para que o pastor usava a vara e o cajado?",
+    "o": [
+     "Defender e guiar as ovelhas",
+     "Cortar a lã",
+     "Contar o rebanho",
+     "Construir o abrigo"
+    ]
+   },
+   {
+    "q": "Que situações o estudo cita como \"vale\" na vida de todos?",
+    "o": [
+     "Festa, viagem e descanso",
+     "Estudo, trabalho e dinheiro",
+     "Doença, perda e medo",
+     "Chuva, frio e fome"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje sugere fazer em vez de reclamar do vale?",
+    "o": [
+     "Conversar com o Pastor e dizer: tu estás comigo",
+     "Esperar o vale passar",
+     "Pedir conselho a todos",
+     "Ficar em silêncio"
+    ]
+   },
+   {
+    "q": "Deus usa o que tem na mão para fazer o quê?",
+    "o": [
+     "Provar você",
+     "Corrigir você",
+     "Proteger você",
+     "Esconder você"
+    ]
+   },
+   {
+    "q": "Qual imagem de Deus aparece no Salmo 23?",
+    "o": [
+     "O Pastor",
+     "O Rei guerreiro",
+     "O Juiz",
+     "O Mestre"
     ]
    }
   ]
@@ -111,6 +237,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Uma espada",
      "Uma coroa"
     ]
+   },
+   {
+    "q": "Como Jesus quer que cheguemos até Ele, segundo a reflexão?",
+    "o": [
+     "Fortes e resolvidos",
+     "Arrumados e perfeitos",
+     "Depois de orar muito",
+     "Do jeito que estamos, cansados"
+    ]
+   },
+   {
+    "q": "Com que palavra começa o convite de Jesus?",
+    "o": [
+     "Ide",
+     "Vinde",
+     "Esperai",
+     "Guardai"
+    ]
+   },
+   {
+    "q": "O jugo unia dois bois. O que isso mostra sobre Jesus?",
+    "o": [
+     "Que Ele manda e nós obedecemos",
+     "Que Ele nos deixa sozinhos",
+     "Que Ele nos cobra",
+     "Que Ele caminha junto, carregando o lado mais pesado"
+    ]
+   },
+   {
+    "q": "Descansar em Jesus significa deixar de caminhar?",
+    "o": [
+     "Sim, é parar tudo",
+     "Não, é caminhar com Ele",
+     "Sim, é fugir dos problemas",
+     "Não, é caminhar mais rápido"
+    ]
+   },
+   {
+    "q": "O que o estudo propõe escrever num papel?",
+    "o": [
+     "Uma lista de pecados",
+     "Metas do ano",
+     "Nomes de amigos",
+     "O peso que você carrega hoje"
+    ]
+   },
+   {
+    "q": "Quem Jesus chama, exatamente?",
+    "o": [
+     "Os mais fortes",
+     "Os cansados e sobrecarregados",
+     "Os mais estudiosos",
+     "Os mais ricos"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse convite?",
+    "o": [
+     "Marcos",
+     "Lucas",
+     "João",
+     "Mateus"
+    ]
    }
   ]
  },
@@ -144,6 +333,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Eu te dou fama",
      "Eu te fortaleço",
      "Eu tiro todos os problemas"
+    ]
+   },
+   {
+    "q": "Quais razões Deus dá para não termos medo, segundo o estudo?",
+    "o": [
+     "Eu sou rico, forte e justo",
+     "Eu sou o Rei, o Juiz e o Pastor",
+     "Eu estou contigo, sou o teu Deus, te fortaleço, te ajudo, te sustento",
+     "Eu vou te punir"
+    ]
+   },
+   {
+    "q": "As razões para não temer são esforço de quem?",
+    "o": [
+     "De Deus, não nosso",
+     "Do povo",
+     "Do profeta",
+     "De cada um"
+    ]
+   },
+   {
+    "q": "Para quem Isaías escreveu?",
+    "o": [
+     "Reis poderosos",
+     "Estrangeiros",
+     "Um povo que se sentia pequeno e esquecido",
+     "Soldados"
+    ]
+   },
+   {
+    "q": "Como Deus responde a quem se sente pequeno?",
+    "o": [
+     "Segurando pela mão",
+     "Mandando esperar",
+     "Mandando um anjo",
+     "Dando uma lista de tarefas"
+    ]
+   },
+   {
+    "q": "O que o estudo diz que fala mais alto que o medo?",
+    "o": [
+     "A razão",
+     "A experiência",
+     "A promessa de Deus",
+     "A multidão"
+    ]
+   },
+   {
+    "q": "O que fazer quando o medo vier hoje?",
+    "o": [
+     "Responder com a promessa: Deus está comigo e me segura",
+     "Fugir",
+     "Ignorar",
+     "Esperar passar"
+    ]
+   },
+   {
+    "q": "Quem é segurado pela mão de Deus o que não faz?",
+    "o": [
+     "Anda",
+     "Ora",
+     "Cai de vez",
+     "Espera"
     ]
    }
   ]
@@ -179,6 +431,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Guarda",
      "Cansa"
     ]
+   },
+   {
+    "q": "Como o estudo define ansiedade?",
+    "o": [
+     "Falta de fé",
+     "Carregar hoje o peso de coisas que ainda nem aconteceram",
+     "Um castigo",
+     "Um pecado grave"
+    ]
+   },
+   {
+    "q": "Paulo manda fingir que está tudo bem?",
+    "o": [
+     "Sim",
+     "Sim, só em público",
+     "Não, manda ignorar",
+     "Não, manda levar tudo a Deus"
+    ]
+   },
+   {
+    "q": "Por que agradecer no meio do problema ajuda?",
+    "o": [
+     "Faz o problema sumir",
+     "Tira o foco da falta e coloca no cuidado de Deus",
+     "Convence os outros",
+     "Impressiona a Deus"
+    ]
+   },
+   {
+    "q": "A paz de Deus \"excede\" o quê?",
+    "o": [
+     "Toda dor",
+     "Toda a pressa",
+     "Toda a distância",
+     "Todo entendimento"
+    ]
+   },
+   {
+    "q": "A palavra guardar lembra qual imagem?",
+    "o": [
+     "Um pastor com a vara",
+     "Um soldado vigiando a porta do coração e da mente",
+     "Um rei na muralha",
+     "Um barco no porto"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje pede para anotar?",
+    "o": [
+     "Três preocupações",
+     "Três pecados",
+     "Três planos",
+     "Três motivos de gratidão"
+    ]
+   },
+   {
+    "q": "A carta de Paulo em que está este texto foi escrita aos cristãos de onde?",
+    "o": [
+     "Roma",
+     "Filipos",
+     "Éfeso",
+     "Corinto"
+    ]
    }
   ]
  },
@@ -212,6 +527,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Só de coisas fáceis",
      "Da ação de Deus em todas as circunstâncias",
      "De um futuro distante apenas"
+    ]
+   },
+   {
+    "q": "Romanos 8.28 diz que tudo o que acontece é bom?",
+    "o": [
+     "Não, diz que Deus trabalha em tudo para o bem",
+     "Sim, tudo é bom",
+     "Sim, para quem merece",
+     "Não, diz que o mal vence"
+    ]
+   },
+   {
+    "q": "O que significa o verbo no presente, \"coopera\"?",
+    "o": [
+     "Deus trabalhou no passado",
+     "Deus vai trabalhar um dia",
+     "Deus está trabalhando agora",
+     "Deus só observa"
+    ]
+   },
+   {
+    "q": "O bem de que fala o versículo é só conforto?",
+    "o": [
+     "Não, é formar em nós o caráter de Jesus",
+     "Sim, é só conforto",
+     "Sim, é só dinheiro",
+     "Não, é só ficar longe de problemas"
+    ]
+   },
+   {
+    "q": "O que fica fora das mãos de Deus, segundo o estudo?",
+    "o": [
+     "O passado",
+     "As dores",
+     "Nada",
+     "Os inimigos"
+    ]
+   },
+   {
+    "q": "Que frase o estudo sugere dizer sobre uma situação perdida?",
+    "o": [
+     "Senhor, eu confio que o Senhor está trabalhando nisto",
+     "Isso não tem jeito",
+     "Eu vou resolver sozinho",
+     "Deus me abandonou"
+    ]
+   },
+   {
+    "q": "A promessa é para quem?",
+    "o": [
+     "Todos sem exceção",
+     "Os que nunca erram",
+     "Os que amam a Deus",
+     "Os mais velhos"
+    ]
+   },
+   {
+    "q": "Esse texto está em qual carta?",
+    "o": [
+     "Romanos",
+     "Gálatas",
+     "Tiago",
+     "Hebreus"
     ]
    }
   ]
@@ -247,6 +625,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Isaías",
      "Daniel"
     ]
+   },
+   {
+    "q": "O estudo chama a cruz de qual \"troca\"?",
+    "o": [
+     "Uma troca de lugar entre anjos",
+     "Uma troca de sacrifícios",
+     "Uma troca de reinos",
+     "Jesus carregou o que era nosso para recebermos o que era Dele"
+    ]
+   },
+   {
+    "q": "Por quais coisas Jesus foi ferido e esmagado?",
+    "o": [
+     "Os pecados dos soldados",
+     "Nossas transgressões e iniquidades",
+     "As dívidas do povo",
+     "Os erros de Pilatos"
+    ]
+   },
+   {
+    "q": "A cura de Jesus alcança primeiro o quê?",
+    "o": [
+     "O corpo apenas",
+     "As finanças",
+     "A família",
+     "A alma, o perdão e a paz com Deus"
+    ]
+   },
+   {
+    "q": "O que \"pisaduras\" lembra?",
+    "o": [
+     "As sandálias",
+     "As feridas de Jesus",
+     "As pedras",
+     "Os espinhos do deserto"
+    ]
+   },
+   {
+    "q": "Quem tem esperança, segundo o estudo?",
+    "o": [
+     "Quem nunca sofreu",
+     "Quem é forte",
+     "Quem é rico",
+     "Quem foi curado por Ele"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje propõe?",
+    "o": [
+     "Pedir um milagre",
+     "Agradecer a Jesus por uma ferida que Ele já curou",
+     "Fazer um jejum",
+     "Ler Isaías todo"
+    ]
+   },
+   {
+    "q": "Esse trecho de Isaías fala de quem?",
+    "o": [
+     "Do rei Ezequias",
+     "Do profeta Isaías",
+     "De Moisés",
+     "Do servo sofredor, que aponta para Jesus"
+    ]
    }
   ]
  },
@@ -280,6 +721,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Atos",
      "Salmos",
      "Provérbios"
+    ]
+   },
+   {
+    "q": "Em que cenário nascem as Lamentações?",
+    "o": [
+     "Num deserto",
+     "Numa festa",
+     "Numa cidade destruída",
+     "Num templo novo"
+    ]
+   },
+   {
+    "q": "Qual frase brilha no centro do livro, mesmo no escuro?",
+    "o": [
+     "As misericórdias do Senhor não têm fim",
+     "Tudo está perdido",
+     "O Senhor se esqueceu",
+     "O exílio é eterno"
+    ]
+   },
+   {
+    "q": "Cada manhã é o quê, segundo o estudo?",
+    "o": [
+     "Uma cobrança",
+     "Um castigo",
+     "Um recomeço",
+     "Um teste"
+    ]
+   },
+   {
+    "q": "A misericórdia de Deus é comparada a quê?",
+    "o": [
+     "Pão quente",
+     "Um rio",
+     "Um escudo",
+     "Uma muralha"
+    ]
+   },
+   {
+    "q": "A fidelidade de Deus depende de quê?",
+    "o": [
+     "Da nossa oração",
+     "Dos nossos acertos",
+     "Não depende da nossa",
+     "Do nosso jejum"
+    ]
+   },
+   {
+    "q": "O que dizer ao acordar amanhã?",
+    "o": [
+     "A misericórdia de Deus é nova para mim hoje",
+     "Hoje vai dar errado",
+     "Eu preciso melhorar",
+     "Deus está longe"
+    ]
+   },
+   {
+    "q": "Tradicionalmente, quem escreveu Lamentações?",
+    "o": [
+     "Isaías",
+     "Daniel",
+     "Jeremias",
+     "Ezequiel"
     ]
    }
   ]
@@ -315,6 +819,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Para crianças",
      "Para reis"
     ]
+   },
+   {
+    "q": "Para quem Jeremias escreveu a carta?",
+    "o": [
+     "Reis de Judá",
+     "Pessoas exiladas, longe de casa",
+     "Sacerdotes do templo",
+     "Estrangeiros"
+    ]
+   },
+   {
+    "q": "Os planos de Deus pausam por causa do exílio?",
+    "o": [
+     "Sim",
+     "Sim, por um tempo",
+     "Só no deserto",
+     "Não"
+    ]
+   },
+   {
+    "q": "A esperança bíblica é o quê?",
+    "o": [
+     "Um palpite",
+     "Confiança na pessoa de Deus",
+     "Uma sorte",
+     "Uma meta pessoal"
+    ]
+   },
+   {
+    "q": "Quais são os planos de Deus, segundo o texto?",
+    "o": [
+     "De guerra e disciplina",
+     "De riqueza e fama",
+     "De prova e silêncio",
+     "De paz, esperança e futuro"
+    ]
+   },
+   {
+    "q": "O que fazer num tempo de espera?",
+    "o": [
+     "Desistir",
+     "Saber que Ele conhece cada passo",
+     "Apressar Deus",
+     "Fugir"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje pede?",
+    "o": [
+     "Anotar os planos de outros",
+     "Cancelar seus planos",
+     "Pedir pressa",
+     "Entregar a Deus um plano seu"
+    ]
+   },
+   {
+    "q": "Jeremias foi um profeta de qual povo?",
+    "o": [
+     "Egito",
+     "Judá",
+     "Assíria",
+     "Moabe"
+    ]
    }
   ]
  },
@@ -348,6 +915,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Atos",
      "Salmos",
      "Gênesis"
+    ]
+   },
+   {
+    "q": "O que o salmo descreve ao redor?",
+    "o": [
+     "Terremotos, mares bravos e guerras",
+     "Festas e músicas",
+     "Campos verdes",
+     "Cidades em paz"
+    ]
+   },
+   {
+    "q": "Qual voz está no centro do salmo?",
+    "o": [
+     "A voz dos inimigos",
+     "A voz do povo",
+     "A voz tranquila de Deus",
+     "A voz dos anjos"
+    ]
+   },
+   {
+    "q": "Aquietar-se significa ficar sem fazer nada?",
+    "o": [
+     "Não, é soltar o controle e lembrar quem governa",
+     "Sim",
+     "Sim, por sete dias",
+     "Não, é correr mais"
+    ]
+   },
+   {
+    "q": "Quem sabe que Deus é Deus consegue o quê?",
+    "o": [
+     "Evitar problemas",
+     "Vencer sem lutar",
+     "Descansar até no meio da tempestade",
+     "Sempre ter razão"
+    ]
+   },
+   {
+    "q": "O que o estudo sugere para hoje?",
+    "o": [
+     "Cinco minutos sem celular, em silêncio com Deus",
+     "Um dia de jejum",
+     "Ler um livro inteiro",
+     "Cantar alto"
+    ]
+   },
+   {
+    "q": "Aquietai-vos é um convite a quê?",
+    "o": [
+     "Ao trabalho",
+     "À guerra",
+     "À pausa em meio ao barulho",
+     "À fuga"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Salmos",
+     "Provérbios",
+     "Isaías",
+     "Jó"
     ]
    }
   ]
@@ -383,6 +1013,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Abraão",
      "Davi"
     ]
+   },
+   {
+    "q": "Qual era a tarefa de Josué?",
+    "o": [
+     "Construir o templo",
+     "Derrotar os egípcios",
+     "Escrever a Lei",
+     "Liderar o povo depois da morte de Moisés"
+    ]
+   },
+   {
+    "q": "Deus disse a Josué que ele era perfeito?",
+    "o": [
+     "Sim",
+     "Não, disse: seja forte e corajoso",
+     "Sim, e por isso o escolheu",
+     "Não, disse que ele era fraco"
+    ]
+   },
+   {
+    "q": "Qual é o motivo dado para ter coragem?",
+    "o": [
+     "O povo é grande",
+     "Os inimigos são fracos",
+     "A terra é boa",
+     "O Senhor é contigo por onde quer que andares"
+    ]
+   },
+   {
+    "q": "Coragem é ausência de medo?",
+    "o": [
+     "Sim",
+     "Não, é andar com medo sabendo que Deus vai junto",
+     "Sim, para os fortes",
+     "Não, é lutar sozinho"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje sugere?",
+    "o": [
+     "Esperar mais",
+     "Pedir a um amigo",
+     "Fazer um jejum",
+     "Dar um passo que você vem adiando"
+    ]
+   },
+   {
+    "q": "Josué foi sucessor de quem?",
+    "o": [
+     "Arão",
+     "Moisés",
+     "Calebe",
+     "Samuel"
+    ]
+   },
+   {
+    "q": "Josué levou o povo a qual terra?",
+    "o": [
+     "Ao Egito",
+     "À Babilônia",
+     "Ao Sinai",
+     "A terra prometida"
+    ]
    }
   ]
  },
@@ -416,6 +1109,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Sermão do Monte",
      "Sermão do Mar",
      "Sermão da Planície"
+    ]
+   },
+   {
+    "q": "Em que sermão Jesus diz isso?",
+    "o": [
+     "No sermão do templo",
+     "Na ceia",
+     "No Sermão do Monte",
+     "No batismo"
+    ]
+   },
+   {
+    "q": "Sobre o que Jesus falava antes dessa frase?",
+    "o": [
+     "Preocupações com comida e roupa",
+     "Impostos",
+     "Guerras",
+     "Festas"
+    ]
+   },
+   {
+    "q": "Buscar o Reino em primeiro lugar é ignorar as necessidades?",
+    "o": [
+     "Sim",
+     "Sim, por um tempo",
+     "Não, é colocar Deus na ordem certa",
+     "Não, é pedir mais"
+    ]
+   },
+   {
+    "q": "O que será acrescentado, segundo a promessa?",
+    "o": [
+     "Todas estas coisas",
+     "Apenas riquezas",
+     "Apenas saúde",
+     "Nada"
+    ]
+   },
+   {
+    "q": "Deus sabe do que precisamos quando?",
+    "o": [
+     "Só depois de orar",
+     "Só aos domingos",
+     "Antes mesmo de pedirmos",
+     "Só no deserto"
+    ]
+   },
+   {
+    "q": "O que o Para viver hoje sugere antes de abrir as redes sociais?",
+    "o": [
+     "Dedicar um tempo a Deus",
+     "Ler notícias",
+     "Responder mensagens",
+     "Fazer exercícios"
+    ]
+   },
+   {
+    "q": "O que significa buscar o Reino em primeiro lugar, segundo o estudo?",
+    "o": [
+     "Um lugar no mapa",
+     "Uma festa",
+     "Colocar Deus na ordem certa da vida",
+     "Um prêmio"
     ]
    }
   ]
@@ -451,6 +1207,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Endireita as nossas veredas",
      "Silencia"
     ]
+   },
+   {
+    "q": "Em Provérbios 3, confiar em Deus significa o quê?",
+    "o": [
+     "Ir ao templo todos os dias",
+     "Reconhecê-Lo em todos os caminhos",
+     "Só pedir ajuda",
+     "Pagar o dízimo"
+    ]
+   },
+   {
+    "q": "\"Não te estribes no teu próprio entendimento\" quer dizer deixar de pensar?",
+    "o": [
+     "Sim",
+     "Sim, para sempre",
+     "Não, é pensar mais",
+     "Não, é não depender só do que você consegue ver"
+    ]
+   },
+   {
+    "q": "O que Deus faz quando O reconhecemos?",
+    "o": [
+     "Muda o clima",
+     "Endireita as veredas",
+     "Elimina o trabalho",
+     "Dá riquezas"
+    ]
+   },
+   {
+    "q": "Mesmo quando o mapa está confuso, Deus faz o quê?",
+    "o": [
+     "Muda o destino",
+     "Esconde o caminho",
+     "Nos deixa esperar",
+     "Aplana o caminho"
+    ]
+   },
+   {
+    "q": "O que orar antes de decidir algo hoje?",
+    "o": [
+     "Senhor, faça o que eu quero",
+     "Senhor, o que o Senhor acha disso?",
+     "Senhor, escolha por mim",
+     "Senhor, espere"
+    ]
+   },
+   {
+    "q": "De quanto do coração devemos confiar?",
+    "o": [
+     "De metade",
+     "Nas horas difíceis",
+     "De vez em quando",
+     "De todo o coração"
+    ]
+   },
+   {
+    "q": "A maior parte do livro de Provérbios é atribuída a quem?",
+    "o": [
+     "Davi",
+     "Salomão",
+     "Moisés",
+     "Ezequias"
+    ]
    }
   ]
  },
@@ -484,6 +1303,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Tiago",
      "João",
      "Pedro"
+    ]
+   },
+   {
+    "q": "O que Paulo pediu a Deus muitas vezes?",
+    "o": [
+     "Que tirasse um espinho da sua carne",
+     "Que o libertasse da prisão",
+     "Que lhe desse riquezas",
+     "Que o levasse ao céu"
+    ]
+   },
+   {
+    "q": "Deus tirou o espinho?",
+    "o": [
+     "Sim, na hora",
+     "Sim, depois de um ano",
+     "Não, deu graça para suportar",
+     "Não, e castigou Paulo"
+    ]
+   },
+   {
+    "q": "Onde o poder de Deus se aperfeiçoa?",
+    "o": [
+     "Na fraqueza",
+     "Na riqueza",
+     "Na sabedoria",
+     "Na pressa"
+    ]
+   },
+   {
+    "q": "Ser fraco, segundo o estudo, é o quê?",
+    "o": [
+     "Falhar",
+     "Desistir",
+     "Abrir espaço para o poder de Cristo aparecer",
+     "Perder a fé"
+    ]
+   },
+   {
+    "q": "O que pede o Para viver hoje?",
+    "o": [
+     "Admitir a Deus uma fraqueza e pedir que o poder Dele atue",
+     "Esconder a fraqueza",
+     "Fingir ser forte",
+     "Esperar passar"
+    ]
+   },
+   {
+    "q": "Quem escreveu essa carta aos coríntios?",
+    "o": [
+     "Pedro",
+     "Tiago",
+     "Paulo",
+     "João"
+    ]
+   },
+   {
+    "q": "A graça de Deus, segundo o texto, é o quê?",
+    "o": [
+     "Suficiente",
+     "Pequena",
+     "Passageira",
+     "Condicional"
     ]
    }
   ]
@@ -519,6 +1401,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Salmos",
      "Marcos"
     ]
+   },
+   {
+    "q": "Que tipo de dor o estudo cita como invisível?",
+    "o": [
+     "A dor de cabeça",
+     "A fome",
+     "O frio",
+     "O coração partido"
+    ]
+   },
+   {
+    "q": "O que o verbo \"ligar\" lembra?",
+    "o": [
+     "Um soldado",
+     "Alguém que faz curativo",
+     "Um pastor",
+     "Um carpinteiro"
+    ]
+   },
+   {
+    "q": "Como costuma ser a cura de Deus?",
+    "o": [
+     "Sempre imediata",
+     "Nunca vem",
+     "Só no céu",
+     "Aos poucos, como a de qualquer ferida"
+    ]
+   },
+   {
+    "q": "O que é importante deixar Deus fazer?",
+    "o": [
+     "Esperar longe",
+     "Chegar perto",
+     "Ficar quieto",
+     "Resolver sozinho"
+    ]
+   },
+   {
+    "q": "Deus se aproxima de quem?",
+    "o": [
+     "Dos orgulhosos",
+     "Dos ricos",
+     "Dos fortes",
+     "Dos quebrantados de coração"
+    ]
+   },
+   {
+    "q": "O que Deus faz com as feridas?",
+    "o": [
+     "Esconde",
+     "Liga",
+     "Ignora",
+     "Fecha sozinho"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Provérbios",
+     "Jó",
+     "Lamentações",
+     "Salmos"
+    ]
    }
   ]
  },
@@ -552,6 +1497,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Que se turbe",
      "Que ame",
      "Que cante"
+    ]
+   },
+   {
+    "q": "Quando Jesus falou da paz?",
+    "o": [
+     "No batismo",
+     "Na transfiguração",
+     "Na noite antes da cruz",
+     "Depois da ressurreição"
+    ]
+   },
+   {
+    "q": "A paz do mundo depende de quê?",
+    "o": [
+     "De que tudo esteja bem",
+     "De Deus",
+     "Da oração",
+     "Da fé"
+    ]
+   },
+   {
+    "q": "A paz de Jesus é emprestada?",
+    "o": [
+     "Sim",
+     "Sim, por um tempo",
+     "Não, Ele a deixa conosco",
+     "Não, ela é só para os apóstolos"
+    ]
+   },
+   {
+    "q": "Jesus ignora que o coração se agita?",
+    "o": [
+     "Não, convida a entregar o coração a Ele",
+     "Sim",
+     "Sim, e manda ignorar",
+     "Não, manda fugir"
+    ]
+   },
+   {
+    "q": "O que \"turbar\" quer dizer, no contexto?",
+    "o": [
+     "Cantar",
+     "Cobrir",
+     "Agitar, perturbar",
+     "Esperar"
+    ]
+   },
+   {
+    "q": "Em que Evangelho estão essas palavras?",
+    "o": [
+     "João",
+     "Mateus",
+     "Marcos",
+     "Lucas"
+    ]
+   },
+   {
+    "q": "A paz que Jesus deixa permanece quando?",
+    "o": [
+     "Só quando tudo vai bem",
+     "Só aos domingos",
+     "Mesmo quando as circunstâncias não ajudam",
+     "Só no templo"
     ]
    }
   ]
@@ -587,6 +1595,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "O empregado",
      "O pastor"
     ]
+   },
+   {
+    "q": "O que o pastor da época sabia de cada ovelha?",
+    "o": [
+     "O peso",
+     "O nome",
+     "A idade",
+     "A cor"
+    ]
+   },
+   {
+    "q": "O que o empregado faz quando vem o lobo?",
+    "o": [
+     "Luta",
+     "Fica",
+     "Chama o dono",
+     "Foge"
+    ]
+   },
+   {
+    "q": "O que prova que Jesus cuida?",
+    "o": [
+     "Ele nos deu riquezas",
+     "Ele deu a vida pelas ovelhas",
+     "Ele nos deu uma lei",
+     "Ele nos deu um templo"
+    ]
+   },
+   {
+    "q": "Você é só mais uma na multidão?",
+    "o": [
+     "Sim",
+     "Sim, para Ele",
+     "Não, mas Ele não vê",
+     "Não, Ele conhece você pelo nome"
+    ]
+   },
+   {
+    "q": "Como Jesus se apresenta nesse texto?",
+    "o": [
+     "O Rei",
+     "O Bom Pastor",
+     "O Mestre",
+     "O Juiz"
+    ]
+   },
+   {
+    "q": "Em que evangelho está essa passagem?",
+    "o": [
+     "Mateus",
+     "Marcos",
+     "Lucas",
+     "João"
+    ]
+   },
+   {
+    "q": "Qual é a diferença entre o pastor e o empregado?",
+    "o": [
+     "O pastor ganha mais",
+     "O pastor arrisca a vida pelas ovelhas",
+     "O pastor é mais velho",
+     "O pastor tem mais ovelhas"
+    ]
    }
   ]
  },
@@ -620,6 +1691,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "De nada nosso, ele vem primeiro",
      "Da nossa conduta",
      "Da nossa idade"
+    ]
+   },
+   {
+    "q": "O amor humano costuma ser resposta a quê?",
+    "o": [
+     "Beleza, bondade, retribuição",
+     "À oração",
+     "À idade",
+     "À obediência"
+    ]
+   },
+   {
+    "q": "Amar a Deus é o quê?",
+    "o": [
+     "Um dever",
+     "Uma troca",
+     "Consequência de ter sido amado",
+     "Uma prova"
+    ]
+   },
+   {
+    "q": "O que para de fazer quem entende isso?",
+    "o": [
+     "Tentar merecer o amor de Deus",
+     "Orar",
+     "Servir",
+     "Ler a Bíblia"
+    ]
+   },
+   {
+    "q": "O que aprendemos ao ser amados primeiro?",
+    "o": [
+     "A cobrar",
+     "A julgar",
+     "A amar os outros",
+     "A esperar"
+    ]
+   },
+   {
+    "q": "O amor de Deus começa quando?",
+    "o": [
+     "Antes de qualquer resposta nossa",
+     "Quando oramos",
+     "Quando melhoramos",
+     "Quando servimos"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Tiago",
+     "Judas",
+     "1 João",
+     "Romanos"
+    ]
+   },
+   {
+    "q": "Quem entende isso vive de qual forma?",
+    "o": [
+     "A partir do amor de Deus",
+     "Para impressionar",
+     "Com medo",
+     "Sem esperança"
     ]
    }
   ]
@@ -655,6 +1789,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Apocalipse",
      "Lucas"
     ]
+   },
+   {
+    "q": "Jesus fala a qual igreja nesse texto?",
+    "o": [
+     "Éfeso",
+     "Sardes",
+     "Filadélfia",
+     "Laodiceia"
+    ]
+   },
+   {
+    "q": "Jesus derruba a porta?",
+    "o": [
+     "Sim",
+     "Não, bate e espera que abram",
+     "Sim, quando quer",
+     "Não, manda um anjo"
+    ]
+   },
+   {
+    "q": "O que acontece com quem abre?",
+    "o": [
+     "Recebe riquezas",
+     "Vira apóstolo",
+     "Perde o medo de vez",
+     "Jesus entra e janta com a pessoa"
+    ]
+   },
+   {
+    "q": "O texto é um convite a quê?",
+    "o": [
+     "À guerra",
+     "À amizade",
+     "À festa",
+     "À viagem"
+    ]
+   },
+   {
+    "q": "Por que a igreja de Laodiceia não percebia a necessidade?",
+    "o": [
+     "Era pobre",
+     "Estava perseguida",
+     "Não tinha líderes",
+     "Achava-se rica"
+    ]
+   },
+   {
+    "q": "Em que livro está o versículo?",
+    "o": [
+     "Atos",
+     "Apocalipse",
+     "Hebreus",
+     "Efésios"
+    ]
+   },
+   {
+    "q": "Quem decide abrir a porta?",
+    "o": [
+     "Os anjos",
+     "Os pastores",
+     "Jesus",
+     "Nós"
+    ]
    }
   ]
  },
@@ -688,6 +1885,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Salmo 1",
      "Salmo 23",
      "Salmo 91"
+    ]
+   },
+   {
+    "q": "Quais imagens de proteção o salmo acumula?",
+    "o": [
+     "Espada, escudo e lança",
+     "Muro, torre e portão",
+     "Esconderijo, sombra, refúgio, fortaleza",
+     "Rio, monte e deserto"
+    ]
+   },
+   {
+    "q": "Habitar no esconderijo significa o quê?",
+    "o": [
+     "Morar perto de Deus",
+     "Visitar o templo",
+     "Orar uma vez",
+     "Esconder-se"
+    ]
+   },
+   {
+    "q": "Quem descansa na sombra do Todo-Poderoso?",
+    "o": [
+     "Quem é mais forte",
+     "Quem é mais velho",
+     "Quem permanece Nele",
+     "Quem vence"
+    ]
+   },
+   {
+    "q": "O perigo está onde, segundo o estudo?",
+    "o": [
+     "Lá fora, mas a segurança está em quem protege",
+     "Dentro de casa",
+     "No templo",
+     "Em nenhum lugar"
+    ]
+   },
+   {
+    "q": "Como o salmista chama Deus?",
+    "o": [
+     "Meu juiz",
+     "Meu mestre",
+     "Meu refúgio e minha fortaleza",
+     "Meu rei"
+    ]
+   },
+   {
+    "q": "Qual é o Salmo do estudo?",
+    "o": [
+     "Salmo 91",
+     "Salmo 23",
+     "Salmo 46",
+     "Salmo 121"
+    ]
+   },
+   {
+    "q": "O que a pessoa faz no esconderijo?",
+    "o": [
+     "Foge",
+     "Luta",
+     "Descansa",
+     "Espera sozinha"
     ]
    }
   ]
@@ -723,6 +1983,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Nunca cansam",
      "Viram sábios"
     ]
+   },
+   {
+    "q": "A quem Isaías fala?",
+    "o": [
+     "A reis",
+     "A um povo exausto",
+     "A soldados",
+     "A estrangeiros"
+    ]
+   },
+   {
+    "q": "Esperar no Senhor significa ficar parado?",
+    "o": [
+     "Sim",
+     "Sim, é descansar",
+     "Não, é correr",
+     "Não, é confiar enquanto caminha"
+    ]
+   },
+   {
+    "q": "Quais são as três promessas de quem espera?",
+    "o": [
+     "Ter riqueza, saúde e honra",
+     "Subir com asas, correr sem cansar, andar sem desfalecer",
+     "Ver o futuro, falar línguas, curar",
+     "Vencer, reinar, descansar"
+    ]
+   },
+   {
+    "q": "O que acontece até com os jovens?",
+    "o": [
+     "Eles vencem",
+     "Eles não esperam",
+     "Eles esquecem",
+     "Eles se cansam"
+    ]
+   },
+   {
+    "q": "Quando começa a força de Deus?",
+    "o": [
+     "Quando oramos muito",
+     "Quando chegamos ao fim das nossas forças",
+     "Quando jejuamos",
+     "Quando estudamos"
+    ]
+   },
+   {
+    "q": "A águia é imagem de quê?",
+    "o": [
+     "De medo",
+     "De solidão",
+     "De velocidade",
+     "De força renovada"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Jeremias",
+     "Isaías",
+     "Salmos",
+     "Provérbios"
+    ]
    }
   ]
  },
@@ -756,6 +2079,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Por acaso",
      "Por medo",
      "Porque o esperava"
+    ]
+   },
+   {
+    "q": "Por que o pai viu o filho de longe?",
+    "o": [
+     "Porque estava esperando",
+     "Por acaso",
+     "Porque tinha um servo",
+     "Porque era alto"
+    ]
+   },
+   {
+    "q": "O que o pai fez antes de ouvir o pedido de desculpas?",
+    "o": [
+     "Repreendeu",
+     "Fez perguntas",
+     "Correu, abraçou e beijou",
+     "Chamou o irmão"
+    ]
+   },
+   {
+    "q": "O que o filho tinha preparado?",
+    "o": [
+     "Um discurso",
+     "Um presente",
+     "Uma dívida",
+     "Uma carta"
+    ]
+   },
+   {
+    "q": "O que o pai fez ao interromper o discurso?",
+    "o": [
+     "Mandou embora",
+     "Pediu provas",
+     "Fez uma festa",
+     "Fez um julgamento"
+    ]
+   },
+   {
+    "q": "Deus está de braços cruzados esperando você errar?",
+    "o": [
+     "Não, corre ao seu encontro",
+     "Sim",
+     "Sim, para ensinar",
+     "Não, manda alguém"
+    ]
+   },
+   {
+    "q": "Quem é o pai da parábola como imagem?",
+    "o": [
+     "O sumo sacerdote",
+     "O rei Davi",
+     "O Pai do céu",
+     "Abraão"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está a parábola do filho pródigo?",
+    "o": [
+     "Lucas",
+     "Mateus",
+     "Marcos",
+     "João"
     ]
    }
   ]
@@ -791,6 +2177,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Quarenta anos",
      "Doze anos"
     ]
+   },
+   {
+    "q": "Há quanto tempo a mulher sofria?",
+    "o": [
+     "Três anos",
+     "Sete anos",
+     "Quarenta anos",
+     "Doze anos"
+    ]
+   },
+   {
+    "q": "Como estava a mulher pela lei?",
+    "o": [
+     "Livre",
+     "Impura",
+     "Honrada",
+     "Isenta"
+    ]
+   },
+   {
+    "q": "Como ela tocou em Jesus?",
+    "o": [
+     "De frente",
+     "Pelo pé",
+     "Pela mão",
+     "Por trás, no manto"
+    ]
+   },
+   {
+    "q": "Como Jesus chamou a mulher?",
+    "o": [
+     "Mulher",
+     "Filha",
+     "Irmã",
+     "Serva"
+    ]
+   },
+   {
+    "q": "O que Jesus quis, além de curar o corpo?",
+    "o": [
+     "Mostrar poder",
+     "Cobrar uma oferta",
+     "Ensinar a multidão",
+     "Devolver a dignidade"
+    ]
+   },
+   {
+    "q": "O que a salvou, segundo Jesus?",
+    "o": [
+     "O dinheiro",
+     "A fé",
+     "O toque",
+     "O médico"
+    ]
+   },
+   {
+    "q": "O que Jesus disse a ela no fim?",
+    "o": [
+     "Volta amanhã",
+     "Conte a todos",
+     "Siga-me",
+     "Vai em paz"
+    ]
    }
   ]
  },
@@ -824,6 +2273,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Um chão firme",
      "Medo",
      "Pressa"
+    ]
+   },
+   {
+    "q": "A quem o autor de Hebreus escreve?",
+    "o": [
+     "A reis",
+     "A romanos",
+     "A cristãos cansados e tentados a desistir",
+     "A gregos"
+    ]
+   },
+   {
+    "q": "O que muda e o que não muda, segundo o estudo?",
+    "o": [
+     "Circunstâncias e pessoas mudam, Jesus continua igual",
+     "Jesus muda, o mundo não",
+     "Tudo muda",
+     "Nada muda"
+    ]
+   },
+   {
+    "q": "O que Jesus fez ontem Ele faz hoje?",
+    "o": [
+     "Não",
+     "Só no passado",
+     "Sim, e fará amanhã",
+     "Só no futuro"
+    ]
+   },
+   {
+    "q": "O que isso nos dá?",
+    "o": [
+     "Um chão firme num mundo que muda",
+     "Pressa",
+     "Riqueza",
+     "Fama"
+    ]
+   },
+   {
+    "q": "Jesus Cristo é o mesmo em quais tempos?",
+    "o": [
+     "Só hoje",
+     "Só ontem",
+     "Ontem, hoje e para sempre",
+     "Só no céu"
+    ]
+   },
+   {
+    "q": "Qual livro traz esse versículo?",
+    "o": [
+     "Hebreus",
+     "Romanos",
+     "Tiago",
+     "Filipenses"
+    ]
+   },
+   {
+    "q": "Por que lembrar disso ajuda quem quer desistir?",
+    "o": [
+     "Porque tudo fica fácil",
+     "Porque o mundo muda",
+     "Porque Jesus continua o mesmo",
+     "Porque somos fortes"
     ]
    }
   ]
@@ -859,6 +2371,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "O tempo",
      "A sorte"
     ]
+   },
+   {
+    "q": "Quem está em Cristo é o quê?",
+    "o": [
+     "Velho reformado",
+     "Nova criatura",
+     "Anjo",
+     "Profeta"
+    ]
+   },
+   {
+    "q": "É um velho reformado?",
+    "o": [
+     "Sim",
+     "Sim, melhorado",
+     "Não, é um anjo",
+     "Não, é uma criatura nova"
+    ]
+   },
+   {
+    "q": "O erro de ontem define quem você é hoje?",
+    "o": [
+     "Sim",
+     "Não",
+     "Sim, em parte",
+     "Só se for grande"
+    ]
+   },
+   {
+    "q": "Quem faz o novo?",
+    "o": [
+     "Nós",
+     "Os anjos",
+     "Os pastores",
+     "Deus"
+    ]
+   },
+   {
+    "q": "O que passou?",
+    "o": [
+     "As promessas",
+     "As coisas velhas",
+     "A Lei",
+     "Os profetas"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Romanos",
+     "Gálatas",
+     "Efésios",
+     "2 Coríntios"
+    ]
+   },
+   {
+    "q": "O que começa em Cristo?",
+    "o": [
+     "O velho",
+     "O novo",
+     "A espera",
+     "O medo"
+    ]
    }
   ]
  },
@@ -892,6 +2467,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Duvidar",
      "Julgar",
      "Experimentar na prática"
+    ]
+   },
+   {
+    "q": "Qual a diferença entre provar e ouvir falar?",
+    "o": [
+     "Provar é conhecer na prática",
+     "Provar é duvidar",
+     "Provar é ler",
+     "Provar é esperar"
+    ]
+   },
+   {
+    "q": "O que o salmista convida a fazer?",
+    "o": [
+     "Ouvir e aprender",
+     "Pagar e receber",
+     "Provar e ver que o Senhor é bom",
+     "Ler e decorar"
+    ]
+   },
+   {
+    "q": "Quem é feliz, segundo o versículo?",
+    "o": [
+     "O homem que nele confia",
+     "O mais rico",
+     "O mais forte",
+     "O mais sábio"
+    ]
+   },
+   {
+    "q": "A vida com Deus tem o quê?",
+    "o": [
+     "Só regras",
+     "Só dor",
+     "Sabor, paz e alegria",
+     "Só silêncio"
+    ]
+   },
+   {
+    "q": "O que acontece com quem prova?",
+    "o": [
+     "Quer voltar",
+     "Desiste",
+     "Esquece",
+     "Duvida"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Provérbios",
+     "Isaías",
+     "Salmos",
+     "Jó"
+    ]
+   },
+   {
+    "q": "Onde conhecemos a bondade de Deus?",
+    "o": [
+     "No dia a dia",
+     "Só em teoria",
+     "Só no templo",
+     "Só no céu"
     ]
    }
   ]
@@ -927,6 +2565,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Da família",
      "Do trabalho"
     ]
+   },
+   {
+    "q": "A quem Jesus diz isso?",
+    "o": [
+     "A escravos",
+     "A reis",
+     "A pescadores",
+     "A pessoas que se achavam livres"
+    ]
+   },
+   {
+    "q": "A liberdade que Jesus dá é só de situação?",
+    "o": [
+     "Sim",
+     "Não, é de coração",
+     "Sim, de prisões",
+     "Não, é de dinheiro"
+    ]
+   },
+   {
+    "q": "Liberdade em Cristo é poder fazer tudo?",
+    "o": [
+     "Sim",
+     "Sim, sem regras",
+     "Não, é ficar quieto",
+     "Não, é não ser mais escravo do que nos prendia"
+    ]
+   },
+   {
+    "q": "Quem é livre pelo Filho como caminha?",
+    "o": [
+     "Com medo",
+     "Com a cabeça erguida",
+     "Escondido",
+     "Em silêncio"
+    ]
+   },
+   {
+    "q": "De quem é a liberdade verdadeira?",
+    "o": [
+     "Dos anjos",
+     "Da lei",
+     "Dos reis",
+     "Do Filho"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse versículo?",
+    "o": [
+     "Mateus",
+     "João",
+     "Marcos",
+     "Lucas"
+    ]
+   },
+   {
+    "q": "Do que Jesus liberta, segundo o estudo?",
+    "o": [
+     "Do trabalho",
+     "Dos vizinhos",
+     "Das tarefas",
+     "Do pecado"
+    ]
    }
   ]
  },
@@ -960,6 +2661,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Paulo",
      "João",
      "Pedro"
+    ]
+   },
+   {
+    "q": "O amor de Deus esperou que ficássemos bons?",
+    "o": [
+     "Sim",
+     "Sim, por um tempo",
+     "Não, Cristo morreu quando ainda éramos pecadores",
+     "Só alguns"
+    ]
+   },
+   {
+    "q": "O que prova o amor de Deus?",
+    "o": [
+     "A cruz",
+     "Os milagres",
+     "A Lei",
+     "O templo"
+    ]
+   },
+   {
+    "q": "Ninguém aceita morrer por quem?",
+    "o": [
+     "Por um rei",
+     "Por um amigo",
+     "Por quem não presta",
+     "Por um filho"
+    ]
+   },
+   {
+    "q": "Precisamos nos limpar para chegar a Deus?",
+    "o": [
+     "Não, é o amor que nos limpa",
+     "Sim",
+     "Sim, aos poucos",
+     "Só uma vez"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Gálatas",
+     "Tiago",
+     "Romanos",
+     "Hebreus"
+    ]
+   },
+   {
+    "q": "Quem escreveu Romanos?",
+    "o": [
+     "Paulo",
+     "Pedro",
+     "João",
+     "Tiago"
+    ]
+   },
+   {
+    "q": "Quando Cristo morreu por nós?",
+    "o": [
+     "Quando nos arrependemos",
+     "Quando oramos",
+     "Quando ainda éramos pecadores",
+     "Quando éramos justos"
     ]
    }
   ]
@@ -995,6 +2759,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Porque é difícil",
      "Porque ninguém merece nada"
     ]
+   },
+   {
+    "q": "A salvação é o quê, segundo o estudo?",
+    "o": [
+     "Prêmio",
+     "Presente, não prêmio",
+     "Troca",
+     "Dívida"
+    ]
+   },
+   {
+    "q": "Como somos salvos?",
+    "o": [
+     "Por obras",
+     "Por sorte",
+     "Por tradição",
+     "Por graça, mediante a fé"
+    ]
+   },
+   {
+    "q": "Por que ninguém pode se gabar?",
+    "o": [
+     "Porque é secreta",
+     "Porque ninguém comprou a salvação",
+     "Porque é difícil",
+     "Porque é rara"
+    ]
+   },
+   {
+    "q": "Se fosse por obras, o que aconteceria?",
+    "o": [
+     "Todos seriam salvos",
+     "Ninguém precisaria de Deus",
+     "Todos descansariam",
+     "Uns se orgulhariam e outros desistiriam"
+    ]
+   },
+   {
+    "q": "De onde vem a salvação?",
+    "o": [
+     "Dos pastores",
+     "De Deus, não de nós",
+     "Da Lei",
+     "Da família"
+    ]
+   },
+   {
+    "q": "Por ser graça, todos podem receber como?",
+    "o": [
+     "Com orgulho",
+     "Com medo",
+     "Com pressa",
+     "Com gratidão"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Gálatas",
+     "Efésios",
+     "Filipenses",
+     "Romanos"
+    ]
    }
   ]
  },
@@ -1028,6 +2855,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Para que glorifiquem o Pai",
      "Para aparecer",
      "Para brilhar sozinhos"
+    ]
+   },
+   {
+    "q": "O que Jesus diz que somos?",
+    "o": [
+     "A luz do mundo",
+     "O sal da terra apenas",
+     "O pão da vida",
+     "O caminho"
+    ]
+   },
+   {
+    "q": "O que a luz precisa para brilhar?",
+    "o": [
+     "Fazer esforço",
+     "Ter poder",
+     "Estar acesa e visível",
+     "Ter aplauso"
+    ]
+   },
+   {
+    "q": "Qual cidade não pode se esconder?",
+    "o": [
+     "A que está no alto de um monte",
+     "A de um vale",
+     "A de um deserto",
+     "A de um rio"
+    ]
+   },
+   {
+    "q": "Para quê serve a nossa luz?",
+    "o": [
+     "Para sermos admirados",
+     "Para sermos ricos",
+     "Para glorificarem o Pai",
+     "Para sermos fortes"
+    ]
+   },
+   {
+    "q": "O que aponta para Deus?",
+    "o": [
+     "Amor, alegria e boas obras",
+     "Palavras bonitas",
+     "Dinheiro",
+     "Poder"
+    ]
+   },
+   {
+    "q": "Jesus disse isso a quem?",
+    "o": [
+     "Aos fariseus",
+     "Aos reis",
+     "Aos discípulos",
+     "Aos soldados"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse versículo?",
+    "o": [
+     "Mateus",
+     "Marcos",
+     "Lucas",
+     "João"
     ]
    }
   ]
@@ -1063,6 +2953,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Só a terra",
      "Os céus e a terra"
     ]
+   },
+   {
+    "q": "Para onde o salmista levanta os olhos?",
+    "o": [
+     "Para o céu",
+     "Para o templo",
+     "Para o rio",
+     "Para os montes"
+    ]
+   },
+   {
+    "q": "De onde vem o socorro?",
+    "o": [
+     "Dos montes",
+     "Do Senhor, que fez os céus e a terra",
+     "Dos amigos",
+     "Dos reis"
+    ]
+   },
+   {
+    "q": "Quem nos socorre, segundo o estudo?",
+    "o": [
+     "A força dos montes",
+     "A ajuda dos homens",
+     "Os anjos",
+     "O Criador"
+    ]
+   },
+   {
+    "q": "O que Deus não faz, segundo o salmo?",
+    "o": [
+     "Ouvir",
+     "Dormir nem tosquenejar",
+     "Ver",
+     "Ajudar"
+    ]
+   },
+   {
+    "q": "Quem criou o universo também faz o quê?",
+    "o": [
+     "Esquece de você",
+     "Só observa",
+     "Só julga",
+     "Cuida da sua vida"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Provérbios",
+     "Salmos",
+     "Isaías",
+     "Jó"
+    ]
+   },
+   {
+    "q": "A pergunta do salmista é sobre o quê?",
+    "o": [
+     "Onde está Deus",
+     "Quem é o rei",
+     "Qual o caminho",
+     "De onde vem o meu socorro"
+    ]
    }
   ]
  },
@@ -1096,6 +3049,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Mateus",
      "Ester",
      "Rute"
+    ]
+   },
+   {
+    "q": "Deus promete que você nunca passará por águas?",
+    "o": [
+     "Sim",
+     "Sim, para os justos",
+     "Não, promete estar com você quando passar",
+     "Não, promete que são curtas"
+    ]
+   },
+   {
+    "q": "Repare em qual palavra do texto?",
+    "o": [
+     "Quando, não se",
+     "Sempre",
+     "Nunca",
+     "Talvez"
+    ]
+   },
+   {
+    "q": "O que o rio não fará?",
+    "o": [
+     "Secará",
+     "Mudará",
+     "Submergirá",
+     "Subirá"
+    ]
+   },
+   {
+    "q": "O que o fogo não fará?",
+    "o": [
+     "Queimará",
+     "Crescerá",
+     "Apagará",
+     "Avançará"
+    ]
+   },
+   {
+    "q": "A proteção de Deus é o quê?",
+    "o": [
+     "A distância",
+     "A lei",
+     "A presença Dele",
+     "A força"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Isaías",
+     "Salmos",
+     "Jeremias",
+     "Provérbios"
+    ]
+   },
+   {
+    "q": "Quem está com você nas águas mais fundas?",
+    "o": [
+     "Os anjos",
+     "Os amigos",
+     "Deus",
+     "Ninguém"
     ]
    }
   ]
@@ -1131,6 +3147,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Tudo",
      "Nada"
     ]
+   },
+   {
+    "q": "Que imagem Jesus usa?",
+    "o": [
+     "O pastor",
+     "A videira e os ramos",
+     "A porta",
+     "O pão"
+    ]
+   },
+   {
+    "q": "O ramo faz força para dar fruto?",
+    "o": [
+     "Sim",
+     "Sim, o tempo todo",
+     "Não, ele troca de lugar",
+     "Não, só permanece ligado"
+    ]
+   },
+   {
+    "q": "O que acontece com o ramo fora da videira?",
+    "o": [
+     "Cresce",
+     "Seca e nada produz",
+     "Dá fruto",
+     "Vira árvore"
+    ]
+   },
+   {
+    "q": "O que podemos fazer sem Jesus?",
+    "o": [
+     "Quase tudo",
+     "Poucas coisas",
+     "Tudo",
+     "Nada"
+    ]
+   },
+   {
+    "q": "O que é permanecer?",
+    "o": [
+     "Ir ao templo",
+     "Estar perto Dele em oração e na Palavra",
+     "Fazer jejum",
+     "Cantar"
+    ]
+   },
+   {
+    "q": "Quem é a videira?",
+    "o": [
+     "O Pai",
+     "O Espírito",
+     "Os discípulos",
+     "Jesus"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse texto?",
+    "o": [
+     "Mateus",
+     "João",
+     "Marcos",
+     "Lucas"
+    ]
    }
   ]
  },
@@ -1164,6 +3243,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Ficou longe",
      "Esperou",
      "Ensinou apenas"
+    ]
+   },
+   {
+    "q": "Quem vive em Paulo?",
+    "o": [
+     "Cristo",
+     "O Espírito",
+     "A Lei",
+     "Ele mesmo"
+    ]
+   },
+   {
+    "q": "O que significa estar crucificado com Cristo?",
+    "o": [
+     "Sofrer sem motivo",
+     "Morrer fisicamente",
+     "O meu eu cede espaço a Cristo",
+     "Perder a fé"
+    ]
+   },
+   {
+    "q": "Como Paulo vive a vida na carne?",
+    "o": [
+     "Pela fé no Filho de Deus",
+     "Pela Lei",
+     "Pelos feitos",
+     "Pela sorte"
+    ]
+   },
+   {
+    "q": "O que Cristo fez por Paulo?",
+    "o": [
+     "Ensinou-o",
+     "Curou-o",
+     "Amou-o e se entregou por ele",
+     "Mandou-o"
+    ]
+   },
+   {
+    "q": "O motivo de tudo é o quê?",
+    "o": [
+     "Amor",
+     "Obediência",
+     "Medo",
+     "Mérito"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Romanos",
+     "Efésios",
+     "Gálatas",
+     "Filipenses"
+    ]
+   },
+   {
+    "q": "A vida de fé é uma troca de quê?",
+    "o": [
+     "De lugar: o eu cede a Cristo",
+     "De ideias",
+     "De bens",
+     "De cidades"
     ]
    }
   ]
@@ -1199,6 +3341,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Pedro",
      "Davi"
     ]
+   },
+   {
+    "q": "O que dura uma noite?",
+    "o": [
+     "A alegria",
+     "A ira de Deus",
+     "A fé",
+     "O choro"
+    ]
+   },
+   {
+    "q": "O que vem pela manhã?",
+    "o": [
+     "O medo",
+     "A alegria",
+     "A dor",
+     "A espera"
+    ]
+   },
+   {
+    "q": "O que dura a vida inteira?",
+    "o": [
+     "A ira",
+     "O choro",
+     "O medo",
+     "O favor de Deus"
+    ]
+   },
+   {
+    "q": "Quanto dura a ira de Deus?",
+    "o": [
+     "A vida",
+     "Um momento",
+     "Um ano",
+     "Sempre"
+    ]
+   },
+   {
+    "q": "Quem escreveu esse salmo?",
+    "o": [
+     "Moisés",
+     "Asafe",
+     "Salomão",
+     "Davi"
+    ]
+   },
+   {
+    "q": "O que dizer a quem está no choro?",
+    "o": [
+     "Aguente",
+     "A noite tem hora para acabar",
+     "Não há saída",
+     "Pare de chorar"
+    ]
+   },
+   {
+    "q": "Em qual livro está esse versículo?",
+    "o": [
+     "Provérbios",
+     "Isaías",
+     "Jó",
+     "Salmos"
+    ]
    }
   ]
  },
@@ -1232,6 +3437,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Judas",
      "Pedro",
      "Tiago"
+    ]
+   },
+   {
+    "q": "A quem Pedro escreve?",
+    "o": [
+     "A reis",
+     "A soldados",
+     "A pessoas perseguidas e cansadas",
+     "A estrangeiros"
+    ]
+   },
+   {
+    "q": "O que devemos lançar sobre Deus?",
+    "o": [
+     "Toda a ansiedade",
+     "Todo o dinheiro",
+     "Todos os planos",
+     "Toda a culpa"
+    ]
+   },
+   {
+    "q": "Por que podemos lançar a ansiedade?",
+    "o": [
+     "Porque é leve",
+     "Porque passa",
+     "Porque Ele tem cuidado de nós",
+     "Porque é pecado"
+    ]
+   },
+   {
+    "q": "Lançar é o quê?",
+    "o": [
+     "Um ato: pegar o peso e jogar nas mãos de Deus",
+     "Um sentimento",
+     "Uma ideia",
+     "Uma espera"
+    ]
+   },
+   {
+    "q": "A preocupação é pesada demais para quem?",
+    "o": [
+     "Para Deus",
+     "Para todos",
+     "Para você, mas leve para quem criou o mundo",
+     "Para ninguém"
+    ]
+   },
+   {
+    "q": "Quem escreveu essa carta?",
+    "o": [
+     "Pedro",
+     "Paulo",
+     "João",
+     "Tiago"
+    ]
+   },
+   {
+    "q": "Em qual carta está esse versículo?",
+    "o": [
+     "Romanos",
+     "Tiago",
+     "1 Pedro",
+     "Hebreus"
     ]
    }
   ]
@@ -1267,6 +3535,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "No mar",
      "Na sinagoga de Nazaré"
     ]
+   },
+   {
+    "q": "Onde Jesus lê Isaías?",
+    "o": [
+     "No templo",
+     "Na sinagoga de Nazaré",
+     "No monte",
+     "No rio"
+    ]
+   },
+   {
+    "q": "Jesus diz que a profecia se cumpre em quem?",
+    "o": [
+     "Em João Batista",
+     "Nos fariseus",
+     "Em Moisés",
+     "Nele"
+    ]
+   },
+   {
+    "q": "Quais as boas notícias?",
+    "o": [
+     "Riqueza para todos",
+     "Aos pobres, libertação aos presos, vista aos cegos",
+     "Fim das guerras",
+     "Reino terreno"
+    ]
+   },
+   {
+    "q": "O que é o ano aceitável do Senhor?",
+    "o": [
+     "Um ano de guerra",
+     "Um ano de jejum",
+     "Um ano de silêncio",
+     "Um tempo de graça"
+    ]
+   },
+   {
+    "q": "Por que Jesus veio?",
+    "o": [
+     "Para condenar",
+     "Para curar, libertar e anunciar graça",
+     "Para governar",
+     "Para fundar uma escola"
+    ]
+   },
+   {
+    "q": "Como começa o ministério de Jesus?",
+    "o": [
+     "Com juízo",
+     "Com silêncio",
+     "Com guerra",
+     "Com boas notícias"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse texto?",
+    "o": [
+     "Mateus",
+     "Lucas",
+     "Marcos",
+     "João"
+    ]
    }
   ]
  },
@@ -1300,6 +3631,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Mateus",
      "Marcos",
      "Lucas"
+    ]
+   },
+   {
+    "q": "O que Jesus deixou antes de subir ao céu?",
+    "o": [
+     "A grande comissão",
+     "O Pai Nosso",
+     "A Lei",
+     "A ceia"
+    ]
+   },
+   {
+    "q": "Que promessa acompanha a comissão?",
+    "o": [
+     "Voltarei logo",
+     "Enviarei anjos",
+     "Estarei convosco todos os dias",
+     "Farei milagres"
+    ]
+   },
+   {
+    "q": "Todos os dias inclui os ruins?",
+    "o": [
+     "Sim",
+     "Não",
+     "Só alguns",
+     "Só os bons"
+    ]
+   },
+   {
+    "q": "Quem leva o Evangelho nunca vai como?",
+    "o": [
+     "Rápido",
+     "Forte",
+     "Sozinho",
+     "Rico"
+    ]
+   },
+   {
+    "q": "Até quando Jesus está conosco?",
+    "o": [
+     "Até a consumação dos séculos",
+     "Até a morte",
+     "Até o ano que vem",
+     "Até a volta de Elias"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está a grande comissão?",
+    "o": [
+     "Marcos",
+     "Lucas",
+     "Mateus",
+     "João"
+    ]
+   },
+   {
+    "q": "A promessa vale para quem?",
+    "o": [
+     "Quem leva o Evangelho e quem enfrenta o dia a dia",
+     "Só os apóstolos",
+     "Só os pastores",
+     "Só os missionários"
     ]
    }
   ]
@@ -1335,6 +3729,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Os nomes",
      "Os erros dos outros"
     ]
+   },
+   {
+    "q": "O que Davi manda a própria alma fazer?",
+    "o": [
+     "Esperar",
+     "Calar",
+     "Fugir",
+     "Bendizer ao Senhor"
+    ]
+   },
+   {
+    "q": "O que Deus perdoa?",
+    "o": [
+     "Alguns pecados",
+     "Todas as iniquidades",
+     "Só os pequenos",
+     "Só os antigos"
+    ]
+   },
+   {
+    "q": "O que Deus sara?",
+    "o": [
+     "Algumas",
+     "Só as da alma",
+     "Nenhuma",
+     "Todas as enfermidades"
+    ]
+   },
+   {
+    "q": "Gratidão é o quê?",
+    "o": [
+     "Esquecer",
+     "Lembrar",
+     "Pedir",
+     "Esperar"
+    ]
+   },
+   {
+    "q": "O que acontece quando contamos as bênçãos?",
+    "o": [
+     "O medo cresce",
+     "A dívida cresce",
+     "A pressa cresce",
+     "A fé cresce"
+    ]
+   },
+   {
+    "q": "O que fazemos rápido demais, segundo o estudo?",
+    "o": [
+     "Reclamar de tudo",
+     "Esquecer o que Deus já fez",
+     "Pedir demais",
+     "Desistir da oração"
+    ]
+   },
+   {
+    "q": "Quem escreveu esse salmo?",
+    "o": [
+     "Moisés",
+     "Asafe",
+     "Salomão",
+     "Davi"
+    ]
    }
   ]
  },
@@ -1368,6 +3825,69 @@ export const DEVOTIONALS: DevotionalExtra[] = [
      "Esquece tudo",
      "Viverá, ainda que morra",
      "Nunca sofre"
+    ]
+   },
+   {
+    "q": "Em que lugar Jesus disse isso?",
+    "o": [
+     "No templo",
+     "No monte",
+     "Diante do túmulo de Lázaro",
+     "No barco"
+    ]
+   },
+   {
+    "q": "Em que Marta acreditava?",
+    "o": [
+     "Que Lázaro ressuscitaria no último dia",
+     "Que ele não morreria",
+     "Que era tarde",
+     "Que Jesus não vinha"
+    ]
+   },
+   {
+    "q": "O que Jesus corrige no olhar dela?",
+    "o": [
+     "A ressurreição não existe",
+     "A morte é fim",
+     "A ressurreição não é só um evento, é uma pessoa",
+     "O túmulo é lugar santo"
+    ]
+   },
+   {
+    "q": "O que acontece com quem crê Nele?",
+    "o": [
+     "Ainda que morra, viverá",
+     "Não morre",
+     "Nunca sofre",
+     "Fica rico"
+    ]
+   },
+   {
+    "q": "Nenhuma situação é morta demais para quem?",
+    "o": [
+     "Para o mundo",
+     "Para o médico",
+     "Para Jesus",
+     "Para o rei"
+    ]
+   },
+   {
+    "q": "Quem é Lázaro?",
+    "o": [
+     "O irmão de Marta",
+     "O pai de Marta",
+     "O amigo de Pedro",
+     "O apóstolo"
+    ]
+   },
+   {
+    "q": "Em qual evangelho está esse texto?",
+    "o": [
+     "Mateus",
+     "Marcos",
+     "João",
+     "Lucas"
     ]
    }
   ]

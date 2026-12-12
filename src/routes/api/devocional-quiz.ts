@@ -10,9 +10,8 @@ function json(body: unknown, status = 200) {
   });
 }
 
-const READ_POINTS = 10;
+const READ_POINTS = 0; // ler o estudo é pré-requisito, mas não soma ponto: a nota é só dos acertos
 const RIGHT_POINTS = 10;
-const BONUS_POINTS = 20;
 const QUESTIONS_PER_QUIZ = 10;
 /** Respostas conferidas durante um quiz ficam guardadas (sem pontos) com q = STAGE + número da pergunta. */
 const STAGE = 100;
@@ -115,17 +114,12 @@ export const Route = createFileRoute("/api/devocional-quiz")({
             const before = await state(c.db, c.userId, day, idx);
             if (!before.read) return json({ error: "Faça o devocional antes do quiz." }, 400);
             if (before.done) return json({ available: true, ...before });
-            const seen = await stagedRows(c.db, c.userId, day);
-            const today: [number, number][] = key.map((_, qi) => [idx, qi]);
-            const others: [number, number][] = [];
-            DEVOTIONALS.forEach((d, di) => {
-              if (di !== idx) d.qs.forEach((_, qi) => others.push([di, qi]));
-            });
-            // as perguntas do estudo de hoje entram sempre; o resto vem de outros estudos
-            const todayLeft = today.filter(([di, qi]) => !seen.has(qid(di, qi)));
-            const othersLeft = shuffle(others).filter(([di, qi]) => !seen.has(qid(di, qi)));
-            const pool = [...todayLeft, ...othersLeft.slice(0, Math.max(0, QUESTIONS_PER_QUIZ - todayLeft.length))];
-            if (pool.length < QUESTIONS_PER_QUIZ) return json({ error: "Você já viu as perguntas de hoje. Volte amanhã para um novo quiz! 🙏" }, 400);
+            // Recomeçar zera as respostas conferidas e sorteia a ordem de novo (nada foi pontuado).
+            const del = await c.db.from("wisdom_log").delete().eq("user_id", c.userId).eq("day", day).gte("q", STAGE);
+            if (del.error) throw new Error(del.error.message);
+            // As 10 perguntas são todas do estudo de hoje.
+            const pool: [number, number][] = key.map((_, qi) => [idx, qi]);
+            if (pool.length < QUESTIONS_PER_QUIZ) return json({ error: "Este estudo ainda não tem perguntas suficientes." }, 400);
             const picks = shuffle(pool.slice(0, QUESTIONS_PER_QUIZ));
             const questions = picks.map(([di, qi]) => ({ q: DEVOTIONALS[di]!.qs[qi]!.q, o: DEVOTIONALS[di]!.qs[qi]!.o }));
             return json({ available: true, ...before, picks, questions });
@@ -174,7 +168,6 @@ export const Route = createFileRoute("/api/devocional-quiz")({
               return { q: pos, choice: ch, correct: k.a === ch, answer: k.a, explain: k.e, points: k.a === ch ? RIGHT_POINTS : 0 };
             });
             for (const r of review) await put({ q: r.q, choice: r.choice, correct: r.correct, points: r.points });
-            if (review.every((r) => r.correct)) await put({ q: -2, points: BONUS_POINTS });
             // a leitura só vale pontos depois que o quiz é finalizado
             const up = await c.db.from("wisdom_log").update({ points: READ_POINTS }).eq("user_id", c.userId).eq("day", day).eq("q", -1);
             if (up.error) throw new Error(up.error.message);
