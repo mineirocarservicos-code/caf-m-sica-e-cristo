@@ -9,6 +9,11 @@ export type QuizState = {
   bonus?: boolean;
   points?: number;
   done?: boolean;
+  /** Só ao começar: as perguntas sorteadas e quais são. */
+  questions?: { q: string; o: string[] }[];
+  picks?: [number, number][];
+  /** Só ao terminar: o gabarito comentado. */
+  review?: QuizAnswer[];
 };
 
 async function authHeaders(): Promise<Record<string, string>> {
@@ -23,7 +28,7 @@ export async function quizState(): Promise<QuizState> {
   return j;
 }
 
-export async function quizPost(body: { action: "read" } | { action: "answer"; q: number; choice: number }): Promise<QuizState> {
+export async function quizPost(body: { action: "read" } | { action: "start" } | { action: "submit"; picks: [number, number][]; choices: number[] }): Promise<QuizState> {
   const res = await fetch("/api/devocional-quiz", { method: "POST", headers: await authHeaders(), body: JSON.stringify(body) });
   const j = (await res.json().catch(() => ({}))) as QuizState & { error?: string };
   if (!res.ok) throw new Error(j.error ?? "Não foi possível enviar.");

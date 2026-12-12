@@ -13,6 +13,17 @@ function json(body: unknown, status = 200) {
 const READ_POINTS = 10;
 const RIGHT_POINTS = 10;
 const BONUS_POINTS = 10;
+const QUESTIONS_PER_QUIZ = 3;
+const POOL_OTHERS = 9;
+
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j]!, a[i]!];
+  }
+  return a;
+}
 
 /** Data de hoje em Brasília (AAAA-MM-DD). */
 function todayKey(): string {
@@ -39,22 +50,20 @@ async function context(request: Request) {
 }
 
 async function state(db: { from: (t: string) => any }, userId: string, day: string, idx: number) { // eslint-disable-line @typescript-eslint/no-explicit-any
-  const { QUIZ_KEY } = await import("@/lib/devotionalKey.server");
   const { data, error } = await db.from("wisdom_log").select("q,choice,correct,points").eq("user_id", userId).eq("day", day);
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as Row[];
-  const key = QUIZ_KEY[idx]!;
   const answers = rows
     .filter((r) => r.q >= 0)
     .sort((a, b) => a.q - b.q)
-    .map((r) => ({ q: r.q, choice: r.choice, correct: !!r.correct, answer: key[r.q]!.a, explain: key[r.q]!.e, points: r.points }));
+    .map((r) => ({ q: r.q, choice: r.choice, correct: !!r.correct, answer: -1, explain: "", points: r.points }));
   return {
     day,
     read: rows.some((r) => r.q === -1),
     answers,
     bonus: rows.some((r) => r.q === -2),
     points: rows.reduce((s, r) => s + r.points, 0),
-    done: answers.length >= key.length,
+    done: answers.length >= QUESTIONS_PER_QUIZ,
   };
 }
 
@@ -75,7 +84,7 @@ export const Route = createFileRoute("/api/devocional-quiz")({
         try {
           const c = await context(request);
           if ("error" in c) return c.error;
-          const body = (await request.json().catch(() => ({}))) as { action?: string; q?: number; choice?: number };
+          const body = (await request.json().catch(() => ({}))) as { action?: string; picks?: unknown; choices?: unknown };
           const day = todayKey();
           const idx = dayIdx(day);
           const { QUIZ_KEY } = await import("@/lib/devotionalKey.server");
@@ -92,23 +101,45 @@ export const Route = createFileRoute("/api/devocional-quiz")({
             return json({ available: true, ...(await state(c.db, c.userId, day, idx)) });
           }
 
-          if (body.action === "answer") {
-            const q = Number(body.q);
-            const choice = Number(body.choice);
-            if (!Number.isInteger(q) || q < 0 || q >= key.length || !Number.isInteger(choice) || choice < 0 || choice > 3) {
-              return json({ error: "Resposta inválida." }, 400);
-            }
+          // Começar: sorteia 3 perguntas (do dia e de outros estudos). Nada é salvo até terminar.
+          if (body.action === "start") {
             const before = await state(c.db, c.userId, day, idx);
             if (!before.read) return json({ error: "Faça o devocional antes do quiz." }, 400);
-            if (q > before.answers.length) return json({ error: "Responda as perguntas na ordem." }, 400);
-            const right = key[q]!.a === choice;
-            await put({ q, choice, correct: right, points: right ? RIGHT_POINTS : 0 });
-            let after = await state(c.db, c.userId, day, idx);
-            if (after.done && !after.bonus && after.answers.every((a) => a.correct)) {
-              await put({ q: -2, points: BONUS_POINTS });
-              after = await state(c.db, c.userId, day, idx);
+            if (before.done) return json({ available: true, ...before });
+            const today: [number, number][] = key.map((_, qi) => [idx, qi]);
+            const others: [number, number][] = [];
+            DEVOTIONALS.forEach((d, di) => {
+              if (di !== idx) d.qs.forEach((_, qi) => others.push([di, qi]));
+            });
+            const pool = [...today, ...shuffle(others).slice(0, POOL_OTHERS)];
+            const picks = shuffle(pool).slice(0, QUESTIONS_PER_QUIZ);
+            const questions = picks.map(([di, qi]) => ({ q: DEVOTIONALS[di]!.qs[qi]!.q, o: DEVOTIONALS[di]!.qs[qi]!.o }));
+            return json({ available: true, ...before, picks, questions });
+          }
+
+          // Terminar: confere tudo de uma vez e só então registra os pontos (uma vez por dia).
+          if (body.action === "submit") {
+            const picks = body.picks as [number, number][] | undefined;
+            const choices = body.choices as number[] | undefined;
+            const valid =
+              Array.isArray(picks) && Array.isArray(choices) && picks.length === QUESTIONS_PER_QUIZ && choices.length === QUESTIONS_PER_QUIZ &&
+              picks.every((p) => Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && !!QUIZ_KEY[p[0]!]?.[p[1]!]) &&
+              new Set(picks.map((p) => `${p[0]}-${p[1]}`)).size === QUESTIONS_PER_QUIZ &&
+              choices.every((x) => Number.isInteger(x) && x >= 0 && x <= 3);
+            if (!valid) return json({ error: "Resposta inválida." }, 400);
+            const before = await state(c.db, c.userId, day, idx);
+            if (!before.read) return json({ error: "Faça o devocional antes do quiz." }, 400);
+            const review = picks!.map(([di, qi], pos) => {
+              const k = QUIZ_KEY[di!]![qi!]!;
+              return { q: pos, choice: choices![pos]!, correct: k.a === choices![pos], answer: k.a, explain: k.e, points: k.a === choices![pos] ? RIGHT_POINTS : 0 };
+            });
+            if (!before.done) {
+              for (const r of review) await put({ q: r.q, choice: r.choice, correct: r.correct, points: r.points });
+              if (review.every((r) => r.correct)) await put({ q: -2, points: BONUS_POINTS });
+              const after = await state(c.db, c.userId, day, idx);
+              return json({ available: true, ...after, review });
             }
-            return json({ available: true, ...after });
+            return json({ available: true, ...before });
           }
           return json({ error: "Pedido inválido." }, 400);
         } catch (e) {
