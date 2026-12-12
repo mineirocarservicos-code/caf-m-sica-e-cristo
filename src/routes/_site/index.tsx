@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpenText, ShoppingBag } from "lucide-react";
+import { ArrowRight, BookOpenText, ChevronRight, ShoppingBag, Trophy } from "lucide-react";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
 import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
@@ -63,6 +63,20 @@ function Home() {
         {/* 2. Versículo do dia */}
         <Section title="Palavra de hoje">
           <DailyVerseCard />
+          <Link
+            to="/devocional-do-dia"
+            className="mt-3 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-[var(--brand)]/25 to-[var(--surface-2)] p-4 ring-1 ring-[var(--brand)]/30 transition hover:ring-[var(--brand)]/60"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/25 text-[var(--brand)]">
+              <Trophy size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-xs font-bold uppercase tracking-wider text-[var(--brand)]">Missão do dia</span>
+              <span className="block text-lg font-extrabold leading-tight text-[var(--text)]">Devocional completo + quiz</span>
+              <span className="block text-sm text-[var(--text-muted)]">Responda, ganhe pontos e suba no ranking Sabedoria.</span>
+            </span>
+            <ChevronRight size={20} className="shrink-0 text-[var(--text-muted)]" />
+          </Link>
         </Section>
 
         {/* 3. Top 10 mais ouvidas */}
