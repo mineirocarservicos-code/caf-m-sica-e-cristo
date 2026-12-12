@@ -28,7 +28,11 @@ export const Route = createFileRoute("/api/sabedoria")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-          let q = db.from("wisdom_log").select("user_id,day,q,points").limit(100000);
+          // Dois rankings separados: "devocional" (wisdom_log) e "jogo" (wisdom_free).
+          const board = new URL(request.url).searchParams.get("board") === "jogo" ? "jogo" : "devocional";
+          let q = board === "jogo"
+            ? db.from("wisdom_free").select("user_id,day,points").limit(100000)
+            : db.from("wisdom_log").select("user_id,day,q,points").limit(100000);
           if (period === "week") q = q.gte("day", weekStart());
           const { data, error } = await q;
           if (error) throw new Error(error.message);
@@ -36,27 +40,16 @@ export const Route = createFileRoute("/api/sabedoria")({
           const sums = new Map<string, { points: number; days: Set<string> }>();
           // só entram no ranking os dias em que o quiz foi finalizado (3 perguntas respondidas)
           const answered = new Map<string, number>();
-          for (const r of (data ?? []) as Log[]) {
-            if (r.q >= 0 && r.q < 100) answered.set(`${r.user_id}|${r.day}`, (answered.get(`${r.user_id}|${r.day}`) ?? 0) + 1);
+          const rows = (board === "jogo" ? ((data ?? []) as { user_id: string; day: string; points: number }[]).map((r) => ({ ...r, q: 0 })) : ((data ?? []) as Log[]));
+          for (const r of rows) {
+            if (board !== "jogo" && r.q >= 0 && r.q < 100) answered.set(`${r.user_id}|${r.day}`, (answered.get(`${r.user_id}|${r.day}`) ?? 0) + 1);
           }
-          for (const r of (data ?? []) as Log[]) {
-            if ((answered.get(`${r.user_id}|${r.day}`) ?? 0) < 3) continue;
+          for (const r of rows) {
+            if (board !== "jogo" && (answered.get(`${r.user_id}|${r.day}`) ?? 0) < 3) continue;
             const cur = sums.get(r.user_id) ?? { points: 0, days: new Set<string>() };
             cur.points += r.points;
             cur.days.add(r.day);
             sums.set(r.user_id, cur);
-          }
-          // quizzes rápidos: somam no mesmo ranking
-          let fq = db.from("wisdom_free").select("user_id,day,points").limit(100000);
-          if (period === "week") fq = fq.gte("day", weekStart());
-          const free = await fq;
-          if (!free.error) {
-            for (const r of (free.data ?? []) as { user_id: string; day: string; points: number }[]) {
-              const cur = sums.get(r.user_id) ?? { points: 0, days: new Set<string>() };
-              cur.points += r.points;
-              cur.days.add(r.day);
-              sums.set(r.user_id, cur);
-            }
           }
           const ordered = [...sums.entries()]
             .filter(([, v]) => v.points > 0)
@@ -89,7 +82,7 @@ export const Route = createFileRoute("/api/sabedoria")({
           };
           const list = top.map(([id, v], i) => row(id, v, i + 1));
           const me = mePos >= 0 ? row(ordered[mePos]![0], ordered[mePos]![1], mePos + 1) : null;
-          return json({ period, total: ordered.length, list, me });
+          return json({ period, board, total: ordered.length, list, me });
         } catch (e) {
           const msg = e instanceof Error ? e.message : "erro";
           return json({ error: /relation|does not exist|schema cache/i.test(msg) ? "O ranking começa depois da próxima atualização do banco (automática). Tente de novo em alguns minutos." : msg }, 500);

@@ -11,8 +11,10 @@ export function ThemeQuiz({ theme, onClose, onAgain }: { theme: QuizTheme; onClo
   const picksRef = useRef<number[]>([]);
   const api: RunnerApi = {
     scoreLabel: `Sua nota em ${theme.title}`,
-    shareLabel: `Quiz ${theme.title}`,
+    shareLabel: `Jogo da Sabedoria · ${theme.title}`,
     title: `${theme.emoji} ${theme.title}`,
+    sharePath: "/quiz",
+    rankingTo: "/ranking-jogo",
     total: 5,
     start: async () => {
       const r = await freeStart(theme.id);

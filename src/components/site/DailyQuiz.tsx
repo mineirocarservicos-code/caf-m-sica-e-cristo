@@ -11,12 +11,12 @@ import { BrandMark } from "./Decor";
 const TOTAL = 10;
 
 /** Cartão e texto para compartilhar a nota. */
-export function useQuizShare(points: number, correct: number, total: number = TOTAL, label = "Quiz da Sabedoria"): SharePayload {
+export function useQuizShare(points: number, correct: number, total: number = TOTAL, label = "Quiz do Devocional", path = "/devocional-do-dia"): SharePayload {
   const { profile } = useAuth();
   const name = profile?.name?.trim() || "Participante";
-  const url = typeof window !== "undefined" ? `${window.location.origin}/quiz` : "https://cafemusicaecristo.com.br/quiz";
+  const url = typeof window !== "undefined" ? `${window.location.origin}${path}` : `https://cafemusicaecristo.com.br${path}`;
   return {
-    title: "Quiz da Sabedoria — Café, Música e Cristo",
+    title: `${label} — Café, Música e Cristo`,
     text: `${points > 0 ? `Fiz ${points} pontos` : `Acertei ${correct} de ${total}`} no ${label} hoje (${correct} de ${total} acertos). 🙌\n\nVem fazer comigo o teste! Será que você acerta mais que eu? Que o seu dia seja abençoado por Jesus! 🙏\n\nResponda o quiz:`,
     url,
     getImage: () => makeQuizCard({ name, points, correct, total, label }),
@@ -148,14 +148,20 @@ export type RunnerApi = {
   total: number;
   /** Tema mostrado junto da pergunta. */
   title?: string;
+  /** Link que vai junto ao compartilhar. */
+  sharePath?: string;
+  /** Ranking mostrado no fim (sem isso, não mostra o botão). */
+  rankingTo?: "/sabedoria" | "/ranking-jogo";
 };
 
 /** Daily: o quiz do devocional (10 perguntas, vale no ranking). */
 function QuizModal({ index, onState, onClose }: { index: number; onState: (s: QuizState) => void; onClose: () => void }) {
   const roundRef = useRef<QuizState | null>(null);
   const api: RunnerApi = {
-    scoreLabel: "Sua nota no Quiz da Sabedoria de hoje",
-    shareLabel: "Quiz da Sabedoria",
+    scoreLabel: "Sua nota no Quiz do Devocional",
+    shareLabel: "Quiz do Devocional",
+    sharePath: "/devocional-do-dia",
+    rankingTo: "/sabedoria",
     total: TOTAL,
     start: async () => {
       const s = await quizPost({ action: "start" });
@@ -201,7 +207,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
 
   const q = questions[step];
   const correctCount = result?.correct ?? 0;
-  const share = useQuizShare(result?.points ?? 0, correctCount, result?.total ?? total, api.shareLabel);
+  const share = useQuizShare(result?.points ?? 0, correctCount, result?.total ?? total, api.shareLabel, api.sharePath);
 
   const choose = (i: number) => {
     if (feedback || check.isPending || !questions.length) return;
@@ -252,9 +258,9 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
               {onAgain && (
                 <button type="button" onClick={onAgain} className="mt-2 inline-flex min-h-[46px] w-full items-center justify-center rounded-full border border-[var(--brand)] px-6 text-sm font-extrabold text-[var(--brand-strong)]">Gerar outro quiz</button>
               )}
-              <Link to="/sabedoria" onClick={onClose} className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-sm font-bold">
+              {api.rankingTo && <Link to={api.rankingTo} onClick={onClose} className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--on)]/20 px-6 text-sm font-bold">
                 <Trophy size={16} /> Ver o ranking Sabedoria
-              </Link>
+              </Link>}
               <button type="button" onClick={onClose} className="mt-1 min-h-[40px] w-full text-sm font-semibold text-[var(--text-muted)]">Fechar</button>
             </div>
           </div>

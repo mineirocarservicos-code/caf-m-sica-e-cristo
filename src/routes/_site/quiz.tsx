@@ -39,8 +39,8 @@ function QuizHub() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
-      <p className="kicker">Quiz</p>
-      <h1 className="page-title !text-2xl">Quizzes da Palavra</h1>
+      <p className="kicker">Jogo da Sabedoria</p>
+      <h1 className="page-title !text-2xl">Jogo da Sabedoria</h1>
       <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-muted)]">
         Escolha um tema e responda 5 perguntas. Pode fazer quantos quiser: os pontos entram quando você finaliza e somam no ranking Sabedoria.
       </p>
@@ -74,8 +74,8 @@ function QuizHub() {
         ))}
       </div>
 
-      <Link to="/sabedoria" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-strong)]">
-        <Trophy size={16} /> Ver o ranking Sabedoria
+      <Link to="/ranking-jogo" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[var(--brand-strong)]">
+        <Trophy size={16} /> Ver o ranking do Jogo da Sabedoria
       </Link>
 
       {theme && <ThemeQuiz key={theme.id} theme={theme} onClose={() => { setTheme(null); setTick((n) => n + 1); }} />}
@@ -120,6 +120,7 @@ function PassageStudio() {
   const api: RunnerApi | null = play && {
     scoreLabel: `Sua nota em ${play.label}`,
     shareLabel: `Quiz ${play.label}`,
+    sharePath: "/quiz",
     total: play.qs.length,
     start: async () => ({ questions: play.qs.map((q) => ({ q: q.q, o: q.o })) }),
     check: async (i, choice) => {

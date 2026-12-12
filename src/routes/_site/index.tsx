@@ -89,7 +89,7 @@ function Home() {
               ["🌅", "Versículo do dia", "Uma Palavra para hoje"],
               ["☕", "Devocional do dia", "Estudo completo e reflexão"],
               ["🎮", "Quizzes da Bíblia", "Centenas de perguntas"],
-              ["🏆", "Ranking Sabedoria", "Pontue e suba no ranking"],
+              ["🏆", "Rankings", "Do devocional e do jogo"],
               ["🎬", "Imagens e vídeos", "Para stories e status"],
               ["✝️", "Bíblia online", "Para ler e pesquisar"],
               ["🎙️", "Podcast e blog", "Mensagens para o dia a dia"],
@@ -199,7 +199,7 @@ function Home() {
             <Tile to="/biblia" icon={<BookMarked size={18} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." />
             <Tile to="/versiculo-do-dia" icon={<Sparkles size={18} />} title="Versículo do dia" text="Leitura rápida para começar o dia." />
             <Tile to="/devocional-do-dia" icon={<BookOpen size={18} />} title="Devocionais" text="Estudo completo e quiz." />
-            <Tile to="/quiz" icon={<Trophy size={18} />} title="Quizzes" text="Responda e pontue no ranking." />
+            <Tile to="/quiz" icon={<Trophy size={18} />} title="Jogo da Sabedoria" text="Quizzes rápidos e ranking próprio." />
             <Tile to="/podcast" icon={<Mic size={18} />} title="Podcast" text="Ministrações para ouvir." />
             <Tile to="/blog" icon={<Newspaper size={18} />} title="Blog" text="Textos para meditar." />
             <Tile to="/playlists" icon={<ListMusic size={18} />} title="Playlists" text="Seleções para cada momento." />
@@ -324,7 +324,7 @@ function QuizSection() {
             <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder o quiz de hoje</span>
             <ArrowRight size={22} />
           </Link>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-[var(--brand-strong)]"><Link to="/quiz" className="underline-offset-4 hover:underline">Mais quizzes rápidos</Link><Link to="/sabedoria" className="underline-offset-4 hover:underline">Ver ranking completo</Link></div>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-[var(--brand-strong)]"><Link to="/sabedoria" className="underline-offset-4 hover:underline">Ver ranking completo do devocional</Link></div>
         </div>
         <div className="rise rounded-3xl bg-black/25 p-5 ring-1 ring-white/10 sm:p-7">
           <div className="mb-4 flex items-center justify-between">

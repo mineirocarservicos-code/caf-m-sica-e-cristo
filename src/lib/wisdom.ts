@@ -65,9 +65,9 @@ export async function freeUsage(): Promise<{ used: number; cap: number; perQuiz:
 export type RankRow = { pos: number; name: string; photo: string | null; city: string | null; points: number; days: number; me: boolean };
 export type Ranking = { period: "week" | "all"; total: number; list: RankRow[]; me: RankRow | null };
 
-export async function loadRanking(period: "week" | "all"): Promise<Ranking> {
+export async function loadRanking(period: "week" | "all", board: "devocional" | "jogo" = "devocional"): Promise<Ranking> {
   const h = await authHeaders();
-  const res = await fetch(`/api/sabedoria?period=${period}`, { headers: h });
+  const res = await fetch(`/api/sabedoria?period=${period}&board=${board}`, { headers: h });
   const j = (await res.json().catch(() => ({}))) as Ranking & { error?: string };
   if (!res.ok) throw new Error(j.error ?? "Não foi possível carregar o ranking.");
   return j;

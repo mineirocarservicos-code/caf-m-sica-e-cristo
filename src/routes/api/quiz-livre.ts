@@ -67,7 +67,17 @@ export const Route = createFileRoute("/api/quiz-livre")({
           const day = todayKey();
 
           if (body.action === "start") {
-            const picks = shuffle(bank.map((_, i) => i)).slice(0, PER_QUIZ);
+            // Não repete: primeiro as perguntas que a pessoa ainda não viu; se acabarem, as vistas há mais tempo.
+            const seenRes = await c.db.from("wisdom_free_seen").select("q,seen_at").eq("user_id", c.userId).eq("theme", theme);
+            const seenAt = new Map<number, number>();
+            if (!seenRes.error) for (const r of (seenRes.data ?? []) as { q: number; seen_at: string }[]) seenAt.set(r.q, Date.parse(r.seen_at));
+            const fresh = shuffle(bank.map((_, i) => i).filter((i) => !seenAt.has(i)));
+            const older = bank.map((_, i) => i).filter((i) => seenAt.has(i)).sort((a, b) => seenAt.get(a)! - seenAt.get(b)! || Math.random() - 0.5);
+            const picks = shuffle([...fresh, ...older].slice(0, PER_QUIZ));
+            if (!seenRes.error) {
+              const now = new Date().toISOString();
+              await c.db.from("wisdom_free_seen").upsert(picks.map((q) => ({ user_id: c.userId, theme, q, seen_at: now })), { onConflict: "user_id,theme,q" });
+            }
             const questions = picks.map((i) => ({ q: bank[i]!.q, o: bank[i]!.o }));
             const used = await usedToday(c.db, c.userId, day);
             return json({ picks, questions, used, cap: DAILY_CAP });

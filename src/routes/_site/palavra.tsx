@@ -43,15 +43,15 @@ function Palavra() {
       <div className="mt-8 grid gap-x-8 sm:grid-cols-2">
         <Row to="/biblia" icon={<BookMarked size={20} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." />
         <Row to="/devocional-do-dia" icon={<BookOpen size={20} />} title="Devocional + quiz" text="O estudo completo do dia e a missão de hoje." />
-        <Row to="/quiz" icon={<Trophy size={20} />} title="Quizzes" text="Quantos quiser, valem pontos no ranking." />
-        <Row to="/sabedoria" icon={<Trophy size={20} />} title="Ranking Sabedoria" text="Veja quem mais cresce na Palavra." />
+        <Row to="/quiz" icon={<Trophy size={20} />} title="Jogo da Sabedoria" text="Quizzes rápidos, quantos quiser, com ranking próprio." />
+        <Row to="/sabedoria" icon={<Trophy size={20} />} title="Ranking do Devocional" text="Quem mais faz o estudo e o quiz do dia." />
         <Row to="/devocional" icon={<BookOpen size={20} />} title="Devocionais publicados" text="Estudos e mensagens anteriores." />
       </div>
     </div>
   );
 }
 
-function Row({ to, icon, title, text }: { to: "/biblia" | "/devocional-do-dia" | "/sabedoria" | "/quiz" | "/devocional"; icon: ReactNode; title: string; text: string }) {
+function Row({ to, icon, title, text }: { to: "/biblia" | "/devocional-do-dia" | "/sabedoria" | "/ranking-jogo" | "/quiz" | "/devocional"; icon: ReactNode; title: string; text: string }) {
   return (
     <Link to={to} className="group flex items-center gap-4 border-b border-[var(--stroke)] py-5">
       <span className="text-[var(--brand)]">{icon}</span>
