@@ -16,7 +16,7 @@ function weekStart(): string {
   return d.toISOString().slice(0, 10);
 }
 
-type Log = { user_id: string; day: string; points: number };
+type Log = { user_id: string; day: string; q: number; points: number };
 type Prof = { user_id: string; name: string | null; photo: string | null; city: string | null; state: string | null };
 
 export const Route = createFileRoute("/api/sabedoria")({
@@ -28,13 +28,19 @@ export const Route = createFileRoute("/api/sabedoria")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
-          let q = db.from("wisdom_log").select("user_id,day,points").limit(100000);
+          let q = db.from("wisdom_log").select("user_id,day,q,points").limit(100000);
           if (period === "week") q = q.gte("day", weekStart());
           const { data, error } = await q;
           if (error) throw new Error(error.message);
 
           const sums = new Map<string, { points: number; days: Set<string> }>();
+          // só entram no ranking os dias em que o quiz foi finalizado (3 perguntas respondidas)
+          const answered = new Map<string, number>();
           for (const r of (data ?? []) as Log[]) {
+            if (r.q >= 0) answered.set(`${r.user_id}|${r.day}`, (answered.get(`${r.user_id}|${r.day}`) ?? 0) + 1);
+          }
+          for (const r of (data ?? []) as Log[]) {
+            if ((answered.get(`${r.user_id}|${r.day}`) ?? 0) < 3) continue;
             const cur = sums.get(r.user_id) ?? { points: 0, days: new Set<string>() };
             cur.points += r.points;
             cur.days.add(r.day);
