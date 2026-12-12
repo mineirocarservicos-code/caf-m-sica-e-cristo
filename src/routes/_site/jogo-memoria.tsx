@@ -27,6 +27,10 @@ const PRAISE = [
   (n: string) => `Isso aí, ${n}! Continue jogando, é sua vez.`,
 ];
 
+// Quantidades de pares que fecham o tabuleiro certinho (colunas × fileiras completas)
+const SIZES = [6, 8, 9, 12, 15, 18, 20];
+const COLS: Record<number, number> = { 6: 4, 8: 4, 9: 3, 12: 4, 15: 5, 18: 6, 20: 5 };
+
 type Card = { uid: number; item: MemItem };
 type Phase = "tema" | "jogadores" | "mesa" | "jogo" | "fim";
 
@@ -83,7 +87,7 @@ function Memoria() {
   const [phase, setPhase] = useState<Phase>("tema");
   const [theme, setTheme] = useState<MemTheme | null>(null);
   const [nPlayers, setNPlayers] = useState(2);
-  const [nPairs, setNPairs] = useState(15);
+  const [nPairs, setNPairs] = useState(12);
   const [names, setNames] = useState(["", "", "", ""]);
   const [deck, setDeck] = useState<Card[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
@@ -104,7 +108,7 @@ function Memoria() {
   };
 
   const players = useMemo(() => Array.from({ length: nPlayers }, (_, i) => names[i]?.trim() || `Jogador ${i + 1}`), [nPlayers, names]);
-  const cols = deck.length > 24 ? 5 : 4;
+  const cols = COLS[deck.length / 2] ?? 4;
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
 
@@ -249,13 +253,17 @@ function Memoria() {
               </label>
             ))}
           </div>
-          <div className="mt-5 rounded-2xl bg-[var(--surface-2)] p-4">
-            <div className="flex items-baseline justify-between">
-              <p className="text-sm font-bold">Quantos pares?</p>
-              <p className="text-sm font-extrabold text-[var(--brand-strong)]">{nPairs} pares · {nPairs * 2} cartas</p>
+          <div className="mt-5">
+            <p className="text-sm font-bold">Quantos pares?</p>
+            <div className="mt-2 grid grid-cols-4 gap-2">
+              {SIZES.map((n) => (
+                <button key={n} type="button" onClick={() => { setNPairs(n); sfx("click"); }} className={`rounded-2xl py-2 text-center transition active:scale-95 ${nPairs === n ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)]"}`}>
+                  <span className="block text-lg font-black leading-none">{n}</span>
+                  <span className="block text-[10px] font-bold opacity-70">{COLS[n]}×{(n * 2) / (COLS[n] ?? 4)}</span>
+                </button>
+              ))}
             </div>
-            <input type="range" min={2} max={20} value={nPairs} onChange={(e) => setNPairs(Number(e.target.value))} className="mt-3 w-full accent-[var(--brand)]" aria-label="Quantidade de pares" />
-            <div className="flex justify-between text-[11px] text-[var(--text-muted)]"><span>2 (fácil)</span><span>20 (difícil)</span></div>
+            <p className="mt-2 text-xs text-[var(--text-muted)]">{nPairs} pares = {nPairs * 2} cartas, tabuleiro de {COLS[nPairs]} colunas por {(nPairs * 2) / (COLS[nPairs] ?? 4)} fileiras, sem sobrar espaço.</p>
           </div>
           <button type="button" onClick={toTable} className="mt-5 inline-flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] text-[15px] font-extrabold text-[var(--brand-ink)]">
             Ir para a mesa
