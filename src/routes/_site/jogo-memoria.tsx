@@ -17,7 +17,12 @@ export const Route = createFileRoute("/_site/jogo-memoria")({
 });
 
 const COLORS = ["#e0a94a", "#8fb03e", "#e0704a", "#4aa3d6"];
-const WRONG_SECONDS = 5;
+const WRONG_SECONDS = 3;
+const PRAISE = [
+  (n: string) => `Muito bem, ${n}! Continue jogando.`,
+  (n: string) => `Parabéns, ${n}! É sua vez, jogue novamente.`,
+  (n: string) => `Isso aí, ${n}! Continue jogando, é sua vez.`,
+];
 
 type Card = { uid: number; item: MemItem };
 type Phase = "tema" | "jogadores" | "mesa" | "jogo" | "fim";
@@ -49,9 +54,9 @@ function CupBack() {
   );
 }
 
-function Face({ card, color }: { card: Card; color?: string | undefined }) {
+function Face({ card }: { card: Card }) {
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[inherit]" style={color ? { boxShadow: `inset 0 0 0 3px ${color}` } : undefined}>
+    <div className="relative h-full w-full overflow-hidden rounded-[inherit]">
       {card.item.art(64)}
       <span className="absolute inset-x-0 bottom-0 bg-black/60 px-0.5 py-[2px] text-center text-[9px] font-bold leading-tight text-white">{card.item.name}</span>
     </div>
@@ -73,7 +78,13 @@ function Memoria() {
   const [count, setCount] = useState(0);
   const [mixing, setMixing] = useState(false);
   const timers = useRef<number[]>([]);
-  const [banner, setBanner] = useState<{ name: string; color: string; key: number } | null>(null);
+  const [banner, setBanner] = useState<{ title: string; text: string; color: string; key: number } | null>(null);
+  const bannerTimer = useRef(0);
+  const showBanner = (title: string, text: string, color: string, ms = 1500) => {
+    window.clearTimeout(bannerTimer.current);
+    setBanner({ title, text, color, key: Date.now() });
+    bannerTimer.current = window.setTimeout(() => setBanner(null), ms);
+  };
 
   const players = useMemo(() => Array.from({ length: nPlayers }, (_, i) => names[i]?.trim() || `Jogador ${i + 1}`), [nPlayers, names]);
   const cols = deck.length > 24 ? 5 : 4;
@@ -83,10 +94,8 @@ function Memoria() {
   // Aviso rápido na tela: "Vez de fulano" some sozinho.
   useEffect(() => {
     if (phase !== "jogo") return;
-    setBanner({ name: players[turn] ?? "", color: COLORS[turn] ?? "#e0a94a", key: Date.now() });
+    showBanner("Vez de", players[turn] ?? "", COLORS[turn] ?? "#e0a94a");
     sfx("tick");
-    const id = window.setTimeout(() => setBanner(null), 1500);
-    return () => window.clearTimeout(id);
   }, [turn, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Contagem dos 5 segundos depois de um erro: as cartas desviram e passa a vez.
@@ -136,6 +145,7 @@ function Memoria() {
       setBusy(true);
       timers.current.push(window.setTimeout(() => {
         sfx("right");
+        showBanner("Acertou! 🎉", PRAISE[Math.floor(Math.random() * PRAISE.length)]!(players[turn] ?? ""), COLORS[turn] ?? "#e0a94a", 1800);
         const m = { ...matched, [a]: turn, [b]: turn };
         setMatched(m);
         setScores((s) => s.map((v, k) => (k === turn ? v + 1 : v)));
@@ -160,8 +170,8 @@ function Memoria() {
       {banner && phase === "jogo" && (
         <div key={banner.key} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
           <div className="pop-in rounded-3xl px-8 py-5 text-center shadow-2xl ring-2 ring-white/20 backdrop-blur" style={{ background: `${banner.color}f2` }}>
-            <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-black/60">Vez de</p>
-            <p className="mt-1 text-3xl font-black text-black">{banner.name}</p>
+            <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-black/60">{banner.title}</p>
+            <p className="mt-1 text-2xl font-black leading-tight text-black">{banner.text}</p>
           </div>
         </div>
       )}
@@ -258,8 +268,8 @@ function Memoria() {
                 >
                   <div className="relative h-full w-full rounded-xl shadow-[0_6px_14px_-6px_rgba(0,0,0,.7)] transition-transform duration-500" style={{ transformStyle: "preserve-3d", transform: up ? "rotateY(180deg)" : "none" }}>
                     <div className="absolute inset-0 rounded-xl" style={{ backfaceVisibility: "hidden" }}><CupBack /></div>
-                    <div className="absolute inset-0 rounded-xl" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}>
-                      <Face card={c} color={owner !== undefined ? COLORS[owner] : undefined} />
+                    <div className="absolute inset-0 rounded-xl transition-all duration-700" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", ...(owner !== undefined ? { filter: "grayscale(1)", opacity: 0.22 } : {}) }}>
+                      <Face card={c} />
                     </div>
                   </div>
                 </button>
