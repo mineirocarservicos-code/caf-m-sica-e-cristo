@@ -73,11 +73,21 @@ function Memoria() {
   const [count, setCount] = useState(0);
   const [mixing, setMixing] = useState(false);
   const timers = useRef<number[]>([]);
+  const [banner, setBanner] = useState<{ name: string; color: string; key: number } | null>(null);
 
   const players = useMemo(() => Array.from({ length: nPlayers }, (_, i) => names[i]?.trim() || `Jogador ${i + 1}`), [nPlayers, names]);
   const cols = deck.length > 24 ? 5 : 4;
 
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // Aviso rápido na tela: "Vez de fulano" some sozinho.
+  useEffect(() => {
+    if (phase !== "jogo") return;
+    setBanner({ name: players[turn] ?? "", color: COLORS[turn] ?? "#e0a94a", key: Date.now() });
+    sfx("tick");
+    const id = window.setTimeout(() => setBanner(null), 1500);
+    return () => window.clearTimeout(id);
+  }, [turn, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Contagem dos 5 segundos depois de um erro: as cartas desviram e passa a vez.
   useEffect(() => {
@@ -147,6 +157,14 @@ function Memoria() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-5">
+      {banner && phase === "jogo" && (
+        <div key={banner.key} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
+          <div className="pop-in rounded-3xl px-8 py-5 text-center shadow-2xl ring-2 ring-white/20 backdrop-blur" style={{ background: `${banner.color}f2` }}>
+            <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-black/60">Vez de</p>
+            <p className="mt-1 text-3xl font-black text-black">{banner.name}</p>
+          </div>
+        </div>
+      )}
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         {phase !== "tema" && (
