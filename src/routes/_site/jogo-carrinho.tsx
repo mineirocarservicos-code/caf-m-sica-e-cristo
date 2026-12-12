@@ -23,10 +23,10 @@ const OBSTACLES: { e: string; s: number }[] = [
   { e: "🦂", s: 0.85 },
   { e: "🐪", s: 1.25 },
 ];
-const ZFAR = 16;
+const ZFAR = 20;
 const BEST_KEY = "cmc-carrinho-best";
 
-type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star"; e: string; s: number; taken?: boolean };
+type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo"; e: string; s: number; taken?: boolean };
 type Deco = { z: number; side: number; e: string };
 type G = {
   lane: number; // alvo: -1, 0, 1
@@ -44,10 +44,11 @@ type G = {
   nextDeco: number;
   flash: number;
   pop: { t: number; text: string; color: string } | null;
+  turbo: number;
 };
 
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, speed: 4, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, nextSpawn: 6, nextDeco: 3, flash: 0, pop: null };
+  return { lane: 0, x: 0, vx: 0, dist: 0, speed: 2.6, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, turbo: 0 };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -193,8 +194,8 @@ function Carrinho() {
     const hor = () => H * 0.34;
     const sc = (z: number) => 1 / z;
     const yAt = (z: number) => hor() + (H - hor()) * sc(z);
-    const half = (z: number) => W * 0.5 * sc(z) * 0.92; // meia largura da pista
-    const laneX = (lane: number, z: number) => W / 2 + lane * (half(z) * 0.64);
+    const half = (z: number) => W * 0.62 * sc(z); // meia largura da pista
+    const laneX = (lane: number, z: number) => W / 2 + lane * (half(z) * 0.62);
 
     const emoji = (e: string, x: number, y: number, size: number) => {
       ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;
@@ -206,37 +207,37 @@ function Carrinho() {
     const spawn = (s: G) => {
       const lanes = [-1, 0, 1];
       const blocked = new Set<number>();
-      const n = Math.random() < 0.35 + Math.min(0.3, s.dist / 900) ? 2 : 1;
+      const n = Math.random() < Math.min(0.3, s.dist / 1200) ? 2 : 1;
       while (blocked.size < n) blocked.add(lanes[Math.floor(Math.random() * 3)]!);
       for (const l of blocked) {
         const o = OBSTACLES[Math.floor(Math.random() * OBSTACLES.length)]!;
-        s.objs.push({ z: ZFAR, lane: l, kind: "obs", e: o.e, s: o.s });
+        s.objs.push({ z: ZFAR, lane: l, kind: "obs", e: o.e, s: o.s * 1.15 });
       }
       const free = lanes.filter((l) => !blocked.has(l));
-      if (Math.random() < 0.85) {
-        const l = free[Math.floor(Math.random() * free.length)]!;
-        const star = Math.random() < 0.12;
-        const cnt = star ? 1 : 3;
-        for (let i = 0; i < cnt; i++) s.objs.push({ z: ZFAR + 0.9 + i * 1.1, lane: l, kind: star ? "star" : "fruit", e: star ? "⭐" : FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 0.8 });
-      }
+      const r = Math.random();
+      const l = free[Math.floor(Math.random() * free.length)]!;
+      if (r < 0.1) s.objs.push({ z: ZFAR + 2.5, lane: 0 === l || free.includes(0) ? 0 : l, kind: "turbo", e: "🌟", s: 2 });
+      else if (r < 0.28) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "star", e: "⭐", s: 1.8 });
+      else if (r < 0.9) for (let i = 0; i < 3; i++) s.objs.push({ z: ZFAR + 1.5 + i * 1.7, lane: l, kind: "fruit", e: FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 1 });
     };
 
     const update = (dt: number) => {
       const s = g.current;
-      s.speed = Math.min(9.5, 4 + s.dist * 0.012);
+      s.turbo = Math.max(0, s.turbo - dt);
+      s.speed = Math.min(7, 2.6 + s.dist * 0.006) * (s.turbo > 0 ? 1.8 : 1);
       s.dist += s.speed * dt;
       // suavização da troca de pista
       const target = s.lane;
       s.vx += (target - s.x) * 60 * dt;
       s.vx *= Math.pow(0.0008, dt);
       s.x += s.vx * dt;
-      s.x = Math.max(-1.15, Math.min(1.15, s.x));
+      s.x = Math.max(-1, Math.min(1, s.x));
       s.hurt = Math.max(0, s.hurt - dt);
       s.flash = Math.max(0, s.flash - dt);
       s.nextSpawn -= s.speed * dt;
       if (s.nextSpawn <= 0) {
         spawn(s);
-        s.nextSpawn = 5.2 - Math.min(2.4, s.dist / 260);
+        s.nextSpawn = 10 - Math.min(3.5, s.dist / 250);
       }
       s.nextDeco -= s.speed * dt;
       if (s.nextDeco <= 0) {
@@ -253,6 +254,11 @@ function Carrinho() {
         if (o.kind === "obs") {
           if (s.hurt > 0) continue;
           o.taken = true;
+          if (s.turbo > 0) {
+            s.score += 5;
+            s.pop = { t: 0.6, text: "Passou direto! 💨", color: "#ffd24a" };
+            continue;
+          }
           s.lives -= 1;
           s.hurt = 1.6;
           s.flash = 0.35;
@@ -260,9 +266,15 @@ function Carrinho() {
           sfx("wrong");
         } else {
           o.taken = true;
-          if (o.kind === "star") {
-            s.score += 30;
-            s.pop = { t: 0.8, text: "+30 ⭐", color: "#ffd24a" };
+          if (o.kind === "turbo") {
+            s.turbo = 3.5;
+            s.score += 20;
+            s.pop = { t: 1.1, text: "TURBO! 🚀", color: "#ff9d3a" };
+            sfx("win");
+            continue;
+          } else if (o.kind === "star") {
+            s.score += 50;
+            s.pop = { t: 0.8, text: "+50 ⭐", color: "#ffd24a" };
           } else {
             s.score += 10;
             s.fruits += 1;
@@ -296,9 +308,9 @@ function Carrinho() {
       const hy = hor();
       // céu
       const sky = ctx.createLinearGradient(0, 0, 0, hy);
-      sky.addColorStop(0, "#1b2a4a");
-      sky.addColorStop(0.55, "#d9824a");
-      sky.addColorStop(1, "#f3c37a");
+      sky.addColorStop(0, "#5fb4ee");
+      sky.addColorStop(0.6, "#bfe3f7");
+      sky.addColorStop(1, "#ffeab8");
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, hy + 2);
       // sol
@@ -310,14 +322,14 @@ function Carrinho() {
       ctx.fillRect(0, 0, W, hy + 2);
       // montanhas (parallax pela posição lateral)
       const off = -s.x * 14;
-      ctx.fillStyle = "#6b4a3a";
+      ctx.fillStyle = "#b99370";
       ctx.beginPath();
       ctx.moveTo(-20, hy);
       for (let i = 0; i <= 8; i++) ctx.lineTo(off + (i * W) / 7 - 20, hy - (i % 2 ? 26 : 52) - ((i * 37) % 18));
       ctx.lineTo(W + 20, hy);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = "#8a5f45";
+      ctx.fillStyle = "#d1ad85";
       ctx.beginPath();
       ctx.moveTo(-20, hy);
       for (let i = 0; i <= 10; i++) ctx.lineTo(off * 1.6 + (i * W) / 9 - 30, hy - (i % 2 ? 12 : 30) - ((i * 53) % 12));
@@ -326,8 +338,8 @@ function Carrinho() {
       ctx.fill();
       // chão (deserto)
       const sand = ctx.createLinearGradient(0, hy, 0, H);
-      sand.addColorStop(0, "#c99a5b");
-      sand.addColorStop(1, "#a9763a");
+      sand.addColorStop(0, "#f0d49a");
+      sand.addColorStop(1, "#dcb36f");
       ctx.fillStyle = sand;
       ctx.fillRect(0, hy, W, H - hy);
       // pista em faixas (estáticas no mundo, passam com a distância)
@@ -347,7 +359,7 @@ function Carrinho() {
         const hb = half(b);
         const xa = W / 2 - camX * half(a) * 0.3;
         const xb = W / 2 - camX * half(b) * 0.3;
-        ctx.fillStyle = par ? "#3b3b3f" : "#35353a";
+        ctx.fillStyle = par ? "#6a6a73" : "#62626b";
         ctx.beginPath();
         ctx.moveTo(xa - ha, ya);
         ctx.lineTo(xa + ha, ya);
@@ -433,6 +445,21 @@ function Carrinho() {
       const bob = running ? Math.sin(s.dist * 6) * 1.2 : 0;
       drawCar(ctx, carX, yAt(carZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
       for (const it of items) if (it.z <= 1.35) it.draw();
+      if (s.turbo > 0) {
+        ctx.strokeStyle = "rgba(255,255,255,.55)";
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + s.dist;
+          const x0 = W / 2 + Math.cos(a) * W * 0.25;
+          const y0 = H * 0.55 + Math.sin(a) * H * 0.25;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(W / 2 + Math.cos(a) * W * 0.6, H * 0.55 + Math.sin(a) * H * 0.6);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(255,170,60,.12)";
+        ctx.fillRect(0, 0, W, H);
+      }
       // vinheta de dano
       if (s.flash > 0) {
         ctx.fillStyle = `rgba(255,60,40,${s.flash})`;
@@ -506,13 +533,19 @@ function Carrinho() {
         }}
       >
         <canvas ref={canvas} className="block aspect-[9/14] w-full" />
+        {phase === "play" && (
+          <>
+            <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.stopPropagation(); move(-1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 left-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronLeft size={44} /></button>
+            <button type="button" aria-label="Direita" onPointerDown={(e) => { e.stopPropagation(); move(1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronRight size={44} /></button>
+          </>
+        )}
         {phase !== "play" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 p-6 text-center backdrop-blur-[2px]">
             {phase === "ready" ? (
               <>
                 <p className="text-5xl">🚙</p>
                 <h2 className="text-2xl font-black text-white">Estrada de Jericó</h2>
-                <p className="max-w-[16rem] text-sm text-white/80">Toque na esquerda ou na direita (ou arraste) para trocar de pista. Desvie das pedras e dos bichos do deserto e pegue as frutas e as estrelas!</p>
+                <p className="max-w-[16rem] text-sm text-white/80">Use os botões ◀ ▶ para trocar de pista. Desvie das pedras e dos bichos do deserto e pegue as frutas e as estrelas. A estrela dourada dá TURBO!</p>
               </>
             ) : (
               <>
@@ -530,11 +563,7 @@ function Carrinho() {
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <button type="button" aria-label="Pista da esquerda" onClick={() => move(-1)} className="inline-flex min-h-[56px] items-center justify-center rounded-2xl bg-[var(--surface-2)] active:scale-95"><ChevronLeft size={30} /></button>
-        <button type="button" aria-label="Pista da direita" onClick={() => move(1)} className="inline-flex min-h-[56px] items-center justify-center rounded-2xl bg-[var(--surface-2)] active:scale-95"><ChevronRight size={30} /></button>
-      </div>
-      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +30 · cada pedra ou bicho tira 1 coração.</p>
+      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrelão +50 · 🌟 turbo: corre mais e passa direto! · pedra ou bicho tira 1 coração.</p>
     </div>
   );
 }
