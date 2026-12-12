@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, Headphones, ListMusic, Play, Mic, Newspaper, Sparkles, Trophy } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { QuizChooser } from "@/components/site/QuizChooser";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
 import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
@@ -332,6 +333,7 @@ function QuizFree() {
 
 /** Missão do dia: chamada grande para o quiz e o top 5 do ranking Sabedoria. */
 function QuizSection() {
+  const [choose, setChoose] = useState(false);
   const rank = useQuery({ queryKey: ["sabedoria-top5"], queryFn: () => loadRanking("week"), staleTime: 60_000 });
   const list = (rank.data?.list ?? []).slice(0, 5);
   const medal = ["🥇", "🥈", "🥉"];
@@ -345,14 +347,15 @@ function QuizSection() {
           <p className="mt-4 max-w-md text-[17px] leading-relaxed text-[var(--text-muted)]">
             Leia o devocional e responda 10 perguntas para ganhar pontos de Sabedoria. Os pontos só entram quando você finaliza.
           </p>
-          <Link
-            to="/devocional-do-dia"
-            search={{ quiz: 1 }}
+          <button
+            type="button"
+            onClick={() => setChoose(true)}
             className="lift mt-8 flex h-16 w-full max-w-md items-center justify-between rounded-2xl bg-[#f2ebdd] px-6 text-lg font-extrabold text-[#2b3314] shadow-[0_18px_40px_-14px_rgba(0,0,0,.6)] hover:bg-white"
           >
-            <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder o quiz de hoje</span>
+            <span className="flex items-center gap-3"><Trophy size={22} className="text-[#7a5a22]" /> Responder um quiz</span>
             <ArrowRight size={22} />
-          </Link>
+          </button>
+          {choose && <QuizChooser onClose={() => setChoose(false)} />}
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm font-bold text-[var(--brand-strong)]"><Link to="/quiz" className="underline-offset-4 hover:underline">Mais quizzes rápidos</Link><Link to="/sabedoria" className="underline-offset-4 hover:underline">Ver ranking completo</Link></div>
         </div>
         <div className="rise rounded-3xl bg-black/25 p-5 ring-1 ring-white/10 sm:p-7">

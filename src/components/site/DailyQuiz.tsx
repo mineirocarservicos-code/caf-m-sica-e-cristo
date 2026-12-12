@@ -146,6 +146,8 @@ export type RunnerApi = {
   shareLabel: string;
   /** Quantas perguntas (para a legenda). */
   total: number;
+  /** Tema mostrado junto da pergunta. */
+  title?: string;
 };
 
 /** Daily: o quiz do devocional (10 perguntas, vale no ranking). */
@@ -270,7 +272,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
                 <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step || (i === step && feedback) ? "bg-[var(--brand)]" : i === step ? "bg-[var(--brand)]/50" : "bg-[var(--on)]/10"}`} />
               ))}
             </div>
-            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand-strong)]">Pergunta {step + 1} de {total}</p>
+            <p className="mt-4 text-xs font-bold uppercase tracking-wider text-[var(--brand-strong)]">{api.title ? `${api.title} · ` : ""}Pergunta {step + 1} de {total}</p>
             <p className="mt-1 text-xl font-extrabold leading-snug">{q.q}</p>
             <div className="mt-4 space-y-2">
               {q.o.map((o, i) => {

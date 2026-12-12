@@ -8,7 +8,8 @@ import { generatePassageQuiz, type PassageQ } from "@/lib/passageQuiz";
 import { pageMeta } from "@/lib/ssr";
 import { useAuth } from "@/lib/authContext";
 import { QUIZ_THEMES, type QuizTheme } from "@/lib/quizThemes";
-import { freeCheck, freeStart, freeSubmit, freeUsage } from "@/lib/wisdom";
+import { freeUsage } from "@/lib/wisdom";
+import { ThemeQuiz } from "@/components/site/QuizChooser";
 import { QuizRunner, type RunnerApi } from "@/components/site/DailyQuiz";
 
 export const Route = createFileRoute("/_site/quiz")({
@@ -77,29 +78,9 @@ function QuizHub() {
         <Trophy size={16} /> Ver o ranking Sabedoria
       </Link>
 
-      {theme && <ThemeQuiz theme={theme} onClose={() => { setTheme(null); setTick((n) => n + 1); }} />}
+      {theme && <ThemeQuiz key={theme.id} theme={theme} onClose={() => { setTheme(null); setTick((n) => n + 1); }} />}
     </div>
   );
-}
-
-function ThemeQuiz({ theme, onClose }: { theme: QuizTheme; onClose: () => void }) {
-  const picksRef = useRef<number[]>([]);
-  const api: RunnerApi = {
-    scoreLabel: `Sua nota em ${theme.title}`,
-    shareLabel: `Quiz ${theme.title}`,
-    total: 5,
-    start: async () => {
-      const r = await freeStart(theme.id);
-      picksRef.current = r.picks;
-      return { questions: r.questions };
-    },
-    check: (i, choice) => freeCheck(theme.id, picksRef.current[i]!, choice),
-    finish: async (choices) => {
-      const r = await freeSubmit(theme.id, picksRef.current, choices);
-      return { points: r.points, correct: r.correct, total: r.total, ...(r.capped ? { note: "Limite de pontos de hoje nos quizzes rápidos atingido. Amanhã tem mais!" } : {}) };
-    },
-  };
-  return <QuizRunner api={api} onClose={onClose} />;
 }
 
 const IDEAS = ["Salmos 23", "João 3", "Mateus 5", "Romanos 8", "Filipenses 4", "Lucas 15", "Isaías 40", "1 Coríntios 13"];
