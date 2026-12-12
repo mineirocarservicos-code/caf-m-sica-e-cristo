@@ -13,6 +13,7 @@ import {
   Settings,
   ShoppingBag,
   Tags,
+  RefreshCw,
 } from "lucide-react";
 
 const tile =
@@ -155,7 +156,20 @@ function Visits() {
   const s = q.data;
   return (
     <section className="mt-6 rounded-2xl bg-white/70 p-4 shadow-sm">
-      <h2 className="text-lg font-bold text-[var(--coffee)]">Acessos únicos</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-[var(--coffee)]">Acessos únicos</h2>
+        <button
+          type="button"
+          onClick={() => void q.refetch()}
+          disabled={q.isFetching}
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-[var(--coffee)] px-4 text-sm font-bold text-white disabled:opacity-60"
+        >
+          <RefreshCw size={15} className={q.isFetching ? "animate-spin" : ""} /> {q.isFetching ? "Atualizando…" : "Atualizar agora"}
+        </button>
+      </div>
+      <p className="text-xs text-[var(--muted-ink)]">
+        Atualiza sozinho a cada minuto com o painel aberto{q.dataUpdatedAt ? `. Última vez: ${new Date(q.dataUpdatedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}.
+      </p>
       <p className="text-sm text-[var(--muted-ink)]">
         Cada aparelho conta uma vez só, mesmo que volte várias vezes. Não conta o seu acesso de administrador.
         {s?.since ? ` Contando desde ${new Date(s.since).toLocaleDateString("pt-BR")}.` : ""}
