@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { QuizChooser } from "@/components/site/QuizChooser";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listLatestBooks, listSections } from "@/lib/books";
-import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
+import { BookMockup } from "@/components/site/BooksCarousel";
 import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
 import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
@@ -45,7 +45,6 @@ function Home() {
   const libraryId = sections.data?.find((s) => s.slug === "biblioteca")?.id;
   const bookList = books.data ?? [];
   const mainBook = [...bookList].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? bookList[bookList.length - 1];
-  const otherBooks = bookList.filter((b) => b.id !== mainBook?.id);
 
   return (
     <div>
@@ -111,15 +110,7 @@ function Home() {
       {/* 4. Biblioteca */}
       <section className="band-sand py-16 sm:py-24">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-          <div className="rise flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="kicker">Biblioteca</p>
-              <h2 className="display mt-2 text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">Para ler com calma</h2>
-            </div>
-            <Link to="/livros" className="btn btn-outline lift">Ver toda a biblioteca</Link>
-          </div>
-
-          <div className="band-graphite book-feature rise mt-10 overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
+          <div className="band-graphite book-feature rise overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
             <div className="flex items-center gap-5 sm:gap-14">
               <div className="min-w-0 flex-1">
                 <p className="kicker">O livro</p>
@@ -135,7 +126,6 @@ function Home() {
                   ) : (
                     <Link to="/livros" className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
                   )}
-                  <Link to="/loja" className="btn btn-outline lift">Ir para a loja</Link>
                 </div>
               </div>
               {mainBook && (
@@ -151,12 +141,6 @@ function Home() {
             </div>
           </div>
 
-          {otherBooks.length > 0 && (
-            <div className="mt-14">
-              <h3 className="display mb-5 text-2xl font-semibold">Mais livros</h3>
-              <BooksCarousel books={otherBooks} />
-            </div>
-          )}
         </div>
       </section>
       {/* 3. Música */}
@@ -259,6 +243,9 @@ function WordOfToday() {
   const intro = data ? data.message.split(/\n{2,}/)[0] ?? "" : "";
   return (
     <section className="band-sand py-16 sm:py-24">
+      <div className="mx-auto mb-8 max-w-[1180px] px-5 sm:px-8">
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)]/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--brand-strong)]">☕ Hora do estudo · Devocional</span>
+      </div>
       <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:grid-cols-[1fr_1.05fr] sm:gap-16 sm:px-8">
         <div className="rise">
           <p className="kicker">Palavra para hoje{data ? ` · ${dateLabel(data.dateKey)}` : ""}</p>
