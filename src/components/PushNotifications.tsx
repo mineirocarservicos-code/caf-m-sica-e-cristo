@@ -331,8 +331,7 @@ export function WelcomeInvite() {
         </ul>
         <div className="mt-5 rounded-2xl bg-[var(--brand)]/20 p-4 ring-1 ring-[var(--brand)]/50">
           <p className="display text-xl font-semibold text-[var(--brand-strong)]">Plano grátis, e sempre será.</p>
-          <p className="mt-2 text-sm text-[var(--text)]/90">Obtenha acesso a outros conteúdos exclusivos por apenas <b>R$ 9,90</b>.</p>
-          <p className="mt-1 text-sm text-[var(--text)]/90">Leia todos os livros da biblioteca por <b>R$ 9,90</b>.</p>
+          <p className="mt-2 text-sm text-[var(--text)]/90">Leia todos os livros da biblioteca e baixe todos os arquivos de colorir e atividades por apenas <b>R$ 9,90</b>.</p>
         </div>
         <div className="mt-6 flex gap-3">
           <Link to="/sobre" onClick={() => setOpen(false)} className="btn btn-primary flex-1">Saiba mais</Link>

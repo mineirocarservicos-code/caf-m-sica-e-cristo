@@ -148,7 +148,7 @@ export function MyPlaylists({ compact = false }: { compact?: boolean }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-extrabold">Suas playlists</p>
-          <p className="text-sm text-[var(--text-muted)]">Monte suas playlists e deixe salvas na sua conta. Recurso do plano Pro.</p>
+          <p className="text-sm text-[var(--text-muted)]">Monte suas playlists e deixe salvas na sua conta.</p>
         </div>
         <button type="button" onClick={() => needPro("playlist")} className="btn btn-primary btn-sm shrink-0">
           Criar

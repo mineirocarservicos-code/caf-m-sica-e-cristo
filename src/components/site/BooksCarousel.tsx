@@ -36,7 +36,7 @@ export function BooksCarousel({ books }: { books: Book[] }) {
             <p className="mt-2 line-clamp-2 text-xs font-semibold leading-tight">{b.title}</p>
             {b.access === "pro" && (
               <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-amber-950">
-                <Crown size={11} strokeWidth={2.6} /> Pro
+                <Crown size={11} strokeWidth={2.6} /> R$ 9,90
               </span>
             )}
           </Link>

@@ -71,7 +71,7 @@ export function usePlaylistActions() {
         .insert({ user_id: session!.user.id, name: name.trim().slice(0, 60) })
         .select("id")
         .single();
-      if (error) throw new Error("Não foi possível criar a playlist. Só o plano Pro cria playlists.");
+      if (error) throw new Error("Não foi possível criar a playlist.");
       return (data as { id: string }).id;
     },
     onSuccess: refresh,

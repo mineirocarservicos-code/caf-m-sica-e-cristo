@@ -71,18 +71,18 @@ function Conta() {
       <h1 className="page-title">Meu perfil</h1>
       {paid && (
         <p className="mt-3 rounded-xl bg-[var(--brand)]/15 px-4 py-3 text-sm font-semibold text-[var(--brand)]">
-          {plan === "pro" ? "Pagamento confirmado! Você é Pro ☕ Obrigado!" : "Recebemos seu retorno do Mercado Pago. Em instantes o Pro libera sozinho."}
+          {plan === "pro" ? "Pagamento confirmado! A biblioteca completa está liberada ☕ Obrigado!" : "Recebemos seu retorno do Mercado Pago. Em instantes a biblioteca libera sozinha."}
         </p>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
         <span
           className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold ${plan === "pro" ? "bg-[var(--brand)] text-[var(--brand-ink)]" : "bg-[var(--surface-2)]"}`}
         >
-          {plan === "pro" && <Crown size={14} />} {plan === "pro" ? "Plano Pro" : "Conta grátis"}
+          {plan === "pro" && <Crown size={14} />} {plan === "pro" ? "Biblioteca completa" : "Conta grátis"}
         </span>
         {plan !== "pro" && (
           <Link to="/planos" className="underline text-[var(--text-muted)]">
-            Ver planos
+            Biblioteca completa
           </Link>
         )}
         <span className="text-[var(--text-muted)]">{session.user.email}</span>
@@ -111,8 +111,6 @@ function Conta() {
           <ProfileForm key={session.user.id + (profile ? "p" : "n")} onSaved={refreshProfile} />
         </>
       )}
-
-      {profile && plan === "free" && !profile.plan_until && <RedeemCode onDone={refreshProfile} />}
 
       {profile && <MemberCard />}
 
@@ -378,7 +376,7 @@ function MemberCard() {
   const { profile, plan } = useAuth();
   const { notify } = useNotice();
   const history = useReadingHistory();
-  const isPro = plan === "pro";
+  const isPro = false; // convites de Pro desativados por enquanto
   const inviteQ = useQuery({ queryKey: ["my-invite"], enabled: isPro, queryFn: getMyInvite, staleTime: 60_000, retry: 1 });
   const invite = isPro && inviteQ.data && !inviteQ.data.used ? inviteQ.data : null;
   const [preview, setPreview] = useState<string | null>(null);

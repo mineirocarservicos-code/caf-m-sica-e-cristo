@@ -106,7 +106,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Mais",
     items: [
       { to: "/blog", label: "Blog", icon: Newspaper },
-      { to: "/criar", label: "Criar vídeos (Pro)", icon: Sparkles },
+      { to: "/criar", label: "Criar vídeos", icon: Sparkles },
       { to: "/sobre", label: "Sobre o projeto", icon: Info },
       { to: "/loja", label: "Loja", icon: ShoppingBag },
     ],
@@ -138,7 +138,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
         )}
         {plan === "pro" && (
           <span
-            title="Plano Pro"
+            title="Biblioteca completa liberada"
             className="absolute -right-1.5 -top-2 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow ring-2 ring-[var(--bg)]"
           >
             <Crown size={11} strokeWidth={2.6} />

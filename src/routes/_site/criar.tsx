@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Crown, Image as ImageIcon, Music2, Quote, Share2, Sparkles } from "lucide-react";
+import { Music2, Quote, Share2, Sparkles } from "lucide-react";
 import { StudioApp } from "@/routes/admin/estudio";
 import { useAuth } from "@/lib/authContext";
 import { pageMeta } from "@/lib/ssr";
@@ -23,8 +23,7 @@ const WHAT = [
 ];
 
 function Criar() {
-  const { plan, needPro, ready } = useAuth();
-  const isPro = plan === "pro";
+  const { ready } = useAuth();
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
       <p className="kicker">Estúdio</p>
@@ -45,24 +44,9 @@ function Criar() {
         ))}
       </div>
 
-      {!ready ? null : isPro ? (
+      {!ready ? null : (
         <div className="theme-dark mt-6 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
           <StudioApp />
-        </div>
-      ) : (
-        <div className="mt-6 rounded-2xl border border-[var(--brand)]/40 bg-[var(--surface-2)] p-5 text-center">
-          <Crown size={28} className="mx-auto text-[var(--brand)]" />
-          <p className="mt-2 text-lg font-extrabold text-[var(--text)]">Exclusivo para quem é Pro</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-[var(--text-muted)]">
-            Seja Pro por R$ 9,90 a cada 30 dias e crie quantos vídeos quiser.
-          </p>
-          <button
-            type="button"
-            onClick={() => needPro("studio")}
-            className="mt-4 inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-6 text-sm font-extrabold text-[var(--brand-ink)]"
-          >
-            <ImageIcon size={17} /> Quero ser Pro
-          </button>
         </div>
       )}
     </div>

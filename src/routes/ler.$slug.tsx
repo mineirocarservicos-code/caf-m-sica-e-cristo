@@ -34,7 +34,7 @@ import { Logo } from "@/components/site/SiteLayout";
 import { CoffeeCup } from "@/components/site/Decor";
 
 // Leitor do e-book: tela própria, sem o menu do site, com cabeçalho e rodapé estilo player.
-const PREVIEW_PAGES = 12;
+const PREVIEW_PAGES = 10;
 /** Depois da prévia, abre o final do livro: orelha, prefácio e contracapa. */
 const TAIL_PAGES = 3;
 
@@ -57,10 +57,10 @@ function ReaderError() {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 bg-[var(--bg)] px-6 text-center text-[var(--text)]">
       <p className="text-2xl font-extrabold">Ops! Não consegui abrir este livro</p>
       <p className="max-w-xs text-[var(--text-muted)]">
-        Talvez você precise de uma conta ou do plano Pro para acessar. Que tal começar agora?
+        Talvez você precise de uma conta grátis para acessar. Que tal começar agora?
       </p>
       <Link to="/planos" className="btn btn-primary">
-        Ver o plano Pro
+        Ver a biblioteca completa
       </Link>
       <Link to="/livros" className="btn btn-outline">
         Voltar aos livros
@@ -478,10 +478,10 @@ function LockFooter({
   const text = preview
     ? kind === "account"
       ? `Prévia grátis: as primeiras ${PREVIEW_PAGES} páginas e o final do livro. Crie sua conta para continuar.`
-      : `Prévia grátis: as primeiras ${PREVIEW_PAGES} páginas e o final do livro. O livro inteiro é para quem é Pro.`
+      : `Prévia grátis: as primeiras ${PREVIEW_PAGES} páginas e o final do livro. Para ler o livro inteiro: acesso à biblioteca por R$ 9,90.`
     : kind === "account"
       ? "Crie sua conta grátis para folhear este livro"
-      : "Só quem é Pro folheia este livro";
+      : "Este livro faz parte da biblioteca (R$ 9,90)";
   return (
     <footer className="relative z-30 border-t border-[var(--on)]/5 bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
       <div className="mx-auto flex max-w-md flex-col items-center gap-2 text-center">
@@ -501,7 +501,7 @@ function LockFooter({
           </div>
         )}
         <button type="button" onClick={onAction} className="btn btn-primary w-full justify-center">
-          {kind === "account" ? "Criar conta grátis ou entrar" : "Ver o plano Pro"}
+          {kind === "account" ? "Criar conta grátis ou entrar" : "Liberar a biblioteca por R$ 9,90"}
         </button>
       </div>
     </footer>

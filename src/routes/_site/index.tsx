@@ -188,7 +188,7 @@ function Home() {
             <Tile to="/podcast" icon={<Mic size={22} />} title="Podcast" text="Ministrações para ouvir." />
             <Tile to="/blog" icon={<Newspaper size={22} />} title="Blog" text="Textos para meditar." />
             <Tile to="/playlists" icon={<ListMusic size={22} />} title="Playlists" text="Seleções para cada momento." />
-            <Tile to="/criar" icon={<Clapperboard size={22} />} title="Criar vídeos" text="Faça vídeos com as músicas (Pro)." className="sm:col-span-2" />
+            <Tile to="/criar" icon={<Clapperboard size={22} />} title="Criar vídeos" text="Faça vídeos com versículos e músicas." className="sm:col-span-2" />
           </div>
         </div>
       </section>

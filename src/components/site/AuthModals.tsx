@@ -7,7 +7,7 @@ import { rememberInviteCode, sendPasswordReset, signInWithEmail, signUpWithEmail
 import { CoffeeCup } from "./Decor";
 
 const OPS_ACCOUNT = "Ops! Para acessar isso você precisa de uma conta.";
-const OPS_PRO = "Ops! Para acessar este conteúdo você precisa de uma conta Pro.";
+const OPS_PRO = "Este conteúdo faz parte da biblioteca completa.";
 const START = "Que tal começar agora?";
 
 // Quando a pessoa ainda não tem conta
@@ -16,13 +16,13 @@ const REASON_TEXT: Record<GateReason, { title: string; text: string }> = {
   favorite: { title: "Quer guardar nos favoritos?", text: `${OPS_ACCOUNT} Crie sua conta grátis e tenha suas músicas favoritas sempre à mão. ${START}` },
   bookmark: { title: "Quer marcar onde parou?", text: `${OPS_ACCOUNT} Crie sua conta grátis e volte ao livro na página em que parou. ${START}` },
   book: { title: "Quer continuar lendo?", text: `${OPS_ACCOUNT} Crie sua conta grátis para ler o livro inteiro. É rapidinho e não custa nada. ${START}` },
-  "book-pro": { title: "Este livro é do plano Pro", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis para continuar. O plano Pro libera a biblioteca inteira. ${START}` },
-  playlist: { title: "Quer criar suas playlists?", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis. Criar playlists faz parte do plano Pro. ${START}` },
-  kids: { title: "Quer baixar as atividades?", text: `${OPS_ACCOUNT} Crie sua conta grátis. O plano Pro libera centenas de atividades. ${START}` },
+  "book-pro": { title: "Este livro é da biblioteca completa", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis para continuar. Por R$ 9,90 você lê todos os livros da biblioteca. ${START}` },
+  playlist: { title: "Quer criar suas playlists?", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis. É grátis. ${START}` },
+  kids: { title: "Quer baixar as atividades?", text: `${OPS_ACCOUNT} Crie sua conta grátis. Por R$ 9,90 você baixa todos os arquivos de colorir e atividades. ${START}` },
   leave: { title: "A paz do Senhor esteja com você 🙏", text: "Fica mais um pouquinho! Crie sua conta grátis, sem pagar nada, e tenha a Bíblia online, estudos de cada versículo, músicas que tocam o coração e vídeos para compartilhar com quem você ama. Que o seu dia seja melhor. Jesus ama você. 🤍" },
-  studio: { title: "Quer criar vídeos?", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis. Criar vídeos faz parte do plano Pro. ${START}` },
+  studio: { title: "Quer criar vídeos?", text: `${OPS_ACCOUNT} Entre ou crie sua conta grátis. É grátis. ${START}` },
   invite: { title: "Venha tomar um café com a gente ☕", text: "Crie sua conta grátis: favorite músicas, comente, marque a página dos livros e muito mais. Leva 1 minuto." },
-  friend: { title: "Você ganhou um convite ☕", text: "Um amigo do time Café, Música e Cristo te convidou! Crie sua conta grátis e ganhe 30 dias de plano Pro, sem pagar nada." },
+  friend: { title: "Você ganhou um convite ☕", text: "Um amigo do time Café, Música e Cristo te convidou! Crie sua conta grátis e é grátis, e sempre será." },
   welcome: { title: "Bem-vindo ao time!", text: "" },
   paid: { title: "Bem-vindo ao time!", text: "" },
   generic: { title: "Entre no Café", text: `${OPS_ACCOUNT} Crie sua conta grátis ou entre. ${START}` },
@@ -33,34 +33,34 @@ const PRO_TEXT: Record<GateReason, { title: string; text: string }> = {
   comment: { title: "Quase lá!", text: "" },
   favorite: { title: "Quase lá!", text: "" },
   bookmark: { title: "Quase lá!", text: "" },
-  book: { title: "Este livro é do plano Pro", text: `${OPS_PRO} Com o Pro, a biblioteca completa fica liberada. ${START}` },
-  "book-pro": { title: "Este livro é do plano Pro", text: `${OPS_PRO} Com o Pro, a biblioteca completa fica liberada. ${START}` },
-  playlist: { title: "Playlists são do plano Pro", text: `${OPS_PRO} Com ele você cria e guarda suas playlists. ${START}` },
-  kids: { title: "Atividades completas são Pro", text: `${OPS_PRO} Baixe centenas de atividades Kids. ${START}` },
+  book: { title: "Este livro é da biblioteca completa", text: `${OPS_PRO} Por R$ 9,90 você lê todos os livros e baixa todos os arquivos. ${START}` },
+  "book-pro": { title: "Este livro é da biblioteca completa", text: `${OPS_PRO} Por R$ 9,90 você lê todos os livros e baixa todos os arquivos. ${START}` },
+  playlist: { title: "Quer criar suas playlists?", text: "Criar playlists é grátis." },
+  kids: { title: "Arquivos para baixar", text: `${OPS_PRO} Baixe todos os arquivos de colorir e atividades por R$ 9,90. ${START}` },
   leave: { title: "A paz do Senhor esteja com você 🙏", text: "" },
-  studio: { title: "Criar vídeos é do plano Pro", text: `${OPS_PRO} Com ele você cria vídeos de versículos, frases e músicas. ${START}` },
-  invite: { title: "Seja Pro", text: "Libere tudo no Café." },
+  studio: { title: "Criar vídeos", text: "Criar vídeos é grátis." },
+  invite: { title: "Biblioteca completa", text: "Leia todos os livros por R$ 9,90." },
   friend: { title: "Você ganhou um convite ☕", text: "" },
-  paid: { title: "Pagamento confirmado! Agora você é Pro 👑", text: "Obrigado por fazer parte e por apoiar o Café, Música e Cristo. Seu Pro está ativo por 30 dias. Veja o que está liberado para você:" },
-  welcome: { title: "Bem-vindo ao Pro! 👑", text: "Seu amigo te deu 30 dias de plano Pro grátis. Aproveite a biblioteca completa, as playlists e tudo mais." },
-  generic: { title: "Isso é do plano Pro", text: `${OPS_PRO} Veja o que o Pro libera para você. ${START}` },
+  paid: { title: "Pagamento confirmado! 👑", text: "Obrigado por apoiar o Café, Música e Cristo. A biblioteca completa está liberada por 30 dias. Veja o que é seu:" },
+  welcome: { title: "Bem-vindo! 👑", text: "A biblioteca completa está liberada para você." },
+  generic: { title: "Biblioteca completa", text: `${OPS_PRO} Veja o que está incluído. ${START}` },
 };
 
 const PLANS_TEXT: Record<GateReason, string> = {
   comment: "",
   favorite: "",
   bookmark: "",
-  book: "Este livro faz parte do plano Pro.",
-  "book-pro": "Este livro faz parte do plano Pro.",
-  playlist: "Criar playlists faz parte do plano Pro.",
-  kids: "As atividades completas fazem parte do plano Pro.",
+  book: "Este livro faz parte da biblioteca completa.",
+  "book-pro": "Este livro faz parte da biblioteca completa.",
+  playlist: "",
+  kids: "Os arquivos completos fazem parte da biblioteca completa.",
   leave: "",
-  studio: "Criar vídeos faz parte do plano Pro.",
+  studio: "",
   invite: "",
   friend: "",
   welcome: "",
   paid: "",
-  generic: "Veja o que cada plano libera.",
+  generic: "Veja o que está incluído.",
 };
 
 const field =
@@ -160,7 +160,7 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           maxLength={20}
           autoCapitalize="characters"
-          placeholder="Código de convite (opcional): 30 dias de Pro"
+          placeholder="Código de convite (opcional)"
           className={field}
         />
       )}
@@ -192,16 +192,16 @@ type Benefit = { icon: LucideIcon; text: string };
 
 const FREE_BENEFITS: Benefit[] = [
   { icon: Music2, text: "Ouça todas as músicas e ministrações" },
-  { icon: BookOpenText, text: "Leia os livros liberados" },
+  { icon: BookOpenText, text: "Leia os livros gratuitos da biblioteca" },
   { icon: Bookmark, text: "Marque a página onde parou" },
   { icon: Star, text: "Favorite músicas e ministrações" },
   { icon: MessageCircle, text: "Comente com seu nome e foto" },
-  { icon: Palette, text: "Baixe algumas atividades Kids" },
+  { icon: ListMusic, text: "Crie suas próprias playlists" },
+  { icon: Palette, text: "Crie vídeos com versículos e músicas" },
 ];
 const PRO_BENEFITS: Benefit[] = [
-  { icon: BookOpenText, text: "Biblioteca completa: todos os livros" },
-  { icon: ListMusic, text: "Crie suas próprias playlists" },
-  { icon: Palette, text: "Centenas de atividades Kids para baixar, colorir e pintar" },
+  { icon: BookOpenText, text: "Leia todos os livros da biblioteca" },
+  { icon: Palette, text: "Baixe todos os arquivos de colorir e atividades" },
 ];
 
 function BenefitList({ items }: { items: Benefit[] }) {
@@ -266,7 +266,7 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
             <Crown size={20} />
           </span>
           <div>
-            <p className="font-extrabold">Você é Pro ☕</p>
+            <p className="font-extrabold">Biblioteca liberada ☕</p>
             <p className="text-sm text-[var(--text-muted)]">Tudo está liberado para você. Obrigado por fazer parte!</p>
           </div>
         </div>
@@ -280,9 +280,9 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="flex items-center gap-2 text-2xl font-extrabold">
-              <Crown size={22} className="text-amber-400" /> Pro
+              <Crown size={22} className="text-amber-400" /> Biblioteca completa
             </p>
-            <p className="mt-0.5 text-sm text-[var(--text-muted)]">Tudo do Grátis, e mais:</p>
+            <p className="mt-0.5 text-sm text-[var(--text-muted)]">Tudo do grátis, e mais:</p>
           </div>
           {isPro ? (
             <span className="rounded-full bg-amber-400 px-3 py-1 text-xs font-bold text-amber-950">Ativo</span>
@@ -293,7 +293,7 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
         <BenefitList items={PRO_BENEFITS} />
         {(
           <>
-            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por Pix e você fica Pro por 30 dias. Para continuar, é só pagar de novo.</p>
+            <p className="mt-5 text-sm text-[var(--text-muted)]">R$ 9,90 por Pix e a biblioteca completa fica liberada por 30 dias. Para continuar, é só pagar de novo.</p>
             {pix ? (
               <div className="mt-3 rounded-2xl bg-[var(--on)]/5 p-4 text-center">
                 <p className="font-bold">Pague R$ 9,90 por Pix</p>
@@ -310,11 +310,11 @@ export function PlansView({ reason = "generic", compact = false }: { reason?: Ga
                 >
                   {pixCopied ? "Código copiado!" : "Copiar código Pix (copia e cola)"}
                 </button>
-                <p className="mt-2 text-xs text-[var(--text-muted)]">Abra o app do seu banco, escolha Pix e cole o código. Assim que pagar, o Pro libera sozinho (pode levar alguns segundos).</p>
+                <p className="mt-2 text-xs text-[var(--text-muted)]">Abra o app do seu banco, escolha Pix e cole o código. Assim que pagar, a biblioteca libera sozinha (pode levar alguns segundos).</p>
               </div>
             ) : (
               <button type="button" onClick={() => void payPix()} disabled={paying} className="btn btn-primary mt-3 w-full justify-center disabled:opacity-60">
-                {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} {isPro ? "Renovar mais 30 dias (Pix)" : "Quero ser Pro (Pix)"}
+                {paying ? <Loader2 size={18} className="animate-spin" /> : <Crown size={18} />} {isPro ? "Renovar mais 30 dias (Pix)" : "Liberar a biblioteca (Pix)"}
               </button>
             )}
             {payError && <p className="mt-2 text-center text-sm text-red-400">{payError}</p>}
@@ -416,7 +416,7 @@ export function AuthModals() {
               <BenefitList items={PRO_BENEFITS} />
               <p className="mt-4 text-center text-sm text-[var(--text-muted)]">R$ 9,90 a cada 30 dias, pago por Pix.</p>
               <Link to="/planos" onClick={closeGate} className="btn btn-primary mt-3 w-full justify-center">
-                <Crown size={17} /> Quero ser Pro
+                <Crown size={17} /> Liberar a biblioteca
               </Link>
               <button type="button" onClick={closeGate} className="mt-2 w-full py-2 text-sm text-[var(--text-muted)]">
                 Agora não

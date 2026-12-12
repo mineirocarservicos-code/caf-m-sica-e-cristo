@@ -117,11 +117,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
   const needPro = useCallback(
     (reason: GateReason) => {
+      // só a biblioteca paga é do plano; criar vídeos é livre e playlists só pedem conta
+      if (reason === "studio") return true;
+      if (reason === "playlist") return needAccount(reason);
       if (plan === "pro") return true;
       setGate(plan === "visitor" ? { kind: "account", reason, mode: "signup" } : { kind: "plans", reason });
       return false;
     },
-    [plan],
+    [plan, needAccount],
   );
 
   const refreshProfile = useCallback(async () => {

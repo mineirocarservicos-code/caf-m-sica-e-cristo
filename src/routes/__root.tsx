@@ -56,7 +56,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           Ops! Não consegui abrir esta página
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Pode ser que ela precise de uma conta ou do plano Pro. Que tal começar agora? Ou tente de novo em instantes.
+          Pode ser que ela precise de uma conta grátis. Que tal começar agora? Ou tente de novo em instantes.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
