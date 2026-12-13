@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-// Ranking dos jogos (carrinho, memória, mímica). Só quem tem cadastro pontua.
+// Ranking dos jogos (carrinho, aventura, memória, mímica). Só quem tem cadastro pontua.
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -10,6 +10,7 @@ function json(body: unknown, status = 200) {
 
 const GAMES: Record<string, { max: number; daily: number }> = {
   carrinho: { max: 3000, daily: 8000 },
+  aventura: { max: 3000, daily: 8000 },
   memoria: { max: 420, daily: 900 },
   mimica: { max: 300, daily: 600 },
 };

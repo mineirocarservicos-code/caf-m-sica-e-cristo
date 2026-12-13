@@ -1,9 +1,10 @@
 import { db } from "@/lib/db";
 import type { Ranking } from "@/lib/wisdom";
 
-export type GameId = "carrinho" | "memoria" | "mimica";
-export const GAME_INFO: Record<GameId, { title: string; emoji: string; path: "/jogo-carrinho" | "/jogo-memoria" | "/jogo-mimica"; unit: string }> = {
+export type GameId = "carrinho" | "aventura" | "memoria" | "mimica";
+export const GAME_INFO: Record<GameId, { title: string; emoji: string; path: "/jogo-carrinho" | "/jogo-aventura" | "/jogo-memoria" | "/jogo-mimica"; unit: string }> = {
   carrinho: { title: "Estrada de Jericó", emoji: "🚙", path: "/jogo-carrinho", unit: "pontos" },
+  aventura: { title: "Caça aos Tesouros", emoji: "🏃", path: "/jogo-aventura", unit: "pontos" },
   memoria: { title: "Jogo da memória", emoji: "🃏", path: "/jogo-memoria", unit: "pontos" },
   mimica: { title: "Mímica Bíblica", emoji: "🎭", path: "/jogo-mimica", unit: "pontos" },
 };

@@ -6,12 +6,12 @@ import { pageMeta } from "@/lib/ssr";
 export const Route = createFileRoute("/_site/ranking-jogos")({
   validateSearch: (s: Record<string, unknown>): { jogo?: GameId } => {
     const j = s["jogo"];
-    return j === "carrinho" || j === "memoria" || j === "mimica" ? { jogo: j } : {};
+    return j === "carrinho" || j === "aventura" || j === "memoria" || j === "mimica" ? { jogo: j } : {};
   },
   head: () => ({
     meta: pageMeta({
       title: "Ranking dos Jogos",
-      description: "Veja quem lidera os rankings dos jogos: Estrada de Jericó, Jogo da memória e Mímica Bíblica.",
+      description: "Veja quem lidera os rankings dos jogos: Estrada de Jericó, Caça aos Tesouros, Jogo da memória e Mímica Bíblica.",
       path: "/ranking-jogos",
     }),
   }),

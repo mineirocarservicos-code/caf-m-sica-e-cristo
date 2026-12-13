@@ -44,6 +44,14 @@ function Jogos() {
           </span>
           <ArrowRight className="text-white/80" size={20} />
         </Link>
+        <Link to="/jogo-aventura" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#1f5a4a,#0c241d)] p-5 ring-1 ring-white/10">
+          <span className="text-4xl">🏃</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-extrabold text-white">Caça aos Tesouros</span>
+            <span className="block text-xs text-white/75">Corra e pule em 30 cenários, pegue joias e abra os baús</span>
+          </span>
+          <ArrowRight className="text-white/80" size={20} />
+        </Link>
         <Link to="/jogo-tabuleiro" className="lift flex items-center gap-4 rounded-3xl bg-[linear-gradient(135deg,#8a5a1f,#2e1d0c)] p-5 ring-1 ring-white/10">
           <span className="text-4xl">🎲</span>
           <span className="min-w-0 flex-1">
