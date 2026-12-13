@@ -194,6 +194,12 @@ function drawCar(ctx: CanvasRenderingContext2D, cx: number, by: number, w: numbe
 
 function Carrinho() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const playArea = useRef<HTMLDivElement | null>(null);
+  // ao abrir, encaixa a pista e os botões ◀ ▶ na tela do celular
+  useEffect(() => {
+    const t = window.setTimeout(() => playArea.current?.scrollIntoView({ block: "end" }), 250);
+    return () => window.clearTimeout(t);
+  }, []);
   const g = useRef<G>(fresh());
   const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia" | "count" | "vida" | "pause">("ready");
   const [count, setCount] = useState<string>("3");
@@ -245,6 +251,8 @@ function Carrinho() {
   }, []);
 
   const start = () => {
+    // deixa a pista e os botões ◀ ▶ inteiros na tela do celular
+    requestAnimationFrame(() => playArea.current?.scrollIntoView({ block: "end", behavior: "smooth" }));
     g.current = fresh();
     setRunId((n) => n + 1);
     startMusic();
@@ -884,16 +892,16 @@ function Carrinho() {
   const shareText = `Fiz ${final.score} pontos na Estrada de Jericó (${dl}), cheguei na fase ${final.level} e colhi ${final.fruits} frutas! 🚙🍇 Será que você me vence?`;
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5">
+    <div className="mx-auto max-w-md px-4 pb-5 pt-3">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">Recorde: {best} <MuteButton /></span>
       </div>
-      <p className="kicker mt-3">Jogo de corrida</p>
-      <h1 className="page-title !text-2xl">Estrada de Jericó</h1>
+      <h1 className="page-title mt-1 !text-2xl">Estrada de Jericó</h1>
 
+      <div ref={playArea} className="scroll-mb-3">
       <div
-        className="relative mt-3 overflow-hidden rounded-[2rem] shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/15 select-none"
+        className="relative mt-2 overflow-hidden rounded-[2rem] shadow-[0_24px_60px_-20px_rgba(0,0,0,.8)] ring-1 ring-white/15 select-none"
         style={{ touchAction: "none" }}
         onPointerDown={(e) => { touchX.current = e.clientX; }}
         onPointerUp={(e) => {
@@ -983,10 +991,11 @@ function Carrinho() {
         )}
       </div>
 
-      <div className="mt-3 flex items-center justify-between px-2 select-none" style={{ touchAction: "none" }}>
-        <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.preventDefault(); move(-1); }} className={`flex h-20 w-20 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronLeft size={44} /></button>
+      <div className="mt-2 flex items-center justify-between px-2 select-none" style={{ touchAction: "none" }}>
+        <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.preventDefault(); move(-1); }} className={`flex h-16 w-16 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronLeft size={38} /></button>
         <button type="button" aria-label="Como jogar" onClick={() => { if (phaseRef.current === "play") pause(); sfx("click"); setInfoOpen(true); }} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white ring-2 ring-white/40 backdrop-blur active:scale-90"><Info size={24} /></button>
-        <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-20 w-20 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={44} /></button>
+        <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-16 w-16 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={38} /></button>
+      </div>
       </div>
 
       {infoOpen && (
