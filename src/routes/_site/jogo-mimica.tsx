@@ -7,6 +7,7 @@ import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
 import { MIMICA_THEMES, type MimicaTheme, type MimicaWord } from "@/lib/mimicaData";
+import { dicaMimica } from "@/lib/mimicaDica";
 
 export const Route = createFileRoute("/_site/jogo-mimica")({
   head: () => ({
@@ -224,7 +225,11 @@ function Mimica() {
           <p className="text-sm text-[var(--text-muted)]">Explique só com mímica a palavra secreta:</p>
           <h2 className="text-3xl font-black leading-tight text-[#e0a94a]">{word.w}</h2>
           <p className="rounded-2xl bg-[var(--surface-2)] p-4 text-sm leading-relaxed">{word.d}</p>
-          <p className="text-xs text-[var(--text-muted)]">Não pode falar nem fazer som. Os outros têm {secs} segundos para adivinhar.</p>
+          <div className="rounded-2xl bg-[#e0a94a]/15 p-4 ring-1 ring-[#e0a94a]/50">
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#e0a94a]">💡 Dica: a única coisa que você pode falar</p>
+            <p className="mt-1 text-xl font-black">“{theme ? dicaMimica(theme.id, word) : ""}”</p>
+          </div>
+          <p className="text-xs text-[var(--text-muted)]">Fale só a dica uma vez; depois, nada de falar nem fazer som. Os outros têm {secs} segundos para adivinhar.</p>
           <button type="button" onClick={() => setPhase("tempo")} className="mt-auto inline-flex min-h-[58px] items-center justify-center gap-2 rounded-full bg-[var(--brand)] text-lg font-extrabold text-[var(--brand-ink)] shadow-lg"><Play size={20} /> Entendi, iniciar o tempo!</button>
         </div>
       )}
@@ -232,6 +237,7 @@ function Mimica() {
       {phase === "tempo" && (
         <div className="mt-4 flex min-h-[60vh] flex-col items-center justify-center gap-6 rounded-[2rem] p-6 text-center ring-1 ring-white/10" style={{ background: `radial-gradient(circle at 50% 40%, ${left <= 5 ? "#e0402a55" : color + "40"}, #0d0a07 75%)` }}>
           <p className="text-sm font-bold text-white/70">{players[cur]} está fazendo a mímica…</p>
+          {word && theme && <p className="rounded-full bg-white/10 px-4 py-1.5 text-sm font-extrabold text-[#ffe3a6]">💡 Dica: {dicaMimica(theme.id, word)}</p>}
           <div className="relative flex h-56 w-56 items-center justify-center">
             <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90">
               <circle cx="50" cy="50" r="45" fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="6" />
