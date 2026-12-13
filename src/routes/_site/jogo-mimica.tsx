@@ -3,7 +3,7 @@ import { ArrowLeft, Eye, Play, RotateCcw, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
-import { GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -150,7 +150,7 @@ function Mimica() {
   const color = COLORS[cur % COLORS.length]!;
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5">
+    <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <MuteButton />
@@ -303,6 +303,11 @@ function Mimica() {
           <button type="button" onClick={() => setPhase("tema")} className="mt-2 w-full text-center text-sm font-bold text-[var(--text-muted)]">Escolher outro tema</button>
         </div>
       )}
+      <GameInfoButton title="Mímica Bíblica">
+        <p>Escolha o tema, de 2 a 6 jogadores (cada um com o nome), o tempo e as rodadas.</p>
+        <p>Só quem está na vez vê a palavra secreta. Faça mímica sem falar nem fazer som, antes de o tempo acabar.</p>
+        <p>Quem adivinhar ganha 1 ponto. Depois leia o estudo da Bíblia sobre a palavra e passe o celular para o próximo.</p>
+      </GameInfoButton>
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { ArrowLeft, Shuffle, Play, RotateCcw, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
-import { GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
@@ -206,7 +206,7 @@ function Memoria() {
   };
 
   return (
-    <div className="mx-auto max-w-md px-4 py-5">
+    <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
       {banner && phase === "jogo" && (
         <div key={banner.key} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
           <div className="pop-in rounded-3xl px-8 py-5 text-center shadow-2xl ring-2 ring-white/20 backdrop-blur" style={{ background: `${banner.color}f2` }}>
@@ -283,6 +283,12 @@ function Memoria() {
           </button>
         </div>
       )}
+
+      <GameInfoButton title="Jogo da Memória">
+        <p>Vire duas cartas por vez. Se forem iguais, você fica com o par e joga de novo. Se forem diferentes, elas viram de volta e passa a vez.</p>
+        <p>Escolha o tema, o número de jogadores (de 1 a 4, cada um pode pôr o nome) e quantos pares quer. Ganha quem juntar mais pares.</p>
+        <p>O Jogador 1 é quem pontua no ranking, e precisa estar com cadastro.</p>
+      </GameInfoButton>
 
       {(phase === "mesa" || phase === "jogo") && (
         <>

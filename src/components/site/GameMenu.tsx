@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Info, Music2, Pause, Play, SkipForward, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { listSongs, toTracks } from "@/lib/api";
 import { gameMusicState, nextTrack, playGameTrack, stopGameMusic, subscribeGameMusic, toggleGameMusic } from "@/lib/gameMusic";
 import { usePlayer } from "@/components/player/PlayerProvider";
@@ -102,5 +103,28 @@ export function MusicButton({ className = "", light = false }: { className?: str
         document.body,
       )}
     </>
+  );
+}
+
+/** "i" padrão dos jogos: sempre redondo, do mesmo tamanho e centralizado embaixo; abre o "Como jogar". */
+export function GameInfoButton({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mt-4 flex justify-center">
+      <button type="button" aria-label="Como jogar" onClick={() => { sfx("click"); setOpen(true); }} className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2a1f17] text-white ring-2 ring-white/40 active:scale-90"><Info size={24} /></button>
+      {open && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setOpen(false)}>
+          <div className="max-h-[88svh] w-full max-w-md overflow-y-auto rounded-3xl bg-[#1d1611] p-5 text-[#fff8ea] shadow-2xl ring-1 ring-white/15 [overflow-wrap:anywhere]" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Como jogar">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">Como jogar · {title}</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10"><X size={20} /></button>
+            </div>
+            <div className="mt-3 space-y-2 text-sm leading-relaxed text-white/85">{children}</div>
+            <button type="button" onClick={() => setOpen(false)} className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--brand)] text-base font-extrabold text-[var(--brand-ink)]">Entendi</button>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </div>
   );
 }

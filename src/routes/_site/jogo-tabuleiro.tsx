@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx, type SfxKind } from "@/lib/sfx";
-import { GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { montarTabuleiro, type SomTab } from "@/lib/tabuleiro/jogo";
 
@@ -47,6 +47,10 @@ function Tabuleiro() {
       </div>
       <div className="mt-2 flex justify-center"><MusicButton light /></div>
       <div ref={area} className="mt-3" />
+      <GameInfoButton title="Tabuleiro de Jerusalém">
+        <p>Escolha quantos jogadores (cada um pode pôr o nome) e comece.</p>
+        <p>Na sua vez, jogue o dado e ande pelas casas. Cada casa traz uma surpresa, pergunta ou desafio. Chega primeiro em Jerusalém quem vencer.</p>
+      </GameInfoButton>
     </div>
   );
 }

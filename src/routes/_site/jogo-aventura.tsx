@@ -1239,7 +1239,6 @@ function Aventura() {
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">
           Recorde: {best}
-          <button type="button" aria-label="Como jogar" onClick={() => { if (phaseRef.current === "play") pause(); sfx("click"); setInfoOpen(true); }} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 active:scale-90"><Info size={18} /></button>
           <MuteButton />
         </span>
       </div>
@@ -1369,6 +1368,8 @@ function Aventura() {
           <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={38} /></button>
         </div>
       </div>
+
+      <div className="mt-4 flex justify-center"><button type="button" aria-label="Como jogar" onClick={() => { if (phaseRef.current === "play") pause(); sfx("click"); setInfoOpen(true); }} className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2a1f17] text-white ring-2 ring-white/40 active:scale-90"><Info size={24} /></button></div>
 
       {infoOpen && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setInfoOpen(false)}>
