@@ -35,16 +35,14 @@ async function api(body) {
 
 // buscas no Pixabay por turno (silhuetas, paisagens, café, oração) e por tema
 const BUSCAS = {
-  manha: ["sunrise silhouette", "coffee cup morning window", "woman praying sunrise", "mountain sunrise fog", "sunrise field", "coffee steam morning light", "man silhouette sunrise hill"],
-  noite: ["night sky stars silhouette", "rain window night", "candle light dark", "moon ocean night", "sunset silhouette prayer", "starry sky mountain", "night city rain window"],
+  manha: ["sunrise", "morning fog", "sunrise mountains", "dawn sky", "sunrise sea", "morning light forest", "sunrise field"],
+  noite: ["starry sky", "night sky milky way", "sunset sea", "moon night", "dusk sky", "night lake", "sunset clouds"],
 };
 const BUSCA_TEMA = {
-  ansiedade: "rain window", paz: "calm sea", descanso: "calm lake evening", medo: "lighthouse storm",
-  recomeço: "sunrise road", esperança: "sun rays clouds", força: "mountain peak", oração: "praying hands silhouette",
-  amor: "sunset heart sky", consolo: "rain drops window", cura: "sun rays forest", gratidão: "golden field sunset",
+  ansiedade: "rain drops", paz: "calm sea", descanso: "lake reflection", medo: "lighthouse",
+  recomeço: "sunrise", esperança: "sunbeams clouds", força: "mountain summit", oração: "candle",
+  amor: "sunset sky", consolo: "rain drops", cura: "sunbeams forest", gratidão: "wheat field sunset",
 };
-// Fotos: Pixabay (se houver PIXABAY_KEY) ou Wikimedia Commons só com fotos livres (CC0 e domínio
-// público, sem precisar de crédito nem de chave).
 async function candidatos(q) {
   if (process.env.PIXABAY_KEY) {
     const u = `https://pixabay.com/api/?key=${encodeURIComponent(process.env.PIXABAY_KEY)}&q=${encodeURIComponent(q)}` +
@@ -57,7 +55,7 @@ async function candidatos(q) {
   }
   // Wikimedia Commons: sem chave; só fotos em domínio público ou CC0 (não exigem crédito)
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6" +
-    `&gsrlimit=50&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}` +
+    `&gsrlimit=50&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap incategory:Quality_images`)}` +
     "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1080&iiextmetadatafilter=LicenseShortName";
   const r = await fetch(u, { headers: { "user-agent": "cafemusicaecristo-bot/1.0 (https://cafemusicaecristo.com.br)" } });
   if (!r.ok) throw new Error(`Commons ${r.status}`);
@@ -189,13 +187,13 @@ const out = path.join(WORK, "video.mp4");
 if (foto) {
   // tom da foto: amanhecer (quente) de manhã, noturno (frio) à noite; escurecida para o texto aparecer
   const tom = turno === "manha"
-    ? "eq=brightness=-0.10:saturation=1.05,colorbalance=rs=0.08:gs=0.02:bs=-0.08"
-    : "eq=brightness=-0.16:saturation=0.9,colorbalance=rs=-0.06:gs=-0.02:bs=0.10";
+    ? "gblur=sigma=7,eq=brightness=-0.16:saturation=1.05,colorbalance=rs=0.08:gs=0.02:bs=-0.08"
+    : "gblur=sigma=7,eq=brightness=-0.22:saturation=0.9,colorbalance=rs=-0.06:gs=-0.02:bs=0.10";
   const n = frames;
   const filtro = [
     `[0:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,` +
       `zoompan=z='1+0.12*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${n}:s=720x1280:fps=${FPS},${tom},` +
-      `drawbox=x=0:y=0:w=iw:h=ih:color=black@0.30:t=fill[bg]`,
+      `drawbox=x=0:y=0:w=iw:h=ih:color=black@0.38:t=fill[bg]`,
     `[1:v]format=rgba[txt]`,
     `[2:v]scale=110:-1,format=rgba[logo]`,
     `[bg][txt]overlay=0:0[v1]`,
