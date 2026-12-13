@@ -1,0 +1,49 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { pageMeta } from "@/lib/ssr";
+import { sfx, type SfxKind } from "@/lib/sfx";
+import { MuteButton } from "@/components/site/MuteButton";
+import { montarTabuleiro, type SomTab } from "@/lib/tabuleiro/jogo";
+
+export const Route = createFileRoute("/_site/jogo-tabuleiro")({
+  head: () => ({
+    meta: pageMeta({
+      title: "Tabuleiro de Jerusalém",
+      description: "Jogo de tabuleiro bíblico: role o dado, responda perguntas da Bíblia e chegue primeiro a Jerusalém. De 2 a 4 jogadores.",
+      path: "/jogo-tabuleiro",
+    }),
+  }),
+  component: Tabuleiro,
+});
+
+// Sons do tabuleiro usando os sons que o portal já tem
+const SONS: Record<SomTab, SfxKind> = {
+  dado: "shuffle",
+  parar: "beepHi",
+  passo: "click",
+  certo: "right",
+  errado: "wrong",
+  premio: "coin",
+  prenda: "crash",
+  vitoria: "win",
+  clique: "click",
+};
+
+function Tabuleiro() {
+  const area = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!area.current) return;
+    return montarTabuleiro(area.current, { som: (s) => sfx(SONS[s]) });
+  }, []);
+  return (
+    <div className="mx-auto max-w-md px-4 py-4">
+      <div className="flex items-center justify-between">
+        <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
+        <h1 className="text-base font-black">Tabuleiro de Jerusalém</h1>
+        <MuteButton />
+      </div>
+      <div ref={area} className="mt-3" />
+    </div>
+  );
+}
