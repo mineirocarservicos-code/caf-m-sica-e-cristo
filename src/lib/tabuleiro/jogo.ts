@@ -5,7 +5,7 @@ import { PERGUNTAS, type PerguntaTab } from "./perguntas";
 export type SomTab = "dado" | "parar" | "passo" | "certo" | "errado" | "premio" | "prenda" | "vitoria" | "clique";
 export type OpcoesTab = { som?: (s: SomTab) => void };
 
-const FINAL = 28; // casa de Jerusalém (chegada)
+const FINAL = 27; // casa do portão de Jerusalém (chegada)
 const W = 360;
 const H = 500;
 const CORES = [
@@ -43,23 +43,54 @@ const PESO_PRENDAS = [3, 3, 1, 2, 2];
 
 const ehPergunta = (c: number) => c > 0 && c < FINAL && c % 2 === 0;
 
-// Casas do percurso: trilha em serpente de baixo (saída) para cima (Jerusalém).
-// 5 fileiras inteiras de 5 blocos e uma última fileira que termina no meio, embaixo do portão.
-const XS = [68, 124, 180, 236, 292];
-function casas(): { x: number; y: number }[] {
-  const ys = [448, 386, 324, 262, 200];
-  const pts: { x: number; y: number }[] = [];
-  ys.forEach((y, r) => {
-    const fila = r % 2 === 0 ? XS : [...XS].reverse();
-    fila.forEach((x) => pts.push({ x, y }));
-  });
-  [292, 236, 180].forEach((x) => pts.push({ x, y: 138 }));
-  pts.push({ x: 180, y: 88 }); // 28: portão de Jerusalém
+// Casas do percurso: caminho contínuo de pedra em serpente, de baixo (saída) até o portão de Jerusalém.
+// Fileiras retas de blocos quadrados ligadas por curvas em "U" feitas de casas em fatia (como num tabuleiro de verdade).
+type Casa = { x: number; y: number; d: string };
+const RI = 20; // raio de dentro da curva
+const RO = 60; // raio de fora da curva (largura do caminho = 40)
+const XL = 70;
+const XR = 290;
+const CW = 44; // largura dos blocos retos
+function ptCurva(cx: number, cy: number, r: number, a: number) {
+  const t = (a * Math.PI) / 180;
+  return { x: +(cx + r * Math.cos(t)).toFixed(2), y: +(cy + r * Math.sin(t)).toFixed(2) };
+}
+function casas(): Casa[] {
+  const pts: Casa[] = [];
+  const reta = (y: number, dir: 1 | -1, n = 5) => {
+    for (let k = 0; k < n; k++) {
+      const x = dir > 0 ? XL + CW * (k + 0.5) : XR - CW * (k + 0.5);
+      pts.push({ x, y, d: `M${x - CW / 2 + 1} ${y - 19}h${CW - 2}v38h${-(CW - 2)}Z` });
+    }
+  };
+  const curva = (cx: number, cy: number, lado: 1 | -1) => {
+    for (let m = 0; m < 3; m++) {
+      const a0 = 90 - lado * 60 * m;
+      const a1 = 90 - lado * 60 * (m + 1);
+      const g0 = a0 - lado * 1.2;
+      const g1 = a1 + lado * 1.2;
+      const s = lado > 0 ? 0 : 1;
+      const o0 = ptCurva(cx, cy, RO - 1, g0), o1 = ptCurva(cx, cy, RO - 1, g1);
+      const i0 = ptCurva(cx, cy, RI + 1, g0), i1 = ptCurva(cx, cy, RI + 1, g1);
+      const c = ptCurva(cx, cy, 40, (a0 + a1) / 2);
+      pts.push({ x: c.x, y: c.y, d: `M${o0.x} ${o0.y}A${RO - 1} ${RO - 1} 0 0 ${s} ${o1.x} ${o1.y}L${i1.x} ${i1.y}A${RI + 1} ${RI + 1} 0 0 ${1 - s} ${i0.x} ${i0.y}Z` });
+    }
+  };
+  reta(450, 1);
+  curva(XR, 410, 1);
+  reta(370, -1);
+  curva(XL, 330, -1);
+  reta(290, 1);
+  curva(XR, 250, 1);
+  reta(210, -1, 3);
+  pts.push({ x: 180, y: 170, d: "M159 152h42v37h-42Z" }); // 27: portão de Jerusalém
   return pts;
 }
 const CASAS = casas();
-const PRISAO = { x: 58, y: 58 };
-const DESERTO = { x: 302, y: 58 };
+// eixo do caminho (para desenhar a base de pedra escura por baixo das casas)
+const EIXO = `M${XL} 450H${XR}A40 40 0 0 0 ${XR} 370H${XL}A40 40 0 0 1 ${XL} 290H${XR}A40 40 0 0 0 ${XR} 210H158`;
+const PRISAO = { x: 78, y: 216 };
+const DESERTO = { x: 314, y: 132 };
 
 function embaralhar<T>(a: T[]): T[] {
   const r = [...a];
@@ -83,8 +114,9 @@ function sortearPrenda(): Carta {
 const CSS = `
 .tb{--tb-ouro:#e0a94a;--tb-tinta:#2a1c10;position:relative;font-family:Inter,system-ui,sans-serif;color:#fff8ea;user-select:none;-webkit-user-select:none}
 .tb *{box-sizing:border-box}
-.tb-mesa{position:relative;width:100%;aspect-ratio:${W}/${H};border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -18px rgba(0,0,0,.8);background:#fdf7ea}
+.tb-mesa{position:relative;width:100%;aspect-ratio:${W}/${H};border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -18px rgba(0,0,0,.8);background:#cdb07f}
 .tb-mesa svg{display:block;width:100%;height:100%}
+.tb-mesa .tb-camada{position:absolute;inset:0}
 .tb-peao{transition:transform .26s cubic-bezier(.3,1.4,.5,1)}
 .tb-painel{margin-top:12px;display:flex;align-items:center;gap:12px}
 .tb-vez{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
@@ -158,90 +190,243 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-// ---------- desenho do tabuleiro ----------
-const COR_CASA = "#f3e2c0";
-const COR_PERGUNTA = "#6f4fd8";
-function escurecer(hex: string, f = 0.72): string {
-  const n = parseInt(hex.slice(1), 16);
-  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
-  return `rgb(${r},${g},${b})`;
+// ---------- desenho do tabuleiro (cenário de Israel antigo, estilo aventura) ----------
+const COR_PEDRA = "#c9ae84"; // todas as casas comuns: a mesma pedra do deserto
+const COR_PERGUNTA = "#9e4b2b"; // casas de pergunta: barro/terracota
+// números "aleatórios" fixos, para o cenário sair sempre igual
+function sorteador(semente: number) {
+  let s = semente;
+  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
+
+function oliveira(x: number, y: number, s = 1): string {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="9" cy="2" rx="20" ry="5" fill="rgba(50,32,14,.28)"/>
+    <path d="M-2 2 C-1 -6 -5 -10 -2 -16 M1 2 C2 -6 5 -9 3 -17" stroke="#4a3622" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <g filter="url(#tb-folhas)">
+      <ellipse cx="-8" cy="-22" rx="11" ry="8" fill="#56603a"/>
+      <ellipse cx="8" cy="-24" rx="12" ry="9" fill="#5f6a40"/>
+      <ellipse cx="0" cy="-31" rx="12" ry="8" fill="#6c774a"/>
+      <ellipse cx="-3" cy="-26" rx="7" ry="5" fill="#7f8a5a"/>
+      <ellipse cx="10" cy="-30" rx="5" ry="4" fill="#8b9564"/>
+    </g></g>`;
+}
+function cipreste(x: number, y: number, s = 1): string {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="6" cy="1" rx="9" ry="3" fill="rgba(50,32,14,.28)"/>
+    <path d="M0 0 C-7 -10 -6 -30 0 -44 C6 -30 7 -10 0 0Z" fill="url(#tb-cipreste)" filter="url(#tb-folhas)"/></g>`;
+}
+function pedra(x: number, y: number, s = 1): string {
+  return `<g transform="translate(${x} ${y}) scale(${s})">
+    <ellipse cx="3" cy="3" rx="10" ry="3" fill="rgba(50,32,14,.3)"/>
+    <path d="M-9 3 L-7 -4 L-2 -8 L5 -7 L9 -2 L8 3Z" fill="url(#tb-rocha)"/>
+    <path d="M-7 -4 L-2 -8 L5 -7 L1 -3Z" fill="rgba(255,240,215,.25)"/></g>`;
+}
+function placa(x: number, y: number, txt: string): string {
+  const w = txt.length * 5.6 + 14;
+  return `<g transform="translate(${x} ${y})">
+    <rect x="${-w / 2}" y="-8" width="${w}" height="15" rx="2.5" fill="rgba(36,22,10,.82)" stroke="rgba(226,196,140,.6)" stroke-width=".8"/>
+    <text y="2.6" font-family="Georgia,'Times New Roman',serif" font-size="7.6" font-weight="700" letter-spacing="1.1" fill="#efdcb5" text-anchor="middle">${txt}</text></g>`;
+}
+// fiadas de pedra de um muro
+function fiadas(x: number, y: number, w: number, h: number, alt = 6, cor = "rgba(70,48,24,.32)"): string {
+  let r = "";
+  for (let yy = y + alt, i = 0; yy < y + h; yy += alt, i++) {
+    r += `<path d="M${x} ${yy}h${w}" stroke="${cor}" stroke-width=".6"/>`;
+    for (let xx = x + (i % 2 ? 5 : 10); xx < x + w; xx += 11) r += `<path d="M${xx} ${yy - alt}v${alt}" stroke="${cor}" stroke-width=".5"/>`;
+  }
+  return r;
+}
+function ameias(x: number, y: number, w: number, cor: string): string {
+  let r = "";
+  for (let xx = x + 1; xx + 5 <= x + w; xx += 9) r += `<rect x="${xx}" y="${y - 5}" width="5" height="5.5" fill="${cor}"/>`;
+  return r;
 }
 
 function svgTabuleiro(): string {
-  const trilha = CASAS.slice(0, FINAL).map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
-  const palmeira = (x: number, y: number, s = 1) => `
-    <g transform="translate(${x} ${y}) scale(${s})">
-      <ellipse cx="2" cy="2" rx="14" ry="4" fill="rgba(90,60,20,.18)"/>
-      <path d="M0 0 C2 -14 -2 -26 2 -40" stroke="#8a5d34" stroke-width="5" fill="none" stroke-linecap="round"/>
-      <g fill="#2fa25a"><path d="M2 -40 C-14 -46 -24 -38 -28 -30 C-16 -38 -6 -38 2 -40Z"/><path d="M2 -40 C18 -48 28 -40 32 -32 C20 -40 10 -40 2 -40Z"/>
-      <path d="M2 -40 C-8 -56 -2 -62 6 -64 C0 -56 0 -48 2 -40Z"/></g>
-      <g fill="#46c06f"><path d="M2 -40 C14 -54 24 -54 28 -50 C18 -50 8 -46 2 -40Z"/><path d="M2 -40 C-10 -52 -20 -52 -24 -48 C-14 -48 -6 -46 2 -40Z"/></g>
-    </g>`;
-  const blocos = CASAS.map((p, i) => {
-    if (i === FINAL)
-      return `<g transform="translate(${p.x} ${p.y})">
-        <rect x="-23" y="-17" width="46" height="40" rx="11" fill="#b07a12"/>
-        <rect x="-23" y="-21" width="46" height="39" rx="11" fill="url(#tb-ouro)" stroke="#fff" stroke-width="2.5"/>
-        <text y="6" font-size="22" text-anchor="middle">⭐</text></g>`;
-    // casas comuns todas iguais; só as de pergunta têm cor própria (mais limpo)
+  const rnd = sorteador(7);
+  // pedrinhas e moitas espalhadas na areia
+  let cascalho = "";
+  for (let i = 0; i < 140; i++) {
+    const x = rnd() * W, y = 70 + rnd() * (H - 70), r = 0.5 + rnd() * 1.3;
+    cascalho += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${r.toFixed(2)}" ry="${(r * 0.7).toFixed(2)}" fill="${rnd() > 0.5 ? "#9c8058" : "#ead6b0"}" opacity=".7"/>`;
+  }
+  let moitas = "";
+  const lugaresMoita = [[18, 470], [342, 476], [180, 412], [120, 328], [238, 336], [200, 250], [26, 262], [340, 330], [336, 196], [212, 488], [96, 490]];
+  for (const [x, y] of lugaresMoita) moitas += `<g filter="url(#tb-folhas)"><ellipse cx="${x! + 3}" cy="${y! + 2}" rx="7" ry="2.5" fill="rgba(50,32,14,.25)"/><ellipse cx="${x}" cy="${y! - 2}" rx="6" ry="4" fill="#6d6b3e"/><ellipse cx="${x! - 2}" cy="${y! - 4}" rx="3" ry="2.4" fill="#8a8653"/></g>`;
+
+  // casas do caminho
+  const casasSvg = CASAS.map((c, i) => {
     const q = ehPergunta(i);
-    const cor = i === 0 ? "#2fa25a" : q ? COR_PERGUNTA : COR_CASA;
-    const corNum = i === 0 || q ? "#fff" : "#8a6232";
-    const meio = i === 0
-      ? `<text y="4" font-size="9.5" font-weight="900" fill="#fff" text-anchor="middle">INÍCIO</text>`
-      : q
-        ? `<circle r="11" fill="#fff"/><text y="5.5" font-size="15" font-weight="900" fill="${escurecer(cor, 0.85)}" text-anchor="middle">?</text>
-           <text x="-17" y="-10" font-size="8" font-weight="900" fill="rgba(255,255,255,.95)">${i}</text>`
-        : `<text y="6" font-size="17" font-weight="900" fill="${corNum}" text-anchor="middle">${i}</text>`;
-    return `<g transform="translate(${p.x} ${p.y})">
-      <rect x="-22" y="-16" width="44" height="38" rx="10" fill="${q || i === 0 ? escurecer(cor) : "#d3b27e"}"/>
-      <rect x="-22" y="-20" width="44" height="37" rx="10" fill="${cor}"/>
-      <rect x="-18" y="-17" width="36" height="10" rx="5" fill="rgba(255,255,255,${q || i === 0 ? ".22" : ".5"})"/>
-      ${meio}</g>`;
+    const fim = i === FINAL;
+    const cor = fim ? "#e4d8bc" : q ? COR_PERGUNTA : COR_PEDRA;
+    return `<path d="${c.d}" fill="${cor}"/>`;
   }).join("");
-  const zona = (x: number, titulo: string, corTopo: string, corBase: string, desenho: string) => `
-    <g transform="translate(${x} 22)">
-      <rect x="0" y="6" width="92" height="74" rx="16" fill="${corBase}"/>
-      <rect x="0" y="0" width="92" height="74" rx="16" fill="#fffaf0" stroke="${corTopo}" stroke-width="2.5"/>
-      <rect x="0" y="0" width="92" height="20" rx="10" fill="${corTopo}"/><rect x="0" y="10" width="92" height="10" fill="${corTopo}"/>
-      <text x="46" y="13.5" font-size="${titulo.length > 12 ? 7 : 8.6}" font-weight="900" fill="#fff" text-anchor="middle">${titulo}</text>
-      ${desenho}
-    </g>`;
-  const tijolos = Array.from({ length: 3 }, (_, r) => Array.from({ length: 5 }, (_, c) =>
-    `<rect x="${8 + c * 16 + (r % 2) * 7}" y="${26 + r * 14}" width="14" height="11" rx="2.5" fill="${(r + c) % 2 ? "#d9a35c" : "#c98d45"}"/>`).join("")).join("");
+  const gravado = (x: number, y: number, txt: string, tam: number, claro: boolean) =>
+    `<text x="${x}" y="${y + 0.8}" font-size="${tam}" fill="${claro ? "rgba(40,16,4,.55)" : "rgba(255,244,222,.55)"}" text-anchor="middle">${txt}</text>
+     <text x="${x}" y="${y}" font-size="${tam}" fill="${claro ? "#f3dfb8" : "#5b4126"}" text-anchor="middle">${txt}</text>`;
+  const textos = CASAS.map((c, i) => {
+    if (i === 0) return gravado(c.x, c.y + 3, "INÍCIO", 8.4, false);
+    if (i === FINAL) return gravado(c.x, c.y + 3, "CHEGADA", 7, false);
+    if (ehPergunta(i)) return gravado(c.x, c.y + 3, "?", 17, true) + gravado(c.x, c.y + 15, String(i), 6.5, true);
+    return gravado(c.x, c.y + 6, String(i), 16, false);
+  }).join("");
+
+  // muro e torres de Jerusalém
+  const muro = `
+    <rect x="96" y="104" width="168" height="47" fill="url(#tb-calcario)"/>
+    ${fiadas(96, 104, 168, 47)}
+    <rect x="96" y="104" width="168" height="3" fill="rgba(255,246,226,.35)"/>
+    ${ameias(96, 104, 168, "#cdb68c")}
+    <rect x="96" y="146" width="168" height="5" fill="rgba(60,40,20,.25)"/>`;
+  const torre = (x: number) => `
+    <rect x="${x}" y="86" width="22" height="65" fill="url(#tb-calcario)"/>
+    <path d="M${x + 22} 86 l6 -4 v65 l-6 4Z" fill="#9c8259"/>
+    ${fiadas(x, 86, 22, 65)}
+    ${ameias(x, 86, 22, "#d6c096")}
+    <rect x="${x + 8}" y="98" width="5" height="9" rx="2.5" fill="#2e2216"/>`;
+  const casario = (() => {
+    const r2 = sorteador(11);
+    let s = "";
+    const tons = ["#c8b089", "#bea57c", "#d4bf98", "#b39a71", "#cbb48d"];
+    for (let i = 0; i < 16; i++) {
+      const w = 10 + r2() * 12, h = 10 + r2() * 14, x = 100 + i * 10.2 + r2() * 4, y = 104 - h + 4;
+      s += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${tons[i % 5]}"/>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="1.6" fill="rgba(255,246,226,.45)"/>
+        <rect x="${(x + w - 3).toFixed(1)}" y="${y.toFixed(1)}" width="3" height="${h.toFixed(1)}" fill="rgba(60,40,20,.2)"/>
+        ${r2() > 0.4 ? `<rect x="${(x + 3).toFixed(1)}" y="${(y + 4).toFixed(1)}" width="2.2" height="3.2" fill="#3a2a1a"/>` : ""}`;
+    }
+    return s;
+  })();
+  // Templo, no alto do monte
+  const templo = `
+    <path d="M112 102 L118 80 L200 80 L206 102Z" fill="#b59b70"/>
+    ${fiadas(115, 80, 88, 22, 5.5, "rgba(70,48,24,.25)")}
+    <rect x="132" y="56" width="52" height="26" fill="url(#tb-templo)"/>
+    <path d="M184 56 l6 -3 v26 l-6 3Z" fill="#b8a888"/>
+    <rect x="146" y="38" width="26" height="20" fill="url(#tb-templo)"/>
+    <path d="M172 38 l5 -3 v20 l-5 3Z" fill="#b8a888"/>
+    <rect x="146" y="36" width="26" height="3" fill="#c9a24a"/>
+    <rect x="132" y="54" width="52" height="3" fill="#c9a24a"/>
+    ${Array.from({ length: 7 }, (_, i) => `<rect x="${135 + i * 7}" y="61" width="2.4" height="19" fill="rgba(120,100,70,.45)"/>`).join("")}
+    <path d="M154 58 v-9 a5 5 0 0 1 10 0 v9Z" fill="#3b2a18"/>
+    <path d="M155.5 58 v-8 a3.5 3.5 0 0 1 7 0 v8Z" fill="#c9a24a" opacity=".55"/>`;
+  // portão (a chegada fica bem na frente dele)
+  const portao = `
+    <rect x="158" y="94" width="44" height="57" fill="url(#tb-calcario)"/>
+    <path d="M202 94 l6 -4 v57 l-6 4Z" fill="#9c8259"/>
+    ${fiadas(158, 94, 44, 57)}
+    ${ameias(158, 94, 44, "#d6c096")}
+    <path d="M167 151 V128 a13 13 0 0 1 26 0 V151Z" fill="#241911"/>
+    <path d="M167 151 V128 a13 13 0 0 1 13 -13 V151Z" fill="#5d3e22"/>
+    <path d="M193 151 V128 a13 13 0 0 0 -8 -12 L185 151Z" fill="#4c321b"/>
+    ${[171, 175, 179].map((x) => `<path d="M${x} 151 V${x === 171 ? 128 : 121}" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>`).join("")}
+    <path d="M165 128 a15 15 0 0 1 30 0" fill="none" stroke="#e8d6ae" stroke-width="2"/>`;
+
+  // muralha de Jericó em ruínas
+  const jerico = (() => {
+    const r3 = sorteador(5);
+    let s = `<ellipse cx="80" cy="200" rx="70" ry="10" fill="rgba(60,40,20,.18)"/>`;
+    const alturas = [26, 31, 18, 9, 22, 30, 14, 5, 20, 27];
+    alturas.forEach((h, i) => {
+      const x = 18 + i * 12.5;
+      s += `<rect x="${x}" y="${196 - h}" width="13" height="${h}" fill="${i % 2 ? "#b1946a" : "#bb9f74"}"/>
+        <rect x="${x}" y="${196 - h}" width="13" height="2" fill="rgba(255,240,215,.35)"/>
+        ${fiadas(x, 196 - h, 13, h, 5.5, "rgba(60,40,20,.35)")}`;
+    });
+    for (let i = 0; i < 16; i++) {
+      const x = 16 + r3() * 128, y = 198 + r3() * 32, w = 3 + r3() * 6;
+      s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l${w.toFixed(1)} -1 l1 ${(w * 0.6).toFixed(1)} l${(-w).toFixed(1)} 1Z" fill="${r3() > 0.5 ? "#a78a60" : "#8f7550"}"/>`;
+    }
+    return s;
+  })();
+
+  // deserto ao fundo, à direita
+  const deserto = `
+    <path d="M262 112 Q290 92 318 104 Q340 94 360 100 V156 H262Z" fill="url(#tb-duna)"/>
+    <path d="M268 140 Q300 116 336 132 Q350 126 360 128 V160 H268Z" fill="#d9b67c"/>
+    <path d="M300 104 Q318 112 318 104 Q330 114 360 112" fill="none" stroke="rgba(120,80,40,.25)" stroke-width="1"/>
+    <path d="M326 124 q3 -6 6 -1 q3 -4 5 0 l2 4 h-14Z" fill="#5a4630" opacity=".55"/>`;
+
   return `
-  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui,sans-serif">
+  <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Georgia,'Times New Roman',serif" font-weight="700">
     <defs>
-      <linearGradient id="tb-fundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f4fb"/><stop offset=".22" stop-color="#fdf7ea"/><stop offset="1" stop-color="#f6ead2"/></linearGradient>
-      <radialGradient id="tb-ouro" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".6" stop-color="#f6c443"/><stop offset="1" stop-color="#dd9a1c"/></radialGradient>
-      <linearGradient id="tb-muro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f2dcae"/><stop offset="1" stop-color="#e2c38a"/></linearGradient>
+      <linearGradient id="tb-ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0c2"/><stop offset=".6" stop-color="#d8cfb6"/><stop offset="1" stop-color="#e8d3a8"/></linearGradient>
+      <linearGradient id="tb-chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9bf90"/><stop offset="1" stop-color="#c3a173"/></linearGradient>
+      <linearGradient id="tb-calcario" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ddc8a0"/><stop offset="1" stop-color="#b4986c"/></linearGradient>
+      <linearGradient id="tb-templo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3ecdc"/><stop offset="1" stop-color="#d3c6a6"/></linearGradient>
+      <linearGradient id="tb-duna" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7c891"/><stop offset="1" stop-color="#b98f5a"/></linearGradient>
+      <linearGradient id="tb-rocha" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a89070"/><stop offset="1" stop-color="#6a573f"/></linearGradient>
+      <linearGradient id="tb-cipreste" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#55633a"/><stop offset="1" stop-color="#2f3b22"/></linearGradient>
+      <radialGradient id="tb-vinheta" cx=".5" cy=".55" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a1806" stop-opacity=".45"/></radialGradient>
+      <filter id="tb-grao" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+        <feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" seed="4" result="n"/>
+        <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+        <feComponentTransfer in="g" result="g2"><feFuncR type="linear" slope=".5" intercept=".66"/><feFuncG type="linear" slope=".5" intercept=".66"/><feFuncB type="linear" slope=".5" intercept=".66"/><feFuncA type="linear" slope="0" intercept="1"/></feComponentTransfer>
+        <feBlend in="SourceGraphic" in2="g2" mode="multiply" result="b"/>
+        <feComposite in="b" in2="SourceGraphic" operator="in"/>
+      </filter>
+      <filter id="tb-manchas" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+        <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves="3" seed="9"/>
+        <feColorMatrix type="matrix" values="0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .15  0 0 0 -2.2 1.25"/>
+      </filter>
+      <filter id="tb-folhas" x="-30%" y="-30%" width="160%" height="160%">
+        <feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="2" seed="2" result="t"/>
+        <feDisplacementMap in="SourceGraphic" in2="t" scale="5"/>
+      </filter>
+      <filter id="tb-laje" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+        <feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="13" result="ruido"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.7" result="borda"/>
+        <feComposite in="borda" in2="ruido" operator="arithmetic" k2="1" k3=".35" result="relevo"/>
+        <feDiffuseLighting in="relevo" surfaceScale="3.2" diffuseConstant="1" lighting-color="#fff" result="luz"><feDistantLight azimuth="235" elevation="52"/></feDiffuseLighting>
+        <feComposite in="SourceGraphic" in2="luz" operator="arithmetic" k1="1.28" result="pedra"/>
+        <feComposite in="pedra" in2="SourceAlpha" operator="in"/>
+      </filter>
+      <filter id="tb-sombra" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="1.5" dy="3" stdDeviation="2.2" flood-color="#2a1806" flood-opacity=".45"/></filter>
     </defs>
-    <rect width="${W}" height="${H}" fill="url(#tb-fundo)"/>
-    <path d="M0 112 Q70 92 140 108 Q220 90 290 106 Q330 98 360 104 L360 124 L0 124Z" fill="#f0e0bd"/>
+
+    <!-- céu, montes e chão de areia -->
+    <rect width="${W}" height="${H}" fill="url(#tb-chao)" filter="url(#tb-grao)"/>
+    <rect width="${W}" height="${H}" filter="url(#tb-manchas)" opacity=".5"/>
+    <rect width="${W}" height="96" fill="url(#tb-ceu)"/>
+    <path d="M0 70 Q40 50 80 62 Q130 44 180 58 Q240 42 290 60 Q330 50 360 58 V100 H0Z" fill="#b5a281" opacity=".75"/>
+    <path d="M0 84 Q50 68 100 80 Q160 70 210 82 Q270 66 320 80 Q340 76 360 78 V112 H0Z" fill="#c9b08a"/>
+    <path d="M0 96 Q90 84 180 98 Q270 86 360 96 V130 H0Z" fill="url(#tb-chao)"/>
+    <rect x="0" y="90" width="${W}" height="${H - 90}" fill="#cfb386" opacity=".35" filter="url(#tb-grao)"/>
+    ${cascalho}
+
+    ${deserto}
+    ${oliveira(30, 106, 0.9)}${cipreste(66, 104, 0.8)}${oliveira(58, 132, 0.8)}${cipreste(82, 140, 0.6)}
+
     <!-- Jerusalém -->
-    <g>
-      <ellipse cx="180" cy="114" rx="86" ry="6" fill="rgba(120,80,30,.15)"/>
-      <rect x="114" y="62" width="132" height="48" rx="4" fill="url(#tb-muro)"/>
-      <rect x="114" y="62" width="132" height="8" fill="#d9b773"/>
-      ${Array.from({ length: 11 }, (_, i) => `<rect x="${116 + i * 11.6}" y="55" width="7" height="8" rx="1.5" fill="#e8cd95"/>`).join("")}
-      <rect x="102" y="48" width="22" height="62" rx="4" fill="#ecd4a2"/><rect x="117" y="48" width="7" height="62" fill="#d7b878"/>
-      <rect x="236" y="48" width="22" height="62" rx="4" fill="#ecd4a2"/><rect x="251" y="48" width="7" height="62" fill="#d7b878"/>
-      <rect x="146" y="22" width="68" height="38" rx="3" fill="#fbf1d9"/><rect x="200" y="22" width="14" height="38" fill="#e9d6ab"/>
-      ${Array.from({ length: 6 }, (_, i) => `<rect x="${151 + i * 10.5}" y="29" width="4" height="28" rx="2" fill="#e2cc9a"/>`).join("")}
-      <path d="M140 24 L180 6 L220 24Z" fill="#f2c14e"/><path d="M180 6 L220 24 L200 24Z" fill="#d9a233"/>
-      <rect x="144" y="42" width="72" height="14" rx="7" fill="#8a5d2a"/>
-      <text x="180" y="52.5" font-size="8.6" font-weight="900" fill="#fff6e0" text-anchor="middle" letter-spacing=".6">JERUSALÉM</text>
+    <g filter="url(#tb-grao)">
+      ${templo}
+      ${casario}
+      ${muro}
+      ${torre(90)}${torre(250)}
+      ${portao}
     </g>
-    ${zona(8, "MURALHA DE JERICÓ", "#b5793a", "#8a5a28", tijolos)}
-    ${zona(260, "DESERTO", "#e2a03a", "#b37a22", `<path d="M4 62 Q26 44 50 58 Q70 46 88 54 L88 70 Q88 74 84 74 L8 74 Q4 74 4 70Z" fill="#f2c46e"/><text x="18" y="56" font-size="17">🌵</text><text x="60" y="42" font-size="15">☀️</text>`)}
-    <!-- trilha com profundidade -->
-    <path d="${trilha}" fill="none" stroke="rgba(120,80,30,.16)" stroke-width="54" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 6)"/>
-    <path d="${trilha}" fill="none" stroke="#ffffff" stroke-width="50" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${trilha}" fill="none" stroke="#efe3c9" stroke-width="2" stroke-dasharray="2 6" stroke-linejoin="round"/>
-    <path d="M180 138 L180 92" stroke="#ffffff" stroke-width="34" stroke-linecap="round"/>
-    ${palmeira(20, 490, 0.7)}${palmeira(340, 492, 0.75)}${palmeira(22, 300, 0.55)}${palmeira(338, 240, 0.55)}${palmeira(74, 156, 0.6)}${palmeira(122, 158, 0.5)}
-    ${blocos}
-    <g id="tb-peoes"></g>
+    ${cipreste(102, 156, 0.62)}${oliveira(240, 160, 0.7)}
+
+    <!-- Muralha de Jericó -->
+    <g filter="url(#tb-grao)">${jerico}</g>
+
+    <!-- caminho de pedra -->
+    <path d="${EIXO}" fill="none" stroke="rgba(42,24,8,.35)" stroke-width="48" transform="translate(1.5 3)" filter="url(#tb-sombra)"/>
+    <path d="M180 232 V150" stroke="rgba(42,24,8,.3)" stroke-width="46" transform="translate(1.5 3)"/>
+    <path d="${EIXO}" fill="none" stroke="#6e5638" stroke-width="44"/>
+    <path d="M180 230 V151" stroke="#6e5638" stroke-width="44"/>
+    <g filter="url(#tb-laje)">${casasSvg}</g>
+    <g filter="url(#tb-grao)">${textos}</g>
+
+    ${moitas}
+    ${pedra(340, 494, 1.1)}${pedra(52, 400, 0.8)}${pedra(240, 494, 0.8)}${pedra(150, 252, 0.7)}${pedra(344, 290, 0.8)}${pedra(214, 180, 0.7)}
+    ${oliveira(30, 470, 0.7)}${oliveira(330, 346, 0.7)}${oliveira(18, 498, 0.7)}${cipreste(22, 262, 0.55)}
+
+    ${placa(180, 12, "JERUSALÉM")}
+    ${placa(80, 158, "MURALHA DE JERICÓ")}
+    ${placa(312, 92, "DESERTO")}
+    <rect width="${W}" height="${H}" fill="url(#tb-vinheta)"/>
   </svg>`;
 }
 
@@ -265,7 +450,8 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   const estilo = el("style");
   estilo.textContent = CSS;
   const tb = el("div", "tb");
-  const mesa = el("div", "tb-mesa", svgTabuleiro());
+  // arte parada numa camada e peões em outra, por cima (o celular não redesenha o cenário a cada passo)
+  const mesa = el("div", "tb-mesa", svgTabuleiro() + `<svg class="tb-camada" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><g id="tb-peoes"></g></svg>`);
   const painel = el("div", "tb-painel");
   const vez = el("div", "tb-vez");
   const vezCor = el("div", "tb-vez-cor");
@@ -457,7 +643,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       <div class="tb-h3">Na sua vez</div>
       <div class="tb-lista">
         <div><span>🎲</span><span>Toque no dado para ele rodar e toque de novo para parar. Seu peão anda o número que saiu.</span></div>
-        <div><span>❓</span><span>Parou numa casa roxa com <b>?</b> (de 2 em 2 casas)? Responda a pergunta da Bíblia.</span></div>
+        <div><span>❓</span><span>Parou numa casa cor de barro com <b>?</b> (de 2 em 2 casas)? Responda a pergunta da Bíblia.</span></div>
       </div>
       <div class="tb-h3">Acertou: carta de prêmio</div>
       <div class="tb-lista">
