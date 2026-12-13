@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
@@ -198,6 +198,7 @@ function Carrinho() {
   const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia" | "count" | "vida" | "pause">("ready");
   const [count, setCount] = useState<string>("3");
   const [lifeInfo, setLifeInfo] = useState({ lives: 0, level: 1 });
+  const [infoOpen, setInfoOpen] = useState(false);
   const [kid, setKid] = useState<{ ref: string; verse: string; tip: string } | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -965,10 +966,44 @@ function Carrinho() {
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 select-none" style={{ touchAction: "none" }}>
-        <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.preventDefault(); move(-1); }} className={`flex h-20 items-center justify-center rounded-2xl bg-[var(--surface,rgba(255,255,255,.08))] text-[var(--text)] shadow-lg ring-1 ring-white/15 transition active:scale-95 active:bg-[var(--brand)] active:text-[var(--brand-ink)] ${phase === "play" ? "" : "opacity-40"}`}><ChevronLeft size={48} /></button>
-        <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-20 items-center justify-center rounded-2xl bg-[var(--surface,rgba(255,255,255,.08))] text-[var(--text)] shadow-lg ring-1 ring-white/15 transition active:scale-95 active:bg-[var(--brand)] active:text-[var(--brand-ink)] ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={48} /></button>
+      <div className="mt-3 flex items-center justify-between px-2 select-none" style={{ touchAction: "none" }}>
+        <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.preventDefault(); move(-1); }} className={`flex h-20 w-20 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronLeft size={44} /></button>
+        <button type="button" aria-label="Como jogar" onClick={() => { if (phaseRef.current === "play") pause(); sfx("click"); setInfoOpen(true); }} className="flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-white ring-2 ring-white/40 backdrop-blur active:scale-90"><Info size={24} /></button>
+        <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-20 w-20 items-center justify-center rounded-full bg-white/25 text-white shadow-lg ring-2 ring-white/60 backdrop-blur transition active:scale-90 active:bg-white/50 ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={44} /></button>
       </div>
+
+      {infoOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onClick={() => setInfoOpen(false)}>
+          <div className="max-h-[88svh] w-full max-w-md overflow-y-auto rounded-3xl bg-[#1d1611] p-5 text-[#fff8ea] shadow-2xl ring-1 ring-white/15" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Como jogar">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-black">Como jogar 🚙</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setInfoOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"><X size={20} /></button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-white/85">Dirija pela Estrada de Jericó, troque de pista com os botões ◀ ▶ (ou deslizando o dedo na tela), desvie dos obstáculos, pegue os presentes do caminho e chegue na linha de chegada de cada fase.</p>
+
+            <h3 className="mt-4 text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">O que pegar</h3>
+            <ul className="mt-2 space-y-2 text-sm">
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">🍇</span><span><b>Fruta: +10 pontos.</b> A cada 10 frutas você ganha um TURBO.</span></li>
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">⭐</span><span><b>Estrela: +50 pontos.</b> A cada 5 estrelas você ganha +1 vida.</span></li>
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">🌟</span><span><b>Turbo: +20 pontos.</b> O carro acelera e passa direto pelos obstáculos por alguns segundos.</span></li>
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">❤️</span><span><b>Coração: +30 pontos.</b> Acende um coração apagado. Se todos estiverem acesos, vale +1 vida.</span></li>
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">📖</span><span><b>Bíblia: +30 pontos</b> e uma palavra de Deus para você.</span></li>
+              <li className="flex gap-3 rounded-2xl bg-white/5 p-3"><span className="text-2xl">🏁</span><span><b>Chegada: +100 pontos e +1 vida.</b> Começa a próxima fase.</span></li>
+            </ul>
+
+            <h3 className="mt-4 text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">Do que desviar</h3>
+            <div className="mt-2 rounded-2xl bg-white/5 p-3 text-sm"><p className="text-2xl">🪨 🐍 🦂 🐪</p><p className="mt-1">Pedras e bichos da estrada (mudam a cada fase). <b>Bateu: −20 pontos</b> e um coração apaga.</p></div>
+
+            <h3 className="mt-4 text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">Corações e vidas</h3>
+            <div className="mt-2 space-y-2 rounded-2xl bg-white/5 p-3 text-sm leading-relaxed">
+              <p><span className="text-lg">❤️❤️❤️</span> Cada vida tem 3 corações. A cada batida, um coração apaga 🖤.</p>
+              <p><span className="text-lg">🚙 × 3</span> Você começa com 3 vidas. Quando o terceiro coração apaga, você perde uma vida e <b>recomeça a mesma fase</b>, com os corações cheios.</p>
+              <p>Acabaram as vidas? Fim da corrida, e sua pontuação vai para o ranking.</p>
+            </div>
+            <button type="button" onClick={() => setInfoOpen(false)} className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center rounded-full bg-[var(--brand)] text-base font-extrabold text-[var(--brand-ink)]">Entendi!</button>
+          </div>
+        </div>
+      )}
 
       {phase === "over" && (
         <GameResult
