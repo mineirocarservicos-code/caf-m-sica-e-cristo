@@ -831,6 +831,7 @@ const REDES_POST = [
   { id: "tiktok", nome: "TikTok", soVideo: false },
   { id: "facebook", nome: "Facebook", soVideo: false },
   { id: "youtube", nome: "YouTube Shorts", soVideo: true },
+  { id: "pinterest", nome: "Pinterest", soVideo: false },
 ] as const;
 
 type PedidoFila = {

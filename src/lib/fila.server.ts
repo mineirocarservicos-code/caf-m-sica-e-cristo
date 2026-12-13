@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 // O Claude (tarefa agendada) lê a fila pelo GitHub, agenda no Metricool e marca como agendado.
 // Não usa tabela nova no banco: cada pedido é um arquivo fila/<id>.json.
 
-export const REDES = ["instagram", "tiktok", "facebook", "youtube"] as const;
+export const REDES = ["instagram", "tiktok", "facebook", "youtube", "pinterest"] as const;
 export type Rede = (typeof REDES)[number];
 
 export type Pedido = {
