@@ -41,6 +41,8 @@ export type PushState = "unsupported" | "ios-install" | "denied" | "on" | "off";
 export function usePush() {
   const [state, setState] = useState<PushState>("off");
   const [busy, setBusy] = useState(false);
+  const { session: pushSession } = useAuth();
+  const pushToken = pushSession?.access_token ?? "";
 
   const refresh = useCallback(async () => {
     if (!supported()) {
@@ -58,6 +60,27 @@ export function usePush() {
     void refresh();
   }, [refresh]);
 
+  // quem entra na conta com as notificações já ligadas: liga o aparelho à conta (lembrete do devocional)
+  useEffect(() => {
+    if (!pushToken || state !== "on") return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = await reg?.pushManager.getSubscription();
+        if (!sub || cancelled) return;
+        await fetch("/api/push", {
+          method: "POST",
+          headers: { "content-type": "application/json", authorization: `Bearer ${pushToken}` },
+          body: JSON.stringify({ action: "link", subscription: sub.toJSON() }),
+        });
+      } catch {
+        /* segue sem ligar */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [pushToken, state]);
+
   const enable = async () => {
     if (!supported()) return false;
     setBusy(true);
@@ -74,7 +97,7 @@ export function usePush() {
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(publicKey) as BufferSource }));
       await fetch("/api/push", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(pushToken ? { authorization: `Bearer ${pushToken}` } : {}) },
         body: JSON.stringify({ action: "subscribe", subscription: sub.toJSON() }),
       });
       setState("on");

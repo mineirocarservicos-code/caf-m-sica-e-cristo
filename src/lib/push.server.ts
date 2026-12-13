@@ -142,6 +142,7 @@ export async function saveSubscription(sub: {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   userAgent?: string;
+  userId?: string | null;
 }) {
   if (!sub?.endpoint || !/^https:\/\//.test(sub.endpoint) || !sub.keys?.p256dh || !sub.keys?.auth) {
     throw new Error("Inscrição inválida");
@@ -152,10 +153,16 @@ export async function saveSubscription(sub: {
       p256dh: sub.keys.p256dh,
       auth: sub.keys.auth,
       user_agent: (sub.userAgent ?? "").slice(0, 300),
+      ...(sub.userId ? { user_id: sub.userId } : {}),
     },
     { onConflict: "endpoint" },
   );
   if (error) throw new Error(error.message);
+}
+
+/** Liga um aparelho já inscrito à conta de quem entrou (para o lembrete do devocional). */
+export async function linkSubscription(endpoint: string, userId: string) {
+  await db.from("push_subscriptions").update({ user_id: userId }).eq("endpoint", endpoint);
 }
 
 export async function removeSubscription(endpoint: string) {
@@ -204,6 +211,65 @@ async function dailyContent(dateKey: string): Promise<PushContent> {
     url: "/versiculo-do-dia",
     tag: `daily-${dateKey}`,
   };
+}
+
+// ---------------- lembrete do devocional (de hora em hora) ----------------
+
+const REMIND_FROM = 8; // primeiro lembrete às 8h (Brasília)
+const REMIND_UNTIL = 21; // último às 20h
+
+const REMINDERS: { title: string; body: string }[] = [
+  { title: "☕ Seu devocional de hoje está esperando", body: "Leia, estude e responda o quiz. Leva poucos minutos e o ranking te espera!" },
+  { title: "📖 Hora do estudo da Palavra", body: "Que tal um café com Deus agora? O devocional de hoje ainda não foi concluído." },
+  { title: "🙏 Falta pouco para concluir o devocional", body: "Faça o estudo de hoje e o quiz de 10 perguntas. Vai na fé!" },
+  { title: "🏆 Suba no ranking do devocional", body: "Conclua o estudo e o quiz de hoje para pontuar." },
+  { title: "☕ O café esfriou, mas o devocional não", body: "Reserve uns minutinhos com Deus. O estudo de hoje está pronto para você." },
+  { title: "✝️ Deus tem uma palavra para você hoje", body: "Abra o devocional, estude e responda o quiz." },
+];
+
+/** Quem ainda não concluiu o devocional de hoje recebe um lembrete por hora, entre 8h e 21h. */
+export async function runReminders(): Promise<number> {
+  const { data: settingsRow } = await db.from("site_settings").select("value").eq("key", "site").maybeSingle();
+  const settings = (settingsRow?.value ?? {}) as { push_reminder_enabled?: boolean };
+  if (settings.push_reminder_enabled === false) return 0;
+  const now = brazilNow();
+  if (now.hour < REMIND_FROM || now.hour >= REMIND_UNTIL) return 0;
+
+  const { data: subsData } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id").not("user_id", "is", null);
+  const subs = (subsData ?? []) as (Sub & { user_id: string })[];
+  if (!subs.length) return 0;
+  const userIds = [...new Set(subs.map((s) => s.user_id))];
+
+  // quem já concluiu: respondeu as perguntas do devocional de hoje (q de 0 a 99)
+  const { data: logs } = await db.from("wisdom_log").select("user_id, q").eq("day", now.dateKey).in("user_id", userIds).gte("q", 0).lt("q", 100);
+  const answered = new Map<string, number>();
+  for (const r of (logs ?? []) as { user_id: string }[]) answered.set(r.user_id, (answered.get(r.user_id) ?? 0) + 1);
+  const pending = userIds.filter((id) => (answered.get(id) ?? 0) < 3);
+  if (!pending.length) return 0;
+
+  // um lembrete por pessoa por hora (mesmo que o relógio chame várias vezes)
+  const { data: claimed } = await db
+    .from("push_reminders")
+    .upsert(pending.map((id) => ({ user_id: id, day: now.dateKey, hour: now.hour })), { onConflict: "user_id,day,hour", ignoreDuplicates: true })
+    .select("user_id");
+  const ok = new Set(((claimed ?? []) as { user_id: string }[]).map((r) => r.user_id));
+  const targets = subs.filter((s) => ok.has(s.user_id));
+  if (!targets.length) return 0;
+
+  const msg = REMINDERS[now.hour % REMINDERS.length]!;
+  const content: PushContent = { title: msg.title, body: msg.body, url: "/devocional-do-dia?quiz=1", tag: "lembrete-devocional" };
+  let sent = 0;
+  const gone: string[] = [];
+  for (let i = 0; i < targets.length; i += 20) {
+    const batch = targets.slice(i, i + 20);
+    const results = await Promise.all(batch.map((s) => sendOne(s, content)));
+    results.forEach((r, k) => {
+      if (r === "ok") sent++;
+      else if (r === "gone") gone.push(batch[k]!.id);
+    });
+  }
+  if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
+  return sent;
 }
 
 /** Envia o que estiver na hora: mensagens agendadas e o versículo do dia. */
@@ -263,6 +329,12 @@ export async function runDue(): Promise<{ processed: number; daily: boolean }> {
       .update({ status: "sent", sent_at: new Date().toISOString(), sent_count: r.sent, failed_count: r.failed })
       .eq("id", m.id);
     processed++;
+  }
+  // 3) lembrete de hora em hora do devocional para quem ainda não concluiu
+  try {
+    processed += await runReminders();
+  } catch {
+    /* o lembrete não pode atrapalhar o resto */
   }
   return { processed, daily };
 }
