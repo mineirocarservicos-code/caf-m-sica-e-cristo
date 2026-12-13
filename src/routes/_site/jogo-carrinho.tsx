@@ -908,7 +908,7 @@ function Carrinho() {
           }
         }}
       >
-        <canvas ref={canvas} className="block aspect-[9/13] max-h-[calc(100svh-300px)] w-full" />
+        <canvas ref={canvas} className="block aspect-[9/14] w-full" />
         {phase === "play" && (
           <button type="button" aria-label="Pausar" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pause(); }} className="absolute left-[10px] top-[62px] flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur active:scale-90"><Pause size={18} /></button>
         )}
@@ -919,7 +919,7 @@ function Carrinho() {
           </div>
         )}
         {phase === "vida" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center-safe overflow-y-auto gap-2 bg-black/70 p-6 text-center backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 p-6 text-center backdrop-blur-sm">
             <p className="text-5xl">🖤🖤🖤</p>
             <h2 className="text-2xl font-black text-white">Perdeu uma vida!</h2>
             <p className="text-lg font-extrabold text-[#e0a94a]">🚙 × {lifeInfo.lives}</p>
@@ -927,14 +927,14 @@ function Carrinho() {
           </div>
         )}
         {phase === "pause" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center-safe overflow-y-auto gap-3 bg-black/70 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <h2 className="text-3xl font-black text-white">Pausado</h2>
             <button type="button" onClick={(e) => { e.stopPropagation(); resume(); }} className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--brand)] px-10 text-base font-extrabold text-[var(--brand-ink)] shadow-lg"><Play size={18} /> Continuar</button>
             <Link to="/jogos" onClick={() => stopMusic()} className="text-sm font-bold text-white/80 underline">Sair do jogo</Link>
           </div>
         )}
         {phase === "biblia" && kid && (
-          <div className="fixed inset-0 z-50 flex flex-col items-center justify-center-safe gap-3 overflow-y-auto bg-black/85 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <p className="text-6xl">📖</p>
             <h2 className="text-xl font-black text-[#e0a94a]">Palavra para você!</h2>
             <p className="text-base font-bold leading-snug text-white">“{kid.verse}”</p>
@@ -945,7 +945,7 @@ function Carrinho() {
           </div>
         )}
         {phase === "fase" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center-safe overflow-y-auto gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
             <p className="text-6xl">🏁</p>
             <h2 className="text-2xl font-black text-white">Fase {faseInfo.done} completa!</h2>
             <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus · +1 vida 🚙</p>
@@ -954,7 +954,7 @@ function Carrinho() {
           </div>
         )}
         {(phase === "ready" || phase === "over") && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center-safe overflow-y-auto gap-3 bg-black/55 p-6 text-center backdrop-blur-[2px]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 p-6 text-center backdrop-blur-[2px]">
             {phase === "ready" ? (
               <>
                 <p className="text-5xl">🚙</p>
