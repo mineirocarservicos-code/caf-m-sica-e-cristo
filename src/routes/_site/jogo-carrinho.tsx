@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { proximaMensagemAmor } from "@/lib/mensagensAmor";
 import { ArrowLeft, ChevronLeft, ChevronRight, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
@@ -55,21 +56,7 @@ const LEVELS: Level[] = [
 ];
 const CRASH_MSG = ["Calma, irmão! Vai na fé! 🙏", "Levanta que Deus tá contigo! 💪", "Tropeçou? Segue na fé! ✝️", "Respira, Deus cuida de você 🕊️", "Vai na fé que dá certo! 🙌"];
 
-// Mensagens para crianças que aparecem quando o carro pega a Bíblia aberta.
-const KIDS: { ref: string; verse: string; tip: string }[] = [
-  { ref: "Mateus 22:39", verse: "Amarás o teu próximo como a ti mesmo.", tip: "Trate o coleguinha do jeito que você gosta de ser tratado. Um sorriso e um “por favor” fazem bem!" },
-  { ref: "Mateus 5:9", verse: "Bem-aventurados os pacificadores, porque eles serão chamados filhos de Deus.", tip: "Brigou com alguém? Seja o primeiro a pedir desculpa e a fazer as pazes." },
-  { ref: "Salmos 139:14", verse: "Eu te louvarei, porque de um modo assombroso e tão maravilhoso fui feito.", tip: "Deus fez cada pessoa diferente, e Ele ama todo mundo. Respeite as diferenças, ninguém é melhor que ninguém." },
-  { ref: "Provérbios 12:10", verse: "O justo atende à vida dos seus animais.", tip: "Cuide dos bichinhos: dê água, carinho e nunca machuque nenhum animal." },
-  { ref: "Gênesis 2:15", verse: "O Senhor Deus tomou o homem e o pôs no jardim do Éden, para o lavrar e o guardar.", tip: "Deus nos deu o mundo para cuidar. Não jogue lixo no chão, a natureza agradece!" },
-  { ref: "Efésios 4:32", verse: "Sede uns para com os outros benignos, misericordiosos, perdoando-vos uns aos outros.", tip: "Perdoar deixa o coração leve. Se alguém errou com você, dê outra chance." },
-  { ref: "Romanos 12:18", verse: "Se for possível, quanto estiver em vós, tende paz com todos os homens.", tip: "Na hora da brincadeira, espere a sua vez e não empurre ninguém." },
-  { ref: "Lucas 6:31", verse: "Como vós quereis que os homens vos façam, fazei-vos também a eles.", tip: "Divida o seu lanche e os seus brinquedos. Quem reparte, alegra o coração de Deus." },
-  { ref: "Salmos 133:1", verse: "Oh! quão bom e quão suave é que os irmãos vivam em união!", tip: "Ajude em casa, arrume a sua cama e faça as pazes com os seus irmãos." },
-  { ref: "1 João 4:7", verse: "Amados, amemo-nos uns aos outros, porque o amor é de Deus.", tip: "Abrace alguém hoje e diga: “eu te amo”. Amar é o jeito de Jesus." },
-  { ref: "Efésios 6:1", verse: "Filhos, obedecei a vossos pais no Senhor, porque isto é justo.", tip: "Respeite os seus pais, os professores e os mais velhos. Falar com educação é bonito." },
-  { ref: "Provérbios 15:1", verse: "A resposta branda desvia o furor.", tip: "Quando alguém estiver bravo, responda com calma e com voz mansa. Isso acalma tudo." },
-];
+// Mensagens que aparecem quando o carro pega a Bíblia aberta: vêm do banco com mais de 100 (sem repetir).
 
 type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo" | "finish" | "heart" | "bible"; e: string; s: number; taken?: boolean };
 type Deco = { z: number; side: number; e: string };
@@ -97,7 +84,6 @@ type G = {
   msg: { t: number; text: string } | null;
   turbo: number;
   bibleAt: number;
-  bibleIdx: number;
   shake: number;
   stop: number;
   parts: { x: number; y: number; vx: number; vy: number; t: number; c: string; r: number }[];
@@ -106,7 +92,7 @@ type G = {
 const levelLen = (lv: number) => 130 + Math.min(lv, 8) * 15;
 
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hearts: MAX_HEARTS, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length), shake: 0, stop: 0, parts: [] };
+  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hearts: MAX_HEARTS, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, shake: 0, stop: 0, parts: [] };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -509,8 +495,7 @@ function Carrinho() {
             sfx("win");
           } else if (o.kind === "bible") {
             s.score += 30;
-            const k = KIDS[s.bibleIdx % KIDS.length]!;
-            s.bibleIdx += 1;
+            const k = proximaMensagemAmor();
             setKid(k);
             phaseRef.current = "biblia";
             setPhase("biblia");
