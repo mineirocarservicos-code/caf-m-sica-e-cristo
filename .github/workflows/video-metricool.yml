@@ -13,6 +13,10 @@ on:
         description: "manha ou noite (vazio = pela hora)"
         required: false
         default: ""
+      fundo:
+        description: "cafe (de sempre) ou foto (Pixabay)"
+        required: false
+        default: "cafe"
       checar:
         description: "1 = só conferir as referências do banco"
         required: false
@@ -45,6 +49,8 @@ jobs:
           SONG: ${{ inputs.song }}
           TURNO: ${{ inputs.turno }}
           CHECAR: ${{ inputs.checar }}
+          FUNDO: ${{ inputs.fundo }}
+          PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
         run: node scripts/auto-post/metricool.mjs
       - uses: actions/upload-artifact@v4
         if: inputs.checar != '1'

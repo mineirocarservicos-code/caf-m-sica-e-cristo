@@ -17,6 +17,7 @@ declare global {
     cmcRef?: (ref: string) => Promise<{ text: string; ref: string }>;
     cmcPrepare?: (scene: QuoteScene) => Promise<number>;
     cmcFrame?: (i: number) => string;
+    cmcLayer?: () => string;
   }
 }
 
@@ -44,6 +45,16 @@ function RenderPage() {
       if (!ctx || !prepared) throw new Error("não preparado");
       drawQuoteFrame(ctx, prepared, i / 24, i);
       return cv.toDataURL("image/jpeg", 0.92).split(",")[1] ?? "";
+    };
+    // só os textos, com fundo transparente (PNG), para colocar por cima de uma foto
+    window.cmcLayer = () => {
+      const ctx = cv.getContext("2d");
+      if (!ctx || !prepared) throw new Error("não preparado");
+      const p = { ...prepared, bg: null, pal: { ...prepared.pal, bgFallback: "rgba(0,0,0,0)" } } as QuotePrepared;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      drawQuoteFrame(ctx, p, 0, 0);
+      return cv.toDataURL("image/png").split(",")[1] ?? "";
     };
     window.cmcReady = true;
   }, []);

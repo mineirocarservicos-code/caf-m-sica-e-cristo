@@ -33,6 +33,38 @@ async function api(body) {
   return data;
 }
 
+// buscas no Pixabay por turno (silhuetas, paisagens, café, oração) e por tema
+const BUSCAS = {
+  manha: ["sunrise silhouette", "coffee cup morning window", "woman praying sunrise", "mountain sunrise fog", "sunrise field", "coffee steam morning light", "man silhouette sunrise hill"],
+  noite: ["night sky stars silhouette", "rain window night", "candle light dark", "moon ocean night", "sunset silhouette prayer", "starry sky mountain", "night city rain window"],
+};
+const BUSCA_TEMA = {
+  ansiedade: "rain window", paz: "calm sea", descanso: "calm lake evening", medo: "lighthouse storm",
+  recomeço: "sunrise road", esperança: "sun rays clouds", força: "mountain peak", oração: "praying hands silhouette",
+  amor: "sunset heart sky", consolo: "rain drops window", cura: "sun rays forest", gratidão: "golden field sunset",
+};
+async function buscarFoto(turno, tema, dia) {
+  const termos = [...BUSCAS[turno]];
+  if (BUSCA_TEMA[tema]) termos.unshift(BUSCA_TEMA[tema]);
+  const q = termos[dia % termos.length];
+  const u = `https://pixabay.com/api/?key=${encodeURIComponent(process.env.PIXABAY_KEY)}&q=${encodeURIComponent(q)}` +
+    `&image_type=photo&orientation=vertical&safesearch=true&per_page=60&order=popular`;
+  const r = await fetch(u);
+  if (!r.ok) throw new Error(`Pixabay ${r.status}`);
+  const hits = ((await r.json()).hits ?? []).filter((h) => h.imageHeight > h.imageWidth);
+  if (!hits.length) throw new Error(`nenhuma foto para "${q}"`);
+  const h = hits[(dia * 7) % hits.length];
+  const img = await fetch(h.largeImageURL);
+  if (!img.ok) throw new Error(`foto ${img.status}`);
+  const arq = path.join(WORK, "foto.jpg");
+  fs.writeFileSync(arq, Buffer.from(await img.arrayBuffer()));
+  const logo = await fetch(`${BASE}/icons/icon-512.png`);
+  if (!logo.ok) throw new Error(`logo ${logo.status}`);
+  fs.writeFileSync(path.join(WORK, "logo.png"), Buffer.from(await logo.arrayBuffer()));
+  console.log(`Foto: "${q}" · Pixabay ${h.pageURL}`);
+  return arq;
+}
+
 function brtNow() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
@@ -99,17 +131,60 @@ if (item.tipo === "frase") {
 }
 const footer = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
 await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: "cafe", footer });
+// FUNDO=foto: foto do Pixabay (chave no secret PIXABAY_KEY) com zoom lento e o texto por cima.
+// Sem chave ou sem foto, volta para o fundo escuro com a xícara (o de sempre).
+let foto = null;
+if ((process.env.FUNDO || "") === "foto" && process.env.PIXABAY_KEY) {
+  try {
+    foto = await buscarFoto(turno, item.tema, dia);
+  } catch (e) {
+    console.log(`  sem foto (${e.message}); uso o fundo de sempre`);
+  }
+}
 const frames = SECONDS * FPS;
-for (let i = 0; i < frames; i++) {
-  const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
-  fs.writeFileSync(path.join(WORK, `f${String(i).padStart(4, "0")}.jpg`), Buffer.from(b64, "base64"));
+if (foto) {
+  const b64 = await page.evaluate(() => window.cmcLayer());
+  fs.writeFileSync(path.join(WORK, "texto.png"), Buffer.from(b64, "base64"));
+} else {
+  for (let i = 0; i < frames; i++) {
+    const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
+    fs.writeFileSync(path.join(WORK, `f${String(i).padStart(4, "0")}.jpg`), Buffer.from(b64, "base64"));
+  }
 }
 await browser.close();
 console.log(`Versículo: ${v.ref}`);
 
 // 3) MP4 vertical com o trecho da música
 const out = path.join(WORK, "video.mp4");
-execFileSync("ffmpeg", [
+if (foto) {
+  // tom da foto: amanhecer (quente) de manhã, noturno (frio) à noite; escurecida para o texto aparecer
+  const tom = turno === "manha"
+    ? "eq=brightness=-0.10:saturation=1.05,colorbalance=rs=0.08:gs=0.02:bs=-0.08"
+    : "eq=brightness=-0.16:saturation=0.9,colorbalance=rs=-0.06:gs=-0.02:bs=0.10";
+  const n = frames;
+  const filtro = [
+    `[0:v]scale=2160:3840:force_original_aspect_ratio=increase,crop=2160:3840,` +
+      `zoompan=z='1+0.12*on/${n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${n}:s=720x1280:fps=${FPS},${tom},` +
+      `drawbox=x=0:y=0:w=iw:h=ih:color=black@0.30:t=fill[bg]`,
+    `[1:v]format=rgba[txt]`,
+    `[2:v]scale=110:-1,format=rgba[logo]`,
+    `[bg][txt]overlay=0:0[v1]`,
+    `[v1][logo]overlay=118:H-h-128,format=yuv420p[v]`,
+  ].join(";");
+  execFileSync("ffmpeg", [
+    "-v", "error", "-y",
+    "-loop", "1", "-framerate", String(FPS), "-i", foto,
+    "-loop", "1", "-framerate", String(FPS), "-i", path.join(WORK, "texto.png"),
+    "-i", path.join(WORK, "logo.png"),
+    "-ss", String(start), "-t", String(SECONDS), "-i", mp3,
+    "-filter_complex", filtro, "-map", "[v]", "-map", "3:a",
+    "-t", String(SECONDS),
+    "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", String(FPS),
+    "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
+    "-af", `afade=t=in:d=0.6,afade=t=out:st=${SECONDS - 1.5}:d=1.5`,
+    "-movflags", "+faststart", out,
+  ], { stdio: "inherit" });
+} else execFileSync("ffmpeg", [
   "-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(WORK, "f%04d.jpg"),
   "-ss", String(start), "-t", String(SECONDS), "-i", mp3,
   "-t", String(SECONDS), "-map", "0:v", "-map", "1:a",
@@ -141,7 +216,9 @@ const tags = [
 const legenda = [
   item.gancho,
   item.tipo === "versiculo" ? `“${v.text}” (${v.ref})` : `“${v.text.replace(/\*/g, "")}” Base: ${v.ref}`,
-  `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar. O link está na bio!`,
+  `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar.`,
+  "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
+  "➕ Siga @cafemusicaecristo e receba uma palavra de Deus todo dia, às 6h e às 20h. Você não precisa começar nem terminar o dia sozinho.",
   "📌 Salve para ler de novo e envie para alguém que precisa ouvir isso hoje.",
   `🎧 Música: ${song.title}, de Dani Martins`,
   [...new Set(tags)].join(" "),
