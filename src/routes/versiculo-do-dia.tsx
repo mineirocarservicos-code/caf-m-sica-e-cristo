@@ -7,7 +7,7 @@ import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
 import { verseText } from "@/lib/dailyVerse";
 import { downloadBlob } from "@/lib/verseImage";
 import { usePlayer } from "@/components/player/PlayerProvider";
-import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
+import { dateLabel, useVerseOfDay, useVerseShare } from "@/components/site/DailyVerseCard";
 import { PlayCircle } from "@/components/site/MediaCard";
 import { ShareButton } from "@/components/site/ShareSheet";
 
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/versiculo-do-dia")({
 function VersiculoDoDia() {
   const router = useRouter();
   const { v } = Route.useSearch();
-  const { data, isLoading, isError } = useDailyVerse(v);
+  const { data, isLoading, isError } = useVerseOfDay(v);
   const payload = useVerseShare(data, v);
   const books = useQuery({ queryKey: ["bible-books"], queryFn: loadBooks });
   const song = useQuery({
@@ -104,7 +104,7 @@ function VersiculoDoDia() {
           </blockquote>
 
           {/* mensagem */}
-          <div className="mt-10 space-y-4 text-lg leading-relaxed text-[var(--text)]/90">
+          <div className={data.message.trim() ? "mt-10 space-y-4 text-lg leading-relaxed text-[var(--text)]/90" : "hidden"}>
             {data.message.split(/\n{2,}/).map((p, i) => (
               <p key={i} className="whitespace-pre-line">
                 {p}

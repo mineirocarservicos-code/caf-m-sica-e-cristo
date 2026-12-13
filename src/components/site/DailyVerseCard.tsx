@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Headphones, Music2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getDailyVerse, getVerseStudy, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
+import { getDailyVerse, getVerseOfDay, getVerseStudy, todayKey, verseText, type DailyVerse } from "@/lib/dailyVerse";
 import { useSiteSettings } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { renderVerseImage } from "@/lib/verseImage";
@@ -21,6 +21,18 @@ export function useDailyVerse(ref?: string) {
   return useQuery({
     queryKey: ["daily-verse", key, ref ?? null],
     queryFn: () => (ref ? getVerseStudy(ref) : getDailyVerse(key!)),
+    enabled: !!key,
+    staleTime: 1000 * 60 * 30,
+  });
+}
+
+/** Versículo do dia: uma palavra forte para compartilhar (outra lista, diferente do devocional). */
+export function useVerseOfDay(ref?: string) {
+  const [key, setKey] = useState<string | null>(null);
+  useEffect(() => setKey(todayKey()), []);
+  return useQuery({
+    queryKey: ["verse-of-day", key, ref ?? null],
+    queryFn: () => (ref ? getVerseStudy(ref) : getVerseOfDay(key!)),
     enabled: !!key,
     staleTime: 1000 * 60 * 30,
   });
@@ -66,7 +78,7 @@ export function MiniLogo({ size = 40 }: { size?: number }) {
 
 /** Card do versículo do dia na página inicial. */
 export function DailyVerseCard() {
-  const { data, isLoading } = useDailyVerse();
+  const { data, isLoading } = useVerseOfDay();
   const payload = useVerseShare(data);
   const navigate = useNavigate();
 
@@ -112,7 +124,7 @@ export function DailyVerseCard() {
 
         {/* ação */}
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-[var(--on)]/10 pt-4">
-          <span className="text-sm text-[var(--text-muted)]">Mensagem e leitura do dia</span>
+          <span className="text-sm text-[var(--text-muted)]">Uma palavra para levar no coração</span>
           <Link
             to="/versiculo-do-dia"
             onClick={(e) => e.stopPropagation()}
