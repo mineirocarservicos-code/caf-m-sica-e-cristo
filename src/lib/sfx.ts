@@ -51,3 +51,88 @@ export function sfx(kind: SfxKind): void {
     else { tone(523, 0, 0.15, "triangle"); tone(659, 0.15, 0.15, "triangle"); tone(784, 0.3, 0.15, "triangle"); tone(1047, 0.45, 0.5, "triangle"); }
   } catch { /* sem áudio */ }
 }
+
+// ---------------- música de fundo (adrenalina) ----------------
+// Sequenciador simples: bumbo, contratempo, baixo e arpejo, em lá menor, feito só com o navegador.
+let musTimer: number | null = null;
+let musNext = 0;
+let musStep = 0;
+let musTempo = 150;
+let musBus: GainNode | null = null;
+const ROOTS = [110, 87.31, 130.81, 98];
+const THIRD = [1.1892, 1.2599, 1.2599, 1.2599];
+const ARP = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 2, 3];
+
+function mtone(freq: number, at: number, dur: number, type: OscillatorType, vol: number): void {
+  if (!ctx || !musBus) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(vol, at + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(musBus);
+  o.start(at);
+  o.stop(at + dur + 0.03);
+}
+
+function musSchedule(): void {
+  if (!ctx || !musBus) return;
+  while (musNext < ctx.currentTime + 0.2) {
+    if (musNext < ctx.currentTime - 0.3) musNext = ctx.currentTime + 0.05;
+    const step = musStep % 16;
+    const chord = Math.floor(musStep / 16) % 4;
+    const root = ROOTS[chord]!;
+    const t = musNext;
+    const len = 60 / musTempo / 4;
+    if (!sfxMuted()) {
+      if (step % 4 === 0) {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.frequency.setValueAtTime(150, t);
+        o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
+        g.gain.setValueAtTime(0.5, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+        o.connect(g).connect(musBus);
+        o.start(t);
+        o.stop(t + 0.2);
+      }
+      if (step % 4 === 2) mtone(7000, t, 0.03, "square", 0.05);
+      if (step % 2 === 0) mtone(step === 6 || step === 14 ? root * 2 : root, t, len * 1.6, "sawtooth", 0.16);
+      const k = ARP[step]!;
+      const f = root * 4 * (k === 0 ? 1 : k === 1 ? THIRD[chord]! : k === 2 ? 1.4983 : 2);
+      mtone(f, t, len * 0.9, "square", 0.045);
+    }
+    musNext += len;
+    musStep += 1;
+  }
+}
+
+export function startMusic(): void {
+  if (typeof window === "undefined" || musTimer !== null) return;
+  try {
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    ctx = ctx ?? new AC();
+    if (ctx.state === "suspended") void ctx.resume();
+    musBus = ctx.createGain();
+    musBus.gain.value = 0.22;
+    musBus.connect(ctx.destination);
+    musStep = 0;
+    musNext = ctx.currentTime + 0.1;
+    musTimer = window.setInterval(musSchedule, 40);
+  } catch { /* sem áudio */ }
+}
+
+export function stopMusic(): void {
+  if (musTimer !== null) window.clearInterval(musTimer);
+  musTimer = null;
+  try { musBus?.disconnect(); } catch { /* já desligado */ }
+  musBus = null;
+}
+
+/** Deixa a música mais rápida (turbo) ou normal. */
+export function setMusicTempo(bpm: number): void {
+  musTempo = bpm;
+}

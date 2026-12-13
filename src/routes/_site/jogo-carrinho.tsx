@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ChevronLeft, ChevronRight, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
-import { sfx } from "@/lib/sfx";
+import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -53,7 +53,23 @@ const LEVELS: Level[] = [
 ];
 const CRASH_MSG = ["Calma, irmão! Vai na fé! 🙏", "Levanta que Deus tá contigo! 💪", "Tropeçou? Segue na fé! ✝️", "Respira, Deus cuida de você 🕊️", "Vai na fé que dá certo! 🙌"];
 
-type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo" | "finish"; e: string; s: number; taken?: boolean };
+// Mensagens para crianças que aparecem quando o carro pega a Bíblia aberta.
+const KIDS: { ref: string; verse: string; tip: string }[] = [
+  { ref: "Mateus 22:39", verse: "Amarás o teu próximo como a ti mesmo.", tip: "Trate o coleguinha do jeito que você gosta de ser tratado. Um sorriso e um “por favor” fazem bem!" },
+  { ref: "Mateus 5:9", verse: "Bem-aventurados os pacificadores, porque eles serão chamados filhos de Deus.", tip: "Brigou com alguém? Seja o primeiro a pedir desculpa e a fazer as pazes." },
+  { ref: "Salmos 139:14", verse: "Eu te louvarei, porque de um modo assombroso e tão maravilhoso fui feito.", tip: "Deus fez cada pessoa diferente, e Ele ama todo mundo. Respeite as diferenças, ninguém é melhor que ninguém." },
+  { ref: "Provérbios 12:10", verse: "O justo atende à vida dos seus animais.", tip: "Cuide dos bichinhos: dê água, carinho e nunca machuque nenhum animal." },
+  { ref: "Gênesis 2:15", verse: "O Senhor Deus tomou o homem e o pôs no jardim do Éden, para o lavrar e o guardar.", tip: "Deus nos deu o mundo para cuidar. Não jogue lixo no chão, a natureza agradece!" },
+  { ref: "Efésios 4:32", verse: "Sede uns para com os outros benignos, misericordiosos, perdoando-vos uns aos outros.", tip: "Perdoar deixa o coração leve. Se alguém errou com você, dê outra chance." },
+  { ref: "Romanos 12:18", verse: "Se for possível, quanto estiver em vós, tende paz com todos os homens.", tip: "Na hora da brincadeira, espere a sua vez e não empurre ninguém." },
+  { ref: "Lucas 6:31", verse: "Como vós quereis que os homens vos façam, fazei-vos também a eles.", tip: "Divida o seu lanche e os seus brinquedos. Quem reparte, alegra o coração de Deus." },
+  { ref: "Salmos 133:1", verse: "Oh! quão bom e quão suave é que os irmãos vivam em união!", tip: "Ajude em casa, arrume a sua cama e faça as pazes com os seus irmãos." },
+  { ref: "1 João 4:7", verse: "Amados, amemo-nos uns aos outros, porque o amor é de Deus.", tip: "Abrace alguém hoje e diga: “eu te amo”. Amar é o jeito de Jesus." },
+  { ref: "Efésios 6:1", verse: "Filhos, obedecei a vossos pais no Senhor, porque isto é justo.", tip: "Respeite os seus pais, os professores e os mais velhos. Falar com educação é bonito." },
+  { ref: "Provérbios 15:1", verse: "A resposta branda desvia o furor.", tip: "Quando alguém estiver bravo, responda com calma e com voz mansa. Isso acalma tudo." },
+];
+
+type Obj = { z: number; lane: number; kind: "obs" | "fruit" | "star" | "turbo" | "finish" | "heart" | "bible"; e: string; s: number; taken?: boolean };
 type Deco = { z: number; side: number; e: string };
 type G = {
   lane: number;
@@ -77,12 +93,14 @@ type G = {
   pop: { t: number; text: string; color: string } | null;
   msg: { t: number; text: string } | null;
   turbo: number;
+  bibleAt: number;
+  bibleIdx: number;
 };
 
 const levelLen = (lv: number) => 130 + Math.min(lv, 8) * 15;
 
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0 };
+  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length) };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -171,7 +189,8 @@ function drawCar(ctx: CanvasRenderingContext2D, cx: number, by: number, w: numbe
 function Carrinho() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const g = useRef<G>(fresh());
-  const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over">("ready");
+  const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia">("ready");
+  const [kid, setKid] = useState<{ ref: string; verse: string; tip: string } | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [diff, setDiff] = useState<Diff>("medio");
@@ -186,7 +205,7 @@ function Carrinho() {
 
   useEffect(() => {
     try { setBest(Number(localStorage.getItem(BEST_KEY)) || 0); } catch { /* sem armazenamento */ }
-    return () => timers.current.forEach((t) => window.clearTimeout(t));
+    return () => { timers.current.forEach((t) => window.clearTimeout(t)); stopMusic(); };
   }, []);
 
   const move = useCallback((d: -1 | 1) => {
@@ -202,6 +221,7 @@ function Carrinho() {
     setRunId((n) => n + 1);
     setPhase("play");
     sfx("start");
+    startMusic();
   };
 
   useEffect(() => {
@@ -266,7 +286,8 @@ function Carrinho() {
       const free = lanes.filter((l) => !blocked.has(l));
       const r = Math.random();
       const l = free[Math.floor(Math.random() * free.length)]!;
-      if (r < 0.08) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "turbo", e: "🌟", s: 2 });
+      if (r < 0.045) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "heart", e: "❤️", s: 2.1 });
+      else if (r < 0.1) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "turbo", e: "🌟", s: 2 });
       else if (r < 0.26) s.objs.push({ z: ZFAR + 2.5, lane: l, kind: "star", e: "⭐", s: 1.8 });
       else if (r < 0.92) for (let i = 0; i < 3; i++) s.objs.push({ z: ZFAR + 1.5 + i * 1.7, lane: l, kind: "fruit", e: FRUITS[Math.floor(Math.random() * FRUITS.length)]!, s: 1 });
     };
@@ -279,6 +300,7 @@ function Carrinho() {
         try { localStorage.setItem(BEST_KEY, String(nb)); } catch { /* sem armazenamento */ }
         return nb;
       });
+      stopMusic();
       sfx("timeout");
       setTimeout(() => sfx("win"), 350);
     };
@@ -299,6 +321,7 @@ function Carrinho() {
         s.decos = [];
         s.nextSpawn = 9;
         s.hurt = 0;
+        s.bibleAt = 40;
         say(s, nextName, 2.4);
         phaseRef.current = "play";
         setPhase("play");
@@ -311,6 +334,7 @@ function Carrinho() {
       const lv = LEVELS[s.level % LEVELS.length]!;
       const d = DIFFS[diffRef.current];
       s.turbo = Math.max(0, s.turbo - dt);
+      setMusicTempo(s.turbo > 0 ? 185 : 150);
       engT -= dt;
       if (engT <= 0) { sfx("engine"); engT = s.turbo > 0 ? 0.1 : 0.34 - Math.min(0.14, s.speed * 0.02); }
       s.speed = Math.min(d.max, d.base + s.lvDist * d.ramp + s.level * 0.3) * (s.turbo > 0 ? 1.7 : 1);
@@ -327,6 +351,10 @@ function Carrinho() {
       if (!s.finishSpawned && s.lvDist >= len - ZFAR) {
         s.finishSpawned = true;
         s.objs.push({ z: ZFAR, lane: 0, kind: "finish", e: "🏁", s: 1 });
+      }
+      if (!s.finishSpawned && s.lvDist >= s.bibleAt && s.lvDist < len - 30) {
+        s.bibleAt = s.lvDist + 70 + Math.random() * 30;
+        s.objs.push({ z: ZFAR + 2, lane: [-1, 0, 1][Math.floor(Math.random() * 3)]!, kind: "bible", e: "📖", s: 2.6 });
       }
       if (!s.finishSpawned) {
         s.nextSpawn -= s.speed * dt;
@@ -358,15 +386,46 @@ function Carrinho() {
             continue;
           }
           s.lives -= 1;
-          s.hurt = 1.6;
           s.flash = 0.35;
           s.score = Math.max(0, s.score - HIT_PENALTY);
           s.pop = { t: 0.9, text: `-${HIT_PENALTY} 💥`, color: "#ff6b5a" };
-          say(s, CRASH_MSG[Math.floor(Math.random() * CRASH_MSG.length)]!, 2);
           sfx("crash");
+          if (s.lives > 0) {
+            // perdeu uma vida: volta para o começo da MESMA fase (não do jogo)
+            s.lvDist = 0;
+            s.finishSpawned = false;
+            s.objs = [];
+            s.decos = [];
+            s.nextSpawn = 9;
+            s.bibleAt = 40;
+            s.turbo = 0;
+            s.lane = 0;
+            s.x = 0;
+            s.vx = 0;
+            s.hurt = 2.2;
+            say(s, "Mais uma chance! Recomeçando a fase 🙏", 2.4);
+            return;
+          }
+          s.hurt = 1.6;
+          say(s, CRASH_MSG[Math.floor(Math.random() * CRASH_MSG.length)]!, 2);
         } else {
           o.taken = true;
-          if (o.kind === "turbo") {
+          if (o.kind === "heart") {
+            if (s.lives < MAX_LIVES) s.lives += 1;
+            s.score += 30;
+            s.pop = { t: 1.2, text: "+1 VIDA ❤️", color: "#ff6b8a" };
+            say(s, "Uma vida extra! Deus cuida de você ❤️", 2);
+            sfx("win");
+          } else if (o.kind === "bible") {
+            s.score += 30;
+            const k = KIDS[s.bibleIdx % KIDS.length]!;
+            s.bibleIdx += 1;
+            setKid(k);
+            phaseRef.current = "biblia";
+            setPhase("biblia");
+            sfx("win");
+            return;
+          } else if (o.kind === "turbo") {
             s.turbo = 3.5;
             s.score += 20;
             s.pop = { t: 1.1, text: "TURBO! 🚀", color: "#ff9d3a" };
@@ -592,7 +651,7 @@ function Carrinho() {
             ctx.ellipse(x, y, size * 0.45, size * 0.1, 0, 0, Math.PI * 2);
             ctx.fill();
             if (o.kind !== "obs") {
-              ctx.shadowColor = o.kind === "star" || o.kind === "turbo" ? "#ffd24a" : "#ffffff";
+              ctx.shadowColor = o.kind === "star" || o.kind === "turbo" || o.kind === "bible" ? "#ffd24a" : o.kind === "heart" ? "#ff5a7a" : "#ffffff";
               ctx.shadowBlur = 16 * sc(o.z);
             }
             emoji(o.e, x, y - (o.kind === "obs" ? 0 : size * 0.12 + Math.sin((s.dist + o.z) * 3) * size * 0.05), size);
@@ -743,6 +802,17 @@ function Carrinho() {
             <button type="button" aria-label="Direita" onPointerDown={(e) => { e.stopPropagation(); move(1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronRight size={44} /></button>
           </>
         )}
+        {phase === "biblia" && kid && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <p className="text-6xl">📖</p>
+            <h2 className="text-xl font-black text-[#e0a94a]">Palavra para você!</h2>
+            <p className="text-base font-bold leading-snug text-white">“{kid.verse}”</p>
+            <p className="text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">{kid.ref}</p>
+            <p className="max-w-[17rem] rounded-2xl bg-white/10 p-3 text-sm leading-snug text-white/90">💡 {kid.tip}</p>
+            <p className="text-xs font-bold text-[#b9e36a]">+30 pontos</p>
+            <button type="button" onClick={(e) => { e.stopPropagation(); sfx("click"); g.current.hurt = Math.max(g.current.hurt, 1.2); phaseRef.current = "play"; setPhase("play"); }} className="mt-1 inline-flex min-h-[52px] items-center rounded-full bg-[var(--brand)] px-12 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg">OK</button>
+          </div>
+        )}
         {phase === "fase" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
             <p className="text-6xl">🏁</p>
@@ -796,7 +866,7 @@ function Carrinho() {
           getImage={() => makeGameCard({ game: "ESTRADA DE JERICÓ", emoji: "🚙", headline: `MINHA PONTUAÇÃO · ${dl.toUpperCase()}`, big: String(final.score), unit: "pontos", note: `Fase ${final.level} · ${final.fruits} frutas`, lines: [{ name: "Fase alcançada", value: String(final.level) }, { name: "Frutas colhidas", value: String(final.fruits) }, { name: "Estrelas", value: String(final.stars) }], url: window.location.origin })}
         />
       )}
-      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · sem vidas, acabou. A cada 10 frutas, TURBO! A cada 5 estrelas e a cada fase, +1 vida ❤️</p>
+      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · bateu, perde uma vida e recomeça a mesma fase · sem vidas, acabou. ❤️ grande = vida extra · 📖 Bíblia = mensagem. A cada 10 frutas, TURBO! A cada 5 estrelas e a cada fase, +1 vida ❤️</p>
     </div>
   );
 }
