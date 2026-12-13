@@ -1,0 +1,45 @@
+name: Vídeo para o Metricool
+
+# Disparado pelo Claude (tarefa agendada): faz o vídeo do versículo do dia com um trecho
+# de música, guarda no site e devolve o link público (VIDEO_URL) para agendar no Metricool.
+on:
+  workflow_dispatch:
+    inputs:
+      song:
+        description: "Slug da música (vazio = sorteia uma)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: video-metricool
+  cancel-in-progress: false
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar ferramentas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Fazer o vídeo
+        env:
+          SONG: ${{ inputs.song }}
+        run: node scripts/auto-post/metricool.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resultado
+          path: |
+            resultado.txt
+            work/metricool/video.mp4
+          retention-days: 7
