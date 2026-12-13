@@ -3,7 +3,7 @@ import { ArrowLeft, Eye, Play, RotateCcw, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
-import { GameMenu } from "@/components/site/GameMenu";
+import { GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -165,6 +165,7 @@ function Mimica() {
           <p className="kicker mt-3">Jogo da mímica</p>
           <h1 className="page-title !text-2xl">Qual é o tema?</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">Um faz a mímica sem falar nem fazer som. Os outros adivinham!</p>
+          <MusicButton light className="mt-3" />
           <div className="mt-4 grid gap-3">
             {MIMICA_THEMES.map((t) => (
               <button key={t.id} type="button" onClick={() => { sfx("click"); setTheme(t); setPhase("jogadores"); }} className="lift flex items-center gap-4 rounded-3xl bg-[var(--surface)] p-4 text-left ring-1 ring-white/10">

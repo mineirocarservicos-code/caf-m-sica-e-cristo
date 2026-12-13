@@ -72,3 +72,35 @@ export function GameMenu({ title, howTo, onPause, onResume }: { title: string; h
     </>
   );
 }
+
+/** Botão "Escolher música" para as telas de início dos jogos: abre a mesma lista do pause. */
+export function MusicButton({ className = "", light = false }: { className?: string; light?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const st = useSyncExternalStore(subscribeGameMusic, gameMusicState, gameMusicState);
+  return (
+    <>
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onPointerUp={(e) => e.stopPropagation()}
+        onClick={(e) => { e.stopPropagation(); sfx("click"); setOpen(true); }}
+        className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 text-sm font-bold ${light ? "bg-[var(--surface-2)] text-[var(--text)]" : "bg-white/15 text-white ring-1 ring-white/25"} ${className}`}
+      >
+        <Music2 size={16} /> {st.track ? `🎵 ${st.track.title}` : "Escolher música"}
+      </button>
+      {open && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center" onPointerDown={(e) => e.stopPropagation()}>
+          <div className="theme-dark max-h-[88vh] w-full max-w-md overflow-y-auto rounded-3xl bg-[var(--bg)] p-5 text-[var(--text)] shadow-2xl ring-1 ring-white/15">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-xl font-black">Escolher música</h2>
+              <button type="button" aria-label="Fechar" onClick={() => setOpen(false)} className="rounded-full bg-[var(--surface-2)] p-2"><X size={18} /></button>
+            </div>
+            <MusicPicker />
+            <button type="button" onClick={() => setOpen(false)} className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-[var(--brand)] text-base font-extrabold text-[var(--brand-ink)]">Pronto</button>
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}

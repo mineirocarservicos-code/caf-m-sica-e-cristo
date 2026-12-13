@@ -3,7 +3,7 @@ import { ArrowLeft, Shuffle, Play, RotateCcw, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
-import { GameMenu } from "@/components/site/GameMenu";
+import { GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
@@ -228,6 +228,7 @@ function Memoria() {
 
       {phase === "tema" && (
         <div className="mt-4 grid gap-2.5">
+          <MusicButton light />
           {MEM_THEMES.map((t) => (
             <button key={t.id} type="button" onClick={() => pickTheme(t)} className="lift flex items-center gap-3 rounded-3xl border border-[var(--stroke)] bg-[var(--surface)] p-3.5 text-left hover:bg-[var(--surface-2)]">
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(160deg,#5a3b25,#241810)] text-3xl">{t.emoji}</span>

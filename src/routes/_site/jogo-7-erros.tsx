@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx, type SfxKind } from "@/lib/sfx";
-import { GameMenu } from "@/components/site/GameMenu";
+import { GameMenu, MusicButton } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { montarSeteErros, type SomErros } from "@/lib/seteErros/jogo";
 
@@ -43,6 +43,7 @@ function SeteErros() {
         <MuteButton />
         <GameMenu title="Jogo dos 7 erros" howTo="Compare as duas imagens e toque na de baixo onde estiver cada diferença. Encontre os 7 erros para vencer." />
       </div>
+      <div className="mt-2 flex justify-center"><MusicButton light /></div>
       <div ref={area} className="mt-3" />
     </div>
   );

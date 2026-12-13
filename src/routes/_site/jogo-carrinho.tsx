@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { encaixarNaTela, encaixeAutomatico } from "@/lib/encaixe";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
-import { MusicPicker } from "@/components/site/GameMenu";
+import { MusicButton, MusicPicker } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -977,6 +977,7 @@ function Carrinho() {
                 <OuvirButton texto={`${fimMsg.titulo}. Você fez ${final.score} pontos. ${fimMsg.texto}`} />
               </>
             )}
+            {phase === "ready" && <MusicButton />}
             <button type="button" onClick={(e) => { e.stopPropagation(); start(); }} onPointerUp={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="mt-1 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--brand)] px-8 text-base font-extrabold text-[var(--brand-ink)] shadow-lg">
               {phase === "ready" ? <><Play size={18} /> Jogar</> : <><RotateCcw size={18} /> Jogar de novo</>}
             </button>
