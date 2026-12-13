@@ -23,6 +23,8 @@ const FRUITS = ["🍇", "🍎", "🫒", "🍐", "🍊", "🍋"];
 const ZFAR = 20;
 const BEST_KEY = "cmc-carrinho-best";
 const MAX_LIVES = 5;
+// Corações de cada vida: bateu, um coração apaga; apagou o último, perde a vida.
+const MAX_HEARTS = 3;
 const HIT_PENALTY = 20;
 
 type Diff = "facil" | "medio" | "dificil";
@@ -83,6 +85,7 @@ type G = {
   objs: Obj[];
   decos: Deco[];
   lives: number;
+  hearts: number;
   hurt: number;
   score: number;
   fruits: number;
@@ -100,7 +103,7 @@ type G = {
 const levelLen = (lv: number) => 130 + Math.min(lv, 8) * 15;
 
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length) };
+  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hearts: MAX_HEARTS, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length) };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -321,6 +324,7 @@ function Carrinho() {
         s.decos = [];
         s.nextSpawn = 9;
         s.hurt = 0;
+        s.hearts = MAX_HEARTS;
         s.bibleAt = 40;
         say(s, nextName, 2.4);
         phaseRef.current = "play";
@@ -385,13 +389,22 @@ function Carrinho() {
             s.pop = { t: 0.6, text: "Passou direto! 💨", color: "#ffd24a" };
             continue;
           }
-          s.lives -= 1;
+          s.hearts -= 1;
           s.flash = 0.35;
           s.score = Math.max(0, s.score - HIT_PENALTY);
-          s.pop = { t: 0.9, text: `-${HIT_PENALTY} 💥`, color: "#ff6b5a" };
           sfx("crash");
+          if (s.hearts > 0) {
+            // bateu: um coração apaga
+            s.hurt = 1.6;
+            s.pop = { t: 0.9, text: `-${HIT_PENALTY} 💥`, color: "#ff6b5a" };
+            say(s, CRASH_MSG[Math.floor(Math.random() * CRASH_MSG.length)]!, 2);
+            continue;
+          }
+          // apagou o último coração: perde uma vida
+          s.lives -= 1;
           if (s.lives > 0) {
-            // perdeu uma vida: volta para o começo da MESMA fase (não do jogo)
+            // ainda tem vida: volta para o começo da MESMA fase, com os corações cheios
+            s.hearts = MAX_HEARTS;
             s.lvDist = 0;
             s.finishSpawned = false;
             s.objs = [];
@@ -403,18 +416,23 @@ function Carrinho() {
             s.x = 0;
             s.vx = 0;
             s.hurt = 2.2;
-            say(s, "Mais uma chance! Recomeçando a fase 🙏", 2.4);
+            s.pop = { t: 1.4, text: "-1 VIDA", color: "#ff6b5a" };
+            say(s, LEVELS[s.level % LEVELS.length]!.name, 2.2);
             return;
           }
-          s.hurt = 1.6;
-          say(s, CRASH_MSG[Math.floor(Math.random() * CRASH_MSG.length)]!, 2);
+          s.hearts = 0;
         } else {
           o.taken = true;
           if (o.kind === "heart") {
-            if (s.lives < MAX_LIVES) s.lives += 1;
             s.score += 30;
-            s.pop = { t: 1.2, text: "+1 VIDA ❤️", color: "#ff6b8a" };
-            say(s, "Uma vida extra! Deus cuida de você ❤️", 2);
+            if (s.hearts < MAX_HEARTS) {
+              s.hearts += 1;
+              s.pop = { t: 1.2, text: "+1 ❤️", color: "#ff6b8a" };
+            } else {
+              s.lives = Math.min(MAX_LIVES, s.lives + 1);
+              s.pop = { t: 1.2, text: "+1 VIDA", color: "#ff6b8a" };
+              say(s, "Uma vida extra! Deus cuida de você ❤️", 2);
+            }
             sfx("win");
           } else if (o.kind === "bible") {
             s.score += 30;
@@ -438,7 +456,7 @@ function Carrinho() {
             sfx("win");
             if (s.stars % 5 === 0) {
               s.lives = Math.min(MAX_LIVES, s.lives + 1);
-              say(s, "5 estrelas! Ganhou +1 vida ❤️", 2.2);
+              say(s, "5 estrelas! Ganhou +1 vida 🚙", 2.2);
             }
           } else {
             s.score += 10;
@@ -717,19 +735,14 @@ function Carrinho() {
       ctx.textAlign = "right";
       ctx.font = "20px serif";
       ctx.fillStyle = "#fff";
-      ctx.fillText("❤️".repeat(Math.max(0, s.lives)), W - 12, 36);
-      // barra de progresso da fase
-      const prog = Math.min(1, s.lvDist / levelLen(s.level));
-      ctx.fillStyle = "rgba(0,0,0,.45)";
-      roundRect(ctx, 10, 62, W - 20, 10, 5);
-      ctx.fill();
-      ctx.fillStyle = "#e0a94a";
-      roundRect(ctx, 10, 62, Math.max(8, (W - 20) * prog), 10, 5);
-      ctx.fill();
+      ctx.fillText("❤️".repeat(Math.max(0, s.hearts)) + "🖤".repeat(Math.max(0, MAX_HEARTS - s.hearts)), W - 12, 36);
+      ctx.font = "800 12px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#fff8ea";
+      ctx.fillText(`🚙 × ${Math.max(0, s.lives)}`, W - 14, 56);
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff8ea";
       ctx.font = "800 11px Inter, system-ui, sans-serif";
-      ctx.fillText(`FASE ${s.level + 1} · ${lv.name.toUpperCase()}`, W / 2, 92);
+      ctx.fillText(`FASE ${s.level + 1} · ${lv.name.toUpperCase()}`, W / 2, 80);
       if (s.msg) {
         ctx.font = "800 15px Inter, system-ui, sans-serif";
         const tw = ctx.measureText(s.msg.text).width + 32;
@@ -817,7 +830,7 @@ function Carrinho() {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm">
             <p className="text-6xl">🏁</p>
             <h2 className="text-2xl font-black text-white">Fase {faseInfo.done} completa!</h2>
-            <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus · +1 vida ❤️</p>
+            <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus · +1 vida 🚙</p>
             <p className="mt-3 text-xs uppercase tracking-widest text-white/60">Carregando a próxima fase</p>
             <p className="text-lg font-extrabold text-[#e0a94a]">{faseInfo.next}</p>
             <div className="mt-1 h-2 w-52 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#e0a94a]" style={{ animation: "cmcload 3.2s linear forwards" }} /></div>
@@ -866,7 +879,6 @@ function Carrinho() {
           getImage={() => makeGameCard({ game: "ESTRADA DE JERICÓ", emoji: "🚙", headline: `MINHA PONTUAÇÃO · ${dl.toUpperCase()}`, big: String(final.score), unit: "pontos", note: `Fase ${final.level} · ${final.fruits} frutas`, lines: [{ name: "Fase alcançada", value: String(final.level) }, { name: "Frutas colhidas", value: String(final.fruits) }, { name: "Estrelas", value: String(final.stars) }], url: window.location.origin })}
         />
       )}
-      <p className="mt-3 text-center text-xs text-[var(--text-muted)]">🍇 fruta +10 · ⭐ estrela +50 · bateu: −20 pontos e −1 vida · bateu, perde uma vida e recomeça a mesma fase · sem vidas, acabou. ❤️ grande = vida extra · 📖 Bíblia = mensagem. A cada 10 frutas, TURBO! A cada 5 estrelas e a cada fase, +1 vida ❤️</p>
     </div>
   );
 }
