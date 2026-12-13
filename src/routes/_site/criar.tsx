@@ -27,9 +27,9 @@ function Criar() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
       <p className="kicker">Estúdio</p>
-      <h1 className="page-title">Criar vídeos</h1>
+      <h1 className="page-title">Estúdio: vídeos e imagens</h1>
       <p className="mt-2 max-w-xl text-[var(--text-muted)]">
-        Faça vídeos curtos com versículos, frases e músicas para espalhar a Palavra nas suas redes. É tudo feito no seu celular, rápido e sem complicação.
+        Faça vídeos e imagens com versículos, frases e músicas para espalhar a Palavra nas suas redes. É tudo feito no seu celular, rápido e sem complicação.
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">

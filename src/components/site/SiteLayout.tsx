@@ -95,6 +95,10 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Estúdio",
+    items: [{ to: "/criar", label: "Estúdio: vídeos e imagens", icon: Sparkles }],
+  },
+  {
     title: "Palavra",
     items: [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
@@ -117,7 +121,6 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Mais",
     items: [
       { to: "/blog", label: "Blog", icon: Newspaper },
-      { to: "/criar", label: "Criar vídeos", icon: Sparkles },
       { to: "/sobre", label: "Sobre o projeto", icon: Info },
       { to: "/loja", label: "Loja", icon: ShoppingBag },
     ],
