@@ -11,29 +11,29 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SiteRouteImport } from './routes/_site'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as DevocionalDoDiaRouteImport } from './routes/devocional-do-dia'
 import { Route as EstudioRenderRouteImport } from './routes/estudio-render'
+import { Route as JogarQuizRouteImport } from './routes/jogar-quiz'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
-import { Route as DevocionalDoDiaRouteImport } from './routes/devocional-do-dia'
-import { Route as JogarQuizRouteImport } from './routes/jogar-quiz'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteContaRouteImport } from './routes/_site/conta'
+import { Route as SiteCriarRouteImport } from './routes/_site/criar'
+import { Route as SiteJogoCarrinhoRouteImport } from './routes/_site/jogo-carrinho'
+import { Route as SiteJogoMemoriaRouteImport } from './routes/_site/jogo-memoria'
+import { Route as SiteJogoMimicaRouteImport } from './routes/_site/jogo-mimica'
+import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
 import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
 import { Route as SiteLivroRouteImport } from './routes/_site/livro'
 import { Route as SiteLivrosRouteImport } from './routes/_site/livros'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
-import { Route as SitePlanosRouteImport } from './routes/_site/planos'
-import { Route as SiteCriarRouteImport } from './routes/_site/criar'
 import { Route as SitePalavraRouteImport } from './routes/_site/palavra'
+import { Route as SitePlanosRouteImport } from './routes/_site/planos'
+import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
 import { Route as SiteQuizRouteImport } from './routes/_site/quiz'
-import { Route as SiteJogoCarrinhoRouteImport } from './routes/_site/jogo-carrinho'
-import { Route as SiteJogoMimicaRouteImport } from './routes/_site/jogo-mimica'
-import { Route as SiteJogoMemoriaRouteImport } from './routes/_site/jogo-memoria'
-import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
-import { Route as SiteSabedoriaRouteImport } from './routes/_site/sabedoria'
 import { Route as SiteRankingJogoRouteImport } from './routes/_site/ranking-jogo'
 import { Route as SiteRankingJogosRouteImport } from './routes/_site/ranking-jogos'
-import { Route as SitePodcastRouteImport } from './routes/_site/podcast'
+import { Route as SiteSabedoriaRouteImport } from './routes/_site/sabedoria'
 import { Route as SiteSobreRouteImport } from './routes/_site/sobre'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminBancoRouteImport } from './routes/admin/banco'
@@ -45,22 +45,23 @@ import { Route as AdminContasRouteImport } from './routes/admin/contas'
 import { Route as AdminEstudioRouteImport } from './routes/admin/estudio'
 import { Route as AdminLivrosRouteImport } from './routes/admin/livros'
 import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
+import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
 import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
 import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
-import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
-import { Route as ApiPixRouteImport } from './routes/api/pix'
-import { Route as ApiSabedoriaRouteImport } from './routes/api/sabedoria'
-import { Route as ApiDevocionalQuizRouteImport } from './routes/api/devocional-quiz'
-import { Route as ApiQuizLivreRouteImport } from './routes/api/quiz-livre'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
+import { Route as ApiDevocionalQuizRouteImport } from './routes/api/devocional-quiz'
+import { Route as ApiJogosRankRouteImport } from './routes/api/jogos-rank'
 import { Route as ApiMpWebhookRouteImport } from './routes/api/mp-webhook'
 import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
+import { Route as ApiPixRouteImport } from './routes/api/pix'
 import { Route as ApiPostagemAutoRouteImport } from './routes/api/postagem-auto'
 import { Route as ApiPushRouteImport } from './routes/api/push'
 import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
 import { Route as ApiPushCronRouteImport } from './routes/api/push-cron'
+import { Route as ApiQuizLivreRouteImport } from './routes/api/quiz-livre'
+import { Route as ApiSabedoriaRouteImport } from './routes/api/sabedoria'
 import { Route as ApiStatusVideosRouteImport } from './routes/api/status-videos'
 import { Route as FSplatRouteImport } from './routes/f/$'
 import { Route as LerSlugRouteImport } from './routes/ler.$slug'
@@ -93,9 +94,19 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DevocionalDoDiaRoute = DevocionalDoDiaRouteImport.update({
+  id: '/devocional-do-dia',
+  path: '/devocional-do-dia',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EstudioRenderRoute = EstudioRenderRouteImport.update({
   id: '/estudio-render',
   path: '/estudio-render',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JogarQuizRoute = JogarQuizRouteImport.update({
+  id: '/jogar-quiz',
+  path: '/jogar-quiz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -108,16 +119,6 @@ const VersiculoDoDiaRoute = VersiculoDoDiaRouteImport.update({
   path: '/versiculo-do-dia',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DevocionalDoDiaRoute = DevocionalDoDiaRouteImport.update({
-  id: '/devocional-do-dia',
-  path: '/devocional-do-dia',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const JogarQuizRoute = JogarQuizRouteImport.update({
-  id: '/jogar-quiz',
-  path: '/jogar-quiz',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -126,6 +127,31 @@ const SiteIndexRoute = SiteIndexRouteImport.update({
 const SiteContaRoute = SiteContaRouteImport.update({
   id: '/conta',
   path: '/conta',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteCriarRoute = SiteCriarRouteImport.update({
+  id: '/criar',
+  path: '/criar',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoCarrinhoRoute = SiteJogoCarrinhoRouteImport.update({
+  id: '/jogo-carrinho',
+  path: '/jogo-carrinho',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoMemoriaRoute = SiteJogoMemoriaRouteImport.update({
+  id: '/jogo-memoria',
+  path: '/jogo-memoria',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoMimicaRoute = SiteJogoMimicaRouteImport.update({
+  id: '/jogo-mimica',
+  path: '/jogo-mimica',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogosRoute = SiteJogosRouteImport.update({
+  id: '/jogos',
+  path: '/jogos',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteLancamentosRoute = SiteLancamentosRouteImport.update({
@@ -148,49 +174,24 @@ const SiteMusicasRoute = SiteMusicasRouteImport.update({
   path: '/musicas',
   getParentRoute: () => SiteRoute,
 } as any)
-const SitePlanosRoute = SitePlanosRouteImport.update({
-  id: '/planos',
-  path: '/planos',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteCriarRoute = SiteCriarRouteImport.update({
-  id: '/criar',
-  path: '/criar',
-  getParentRoute: () => SiteRoute,
-} as any)
 const SitePalavraRoute = SitePalavraRouteImport.update({
   id: '/palavra',
   path: '/palavra',
   getParentRoute: () => SiteRoute,
 } as any)
+const SitePlanosRoute = SitePlanosRouteImport.update({
+  id: '/planos',
+  path: '/planos',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SitePodcastRoute = SitePodcastRouteImport.update({
+  id: '/podcast',
+  path: '/podcast',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteQuizRoute = SiteQuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteJogoCarrinhoRoute = SiteJogoCarrinhoRouteImport.update({
-  id: '/jogo-carrinho',
-  path: '/jogo-carrinho',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteJogoMimicaRoute = SiteJogoMimicaRouteImport.update({
-  id: '/jogo-mimica',
-  path: '/jogo-mimica',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteJogoMemoriaRoute = SiteJogoMemoriaRouteImport.update({
-  id: '/jogo-memoria',
-  path: '/jogo-memoria',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteJogosRoute = SiteJogosRouteImport.update({
-  id: '/jogos',
-  path: '/jogos',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteSabedoriaRoute = SiteSabedoriaRouteImport.update({
-  id: '/sabedoria',
-  path: '/sabedoria',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteRankingJogoRoute = SiteRankingJogoRouteImport.update({
@@ -203,9 +204,9 @@ const SiteRankingJogosRoute = SiteRankingJogosRouteImport.update({
   path: '/ranking-jogos',
   getParentRoute: () => SiteRoute,
 } as any)
-const SitePodcastRoute = SitePodcastRouteImport.update({
-  id: '/podcast',
-  path: '/podcast',
+const SiteSabedoriaRoute = SiteSabedoriaRouteImport.update({
+  id: '/sabedoria',
+  path: '/sabedoria',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteSobreRoute = SiteSobreRouteImport.update({
@@ -263,6 +264,11 @@ const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
   path: '/notificacoes',
   getParentRoute: () => AdminRoute,
 } as any)
+const ApiAcessoRoute = ApiAcessoRouteImport.update({
+  id: '/api/acesso',
+  path: '/api/acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminAlertasRoute = ApiAdminAlertasRouteImport.update({
   id: '/api/admin-alertas',
   path: '/api/admin-alertas',
@@ -278,31 +284,6 @@ const ApiAssinarRoute = ApiAssinarRouteImport.update({
   path: '/api/assinar',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAcessoRoute = ApiAcessoRouteImport.update({
-  id: '/api/acesso',
-  path: '/api/acesso',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPixRoute = ApiPixRouteImport.update({
-  id: '/api/pix',
-  path: '/api/pix',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiSabedoriaRoute = ApiSabedoriaRouteImport.update({
-  id: '/api/sabedoria',
-  path: '/api/sabedoria',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiDevocionalQuizRoute = ApiDevocionalQuizRouteImport.update({
-  id: '/api/devocional-quiz',
-  path: '/api/devocional-quiz',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiQuizLivreRoute = ApiQuizLivreRouteImport.update({
-  id: '/api/quiz-livre',
-  path: '/api/quiz-livre',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiBancoRoute = ApiBancoRouteImport.update({
   id: '/api/banco',
   path: '/api/banco',
@@ -313,6 +294,16 @@ const ApiBancoAutoRoute = ApiBancoAutoRouteImport.update({
   path: '/api/banco-auto',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiDevocionalQuizRoute = ApiDevocionalQuizRouteImport.update({
+  id: '/api/devocional-quiz',
+  path: '/api/devocional-quiz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJogosRankRoute = ApiJogosRankRouteImport.update({
+  id: '/api/jogos-rank',
+  path: '/api/jogos-rank',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMpWebhookRoute = ApiMpWebhookRouteImport.update({
   id: '/api/mp-webhook',
   path: '/api/mp-webhook',
@@ -321,6 +312,11 @@ const ApiMpWebhookRoute = ApiMpWebhookRouteImport.update({
 const ApiNovoCadastroRoute = ApiNovoCadastroRouteImport.update({
   id: '/api/novo-cadastro',
   path: '/api/novo-cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPixRoute = ApiPixRouteImport.update({
+  id: '/api/pix',
+  path: '/api/pix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
@@ -341,6 +337,16 @@ const ApiPushAdminRoute = ApiPushAdminRouteImport.update({
 const ApiPushCronRoute = ApiPushCronRouteImport.update({
   id: '/api/push-cron',
   path: '/api/push-cron',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiQuizLivreRoute = ApiQuizLivreRouteImport.update({
+  id: '/api/quiz-livre',
+  path: '/api/quiz-livre',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSabedoriaRoute = ApiSabedoriaRouteImport.update({
+  id: '/api/sabedoria',
+  path: '/api/sabedoria',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStatusVideosRoute = ApiStatusVideosRouteImport.update({
@@ -457,28 +463,28 @@ const AdminRResourceIdRoute = AdminRResourceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof SiteIndexRoute
   '/admin': typeof AdminRouteWithChildren
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/estudio-render': typeof EstudioRenderRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
-  '/devocional-do-dia': typeof DevocionalDoDiaRoute
-  '/jogar-quiz': typeof JogarQuizRoute
   '/conta': typeof SiteContaRoute
+  '/criar': typeof SiteCriarRoute
+  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
+  '/jogo-memoria': typeof SiteJogoMemoriaRoute
+  '/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/jogos': typeof SiteJogosRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
   '/livros': typeof SiteLivrosRoute
   '/musicas': typeof SiteMusicasRoute
-  '/planos': typeof SitePlanosRoute
-  '/criar': typeof SiteCriarRoute
   '/palavra': typeof SitePalavraRoute
+  '/planos': typeof SitePlanosRoute
+  '/podcast': typeof SitePodcastRoute
   '/quiz': typeof SiteQuizRoute
-  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
-  '/jogo-mimica': typeof SiteJogoMimicaRoute
-  '/jogo-memoria': typeof SiteJogoMemoriaRoute
-  '/jogos': typeof SiteJogosRoute
-  '/sabedoria': typeof SiteSabedoriaRoute
   '/ranking-jogo': typeof SiteRankingJogoRoute
   '/ranking-jogos': typeof SiteRankingJogosRoute
-  '/podcast': typeof SitePodcastRoute
+  '/sabedoria': typeof SiteSabedoriaRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
@@ -489,22 +495,23 @@ export interface FileRoutesByFullPath {
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
-  '/api/acesso': typeof ApiAcessoRoute
-  '/api/pix': typeof ApiPixRoute
-  '/api/sabedoria': typeof ApiSabedoriaRoute
-  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
-  '/api/quiz-livre': typeof ApiQuizLivreRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
+  '/api/jogos-rank': typeof ApiJogosRankRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/pix': typeof ApiPixRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
+  '/api/quiz-livre': typeof ApiQuizLivreRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
   '/api/status-videos': typeof ApiStatusVideosRoute
   '/f/$': typeof FSplatRoute
   '/ler/$slug': typeof LerSlugRoute
@@ -530,28 +537,28 @@ export interface FileRoutesByFullPath {
   '/admin/r/$resource/': typeof AdminRResourceIndexRoute
 }
 export interface FileRoutesByTo {
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/estudio-render': typeof EstudioRenderRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
-  '/devocional-do-dia': typeof DevocionalDoDiaRoute
-  '/jogar-quiz': typeof JogarQuizRoute
   '/conta': typeof SiteContaRoute
+  '/criar': typeof SiteCriarRoute
+  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
+  '/jogo-memoria': typeof SiteJogoMemoriaRoute
+  '/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/jogos': typeof SiteJogosRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
   '/livros': typeof SiteLivrosRoute
   '/musicas': typeof SiteMusicasRoute
-  '/planos': typeof SitePlanosRoute
-  '/criar': typeof SiteCriarRoute
   '/palavra': typeof SitePalavraRoute
+  '/planos': typeof SitePlanosRoute
+  '/podcast': typeof SitePodcastRoute
   '/quiz': typeof SiteQuizRoute
-  '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
-  '/jogo-mimica': typeof SiteJogoMimicaRoute
-  '/jogo-memoria': typeof SiteJogoMemoriaRoute
-  '/jogos': typeof SiteJogosRoute
-  '/sabedoria': typeof SiteSabedoriaRoute
   '/ranking-jogo': typeof SiteRankingJogoRoute
   '/ranking-jogos': typeof SiteRankingJogosRoute
-  '/podcast': typeof SitePodcastRoute
+  '/sabedoria': typeof SiteSabedoriaRoute
   '/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
@@ -562,22 +569,23 @@ export interface FileRoutesByTo {
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
-  '/api/acesso': typeof ApiAcessoRoute
-  '/api/pix': typeof ApiPixRoute
-  '/api/sabedoria': typeof ApiSabedoriaRoute
-  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
-  '/api/quiz-livre': typeof ApiQuizLivreRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
+  '/api/jogos-rank': typeof ApiJogosRankRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/pix': typeof ApiPixRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
+  '/api/quiz-livre': typeof ApiQuizLivreRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
   '/api/status-videos': typeof ApiStatusVideosRoute
   '/f/$': typeof FSplatRoute
   '/ler/$slug': typeof LerSlugRoute
@@ -607,28 +615,28 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_site': typeof SiteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/devocional-do-dia': typeof DevocionalDoDiaRoute
   '/estudio-render': typeof EstudioRenderRoute
+  '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
-  '/devocional-do-dia': typeof DevocionalDoDiaRoute
-  '/jogar-quiz': typeof JogarQuizRoute
   '/_site/conta': typeof SiteContaRoute
+  '/_site/criar': typeof SiteCriarRoute
+  '/_site/jogo-carrinho': typeof SiteJogoCarrinhoRoute
+  '/_site/jogo-memoria': typeof SiteJogoMemoriaRoute
+  '/_site/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/_site/jogos': typeof SiteJogosRoute
   '/_site/lancamentos': typeof SiteLancamentosRoute
   '/_site/livro': typeof SiteLivroRoute
   '/_site/livros': typeof SiteLivrosRoute
   '/_site/musicas': typeof SiteMusicasRoute
-  '/_site/planos': typeof SitePlanosRoute
-  '/_site/criar': typeof SiteCriarRoute
   '/_site/palavra': typeof SitePalavraRoute
+  '/_site/planos': typeof SitePlanosRoute
+  '/_site/podcast': typeof SitePodcastRoute
   '/_site/quiz': typeof SiteQuizRoute
-  '/_site/jogo-carrinho': typeof SiteJogoCarrinhoRoute
-  '/_site/jogo-mimica': typeof SiteJogoMimicaRoute
-  '/_site/jogo-memoria': typeof SiteJogoMemoriaRoute
-  '/_site/jogos': typeof SiteJogosRoute
-  '/_site/sabedoria': typeof SiteSabedoriaRoute
   '/_site/ranking-jogo': typeof SiteRankingJogoRoute
   '/_site/ranking-jogos': typeof SiteRankingJogosRoute
-  '/_site/podcast': typeof SitePodcastRoute
+  '/_site/sabedoria': typeof SiteSabedoriaRoute
   '/_site/sobre': typeof SiteSobreRoute
   '/admin/banco': typeof AdminBancoRoute
   '/admin/banners': typeof AdminBannersRoute
@@ -639,22 +647,23 @@ export interface FileRoutesById {
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
+  '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
-  '/api/acesso': typeof ApiAcessoRoute
-  '/api/pix': typeof ApiPixRoute
-  '/api/sabedoria': typeof ApiSabedoriaRoute
-  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
-  '/api/quiz-livre': typeof ApiQuizLivreRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
+  '/api/devocional-quiz': typeof ApiDevocionalQuizRoute
+  '/api/jogos-rank': typeof ApiJogosRankRoute
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
+  '/api/pix': typeof ApiPixRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
+  '/api/quiz-livre': typeof ApiQuizLivreRoute
+  '/api/sabedoria': typeof ApiSabedoriaRoute
   '/api/status-videos': typeof ApiStatusVideosRoute
   '/f/$': typeof FSplatRoute
   '/ler/$slug': typeof LerSlugRoute
@@ -685,28 +694,28 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/devocional-do-dia'
     | '/estudio-render'
+    | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
-    | '/devocional-do-dia'
-    | '/jogar-quiz'
     | '/conta'
+    | '/criar'
+    | '/jogo-carrinho'
+    | '/jogo-memoria'
+    | '/jogo-mimica'
+    | '/jogos'
     | '/lancamentos'
     | '/livro'
     | '/livros'
     | '/musicas'
-    | '/planos'
-    | '/criar'
     | '/palavra'
+    | '/planos'
+    | '/podcast'
     | '/quiz'
-    | '/jogo-carrinho'
-    | '/jogo-mimica'
-    | '/jogo-memoria'
-    | '/jogos'
-    | '/sabedoria'
     | '/ranking-jogo'
     | '/ranking-jogos'
-    | '/podcast'
+    | '/sabedoria'
     | '/sobre'
     | '/admin/banco'
     | '/admin/banners'
@@ -717,22 +726,23 @@ export interface FileRouteTypes {
     | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/acesso'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
-    | '/api/acesso'
-    | '/api/pix'
-    | '/api/sabedoria'
-    | '/api/devocional-quiz'
-    | '/api/quiz-livre'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/devocional-quiz'
+    | '/api/jogos-rank'
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
+    | '/api/pix'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
+    | '/api/quiz-livre'
+    | '/api/sabedoria'
     | '/api/status-videos'
     | '/f/$'
     | '/ler/$slug'
@@ -758,28 +768,28 @@ export interface FileRouteTypes {
     | '/admin/r/$resource/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/devocional-do-dia'
     | '/estudio-render'
+    | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
-    | '/devocional-do-dia'
-    | '/jogar-quiz'
     | '/conta'
+    | '/criar'
+    | '/jogo-carrinho'
+    | '/jogo-memoria'
+    | '/jogo-mimica'
+    | '/jogos'
     | '/lancamentos'
     | '/livro'
     | '/livros'
     | '/musicas'
-    | '/planos'
-    | '/criar'
     | '/palavra'
+    | '/planos'
+    | '/podcast'
     | '/quiz'
-    | '/jogo-carrinho'
-    | '/jogo-mimica'
-    | '/jogo-memoria'
-    | '/jogos'
-    | '/sabedoria'
     | '/ranking-jogo'
     | '/ranking-jogos'
-    | '/podcast'
+    | '/sabedoria'
     | '/sobre'
     | '/admin/banco'
     | '/admin/banners'
@@ -790,22 +800,23 @@ export interface FileRouteTypes {
     | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/acesso'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
-    | '/api/acesso'
-    | '/api/pix'
-    | '/api/sabedoria'
-    | '/api/devocional-quiz'
-    | '/api/quiz-livre'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/devocional-quiz'
+    | '/api/jogos-rank'
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
+    | '/api/pix'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
+    | '/api/quiz-livre'
+    | '/api/sabedoria'
     | '/api/status-videos'
     | '/f/$'
     | '/ler/$slug'
@@ -834,28 +845,28 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_site'
     | '/admin'
+    | '/devocional-do-dia'
     | '/estudio-render'
+    | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
-    | '/devocional-do-dia'
-    | '/jogar-quiz'
     | '/_site/conta'
+    | '/_site/criar'
+    | '/_site/jogo-carrinho'
+    | '/_site/jogo-memoria'
+    | '/_site/jogo-mimica'
+    | '/_site/jogos'
     | '/_site/lancamentos'
     | '/_site/livro'
     | '/_site/livros'
     | '/_site/musicas'
-    | '/_site/planos'
-    | '/_site/criar'
     | '/_site/palavra'
+    | '/_site/planos'
+    | '/_site/podcast'
     | '/_site/quiz'
-    | '/_site/jogo-carrinho'
-    | '/_site/jogo-mimica'
-    | '/_site/jogo-memoria'
-    | '/_site/jogos'
-    | '/_site/sabedoria'
     | '/_site/ranking-jogo'
     | '/_site/ranking-jogos'
-    | '/_site/podcast'
+    | '/_site/sabedoria'
     | '/_site/sobre'
     | '/admin/banco'
     | '/admin/banners'
@@ -866,22 +877,23 @@ export interface FileRouteTypes {
     | '/admin/estudio'
     | '/admin/livros'
     | '/admin/notificacoes'
+    | '/api/acesso'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
-    | '/api/acesso'
-    | '/api/pix'
-    | '/api/sabedoria'
-    | '/api/devocional-quiz'
-    | '/api/quiz-livre'
     | '/api/banco'
     | '/api/banco-auto'
+    | '/api/devocional-quiz'
+    | '/api/jogos-rank'
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
+    | '/api/pix'
     | '/api/postagem-auto'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
+    | '/api/quiz-livre'
+    | '/api/sabedoria'
     | '/api/status-videos'
     | '/f/$'
     | '/ler/$slug'
@@ -911,27 +923,28 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   SiteRoute: typeof SiteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  DevocionalDoDiaRoute: typeof DevocionalDoDiaRoute
   EstudioRenderRoute: typeof EstudioRenderRoute
+  JogarQuizRoute: typeof JogarQuizRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
-  DevocionalDoDiaRoute: typeof DevocionalDoDiaRoute
-  JogarQuizRoute: typeof JogarQuizRoute
+  ApiAcessoRoute: typeof ApiAcessoRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
-  ApiAcessoRoute: typeof ApiAcessoRoute
-  ApiPixRoute: typeof ApiPixRoute
-  ApiSabedoriaRoute: typeof ApiSabedoriaRoute
-  ApiDevocionalQuizRoute: typeof ApiDevocionalQuizRoute
-  ApiQuizLivreRoute: typeof ApiQuizLivreRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
+  ApiDevocionalQuizRoute: typeof ApiDevocionalQuizRoute
+  ApiJogosRankRoute: typeof ApiJogosRankRoute
   ApiMpWebhookRoute: typeof ApiMpWebhookRoute
   ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
+  ApiPixRoute: typeof ApiPixRoute
   ApiPostagemAutoRoute: typeof ApiPostagemAutoRoute
   ApiPushRoute: typeof ApiPushRoute
   ApiPushAdminRoute: typeof ApiPushAdminRoute
   ApiPushCronRoute: typeof ApiPushCronRoute
+  ApiQuizLivreRoute: typeof ApiQuizLivreRoute
+  ApiSabedoriaRoute: typeof ApiSabedoriaRoute
   ApiStatusVideosRoute: typeof ApiStatusVideosRoute
   FSplatRoute: typeof FSplatRoute
   LerSlugRoute: typeof LerSlugRoute
@@ -953,11 +966,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/devocional-do-dia': {
+      id: '/devocional-do-dia'
+      path: '/devocional-do-dia'
+      fullPath: '/devocional-do-dia'
+      preLoaderRoute: typeof DevocionalDoDiaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/estudio-render': {
       id: '/estudio-render'
       path: '/estudio-render'
       fullPath: '/estudio-render'
       preLoaderRoute: typeof EstudioRenderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/jogar-quiz': {
+      id: '/jogar-quiz'
+      path: '/jogar-quiz'
+      fullPath: '/jogar-quiz'
+      preLoaderRoute: typeof JogarQuizRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -974,20 +1001,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VersiculoDoDiaRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/devocional-do-dia': {
-      id: '/devocional-do-dia'
-      path: '/devocional-do-dia'
-      fullPath: '/devocional-do-dia'
-      preLoaderRoute: typeof DevocionalDoDiaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/jogar-quiz': {
-      id: '/jogar-quiz'
-      path: '/jogar-quiz'
-      fullPath: '/jogar-quiz'
-      preLoaderRoute: typeof JogarQuizRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_site/': {
       id: '/_site/'
       path: '/'
@@ -1000,6 +1013,41 @@ declare module '@tanstack/react-router' {
       path: '/conta'
       fullPath: '/conta'
       preLoaderRoute: typeof SiteContaRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/criar': {
+      id: '/_site/criar'
+      path: '/criar'
+      fullPath: '/criar'
+      preLoaderRoute: typeof SiteCriarRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-carrinho': {
+      id: '/_site/jogo-carrinho'
+      path: '/jogo-carrinho'
+      fullPath: '/jogo-carrinho'
+      preLoaderRoute: typeof SiteJogoCarrinhoRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-memoria': {
+      id: '/_site/jogo-memoria'
+      path: '/jogo-memoria'
+      fullPath: '/jogo-memoria'
+      preLoaderRoute: typeof SiteJogoMemoriaRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-mimica': {
+      id: '/_site/jogo-mimica'
+      path: '/jogo-mimica'
+      fullPath: '/jogo-mimica'
+      preLoaderRoute: typeof SiteJogoMimicaRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogos': {
+      id: '/_site/jogos'
+      path: '/jogos'
+      fullPath: '/jogos'
+      preLoaderRoute: typeof SiteJogosRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/lancamentos': {
@@ -1030,20 +1078,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteMusicasRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/_site/planos': {
-      id: '/_site/planos'
-      path: '/planos'
-      fullPath: '/planos'
-      preLoaderRoute: typeof SitePlanosRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/criar': {
-      id: '/_site/criar'
-      path: '/criar'
-      fullPath: '/criar'
-      preLoaderRoute: typeof SiteCriarRouteImport
-      parentRoute: typeof SiteRoute
-    }
     '/_site/palavra': {
       id: '/_site/palavra'
       path: '/palavra'
@@ -1051,46 +1085,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitePalavraRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/planos': {
+      id: '/_site/planos'
+      path: '/planos'
+      fullPath: '/planos'
+      preLoaderRoute: typeof SitePlanosRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/podcast': {
+      id: '/_site/podcast'
+      path: '/podcast'
+      fullPath: '/podcast'
+      preLoaderRoute: typeof SitePodcastRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/quiz': {
       id: '/_site/quiz'
       path: '/quiz'
       fullPath: '/quiz'
       preLoaderRoute: typeof SiteQuizRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/jogo-carrinho': {
-      id: '/_site/jogo-carrinho'
-      path: '/jogo-carrinho'
-      fullPath: '/jogo-carrinho'
-      preLoaderRoute: typeof SiteJogoCarrinhoRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/jogo-mimica': {
-      id: '/_site/jogo-mimica'
-      path: '/jogo-mimica'
-      fullPath: '/jogo-mimica'
-      preLoaderRoute: typeof SiteJogoMimicaRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/jogo-memoria': {
-      id: '/_site/jogo-memoria'
-      path: '/jogo-memoria'
-      fullPath: '/jogo-memoria'
-      preLoaderRoute: typeof SiteJogoMemoriaRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/jogos': {
-      id: '/_site/jogos'
-      path: '/jogos'
-      fullPath: '/jogos'
-      preLoaderRoute: typeof SiteJogosRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/sabedoria': {
-      id: '/_site/sabedoria'
-      path: '/sabedoria'
-      fullPath: '/sabedoria'
-      preLoaderRoute: typeof SiteSabedoriaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/ranking-jogo': {
@@ -1107,11 +1120,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteRankingJogosRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/_site/podcast': {
-      id: '/_site/podcast'
-      path: '/podcast'
-      fullPath: '/podcast'
-      preLoaderRoute: typeof SitePodcastRouteImport
+    '/_site/sabedoria': {
+      id: '/_site/sabedoria'
+      path: '/sabedoria'
+      fullPath: '/sabedoria'
+      preLoaderRoute: typeof SiteSabedoriaRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/sobre': {
@@ -1191,6 +1204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminNotificacoesRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/api/acesso': {
+      id: '/api/acesso'
+      path: '/api/acesso'
+      fullPath: '/api/acesso'
+      preLoaderRoute: typeof ApiAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin-alertas': {
       id: '/api/admin-alertas'
       path: '/api/admin-alertas'
@@ -1212,41 +1232,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAssinarRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/acesso': {
-      id: '/api/acesso'
-      path: '/api/acesso'
-      fullPath: '/api/acesso'
-      preLoaderRoute: typeof ApiAcessoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/pix': {
-      id: '/api/pix'
-      path: '/api/pix'
-      fullPath: '/api/pix'
-      preLoaderRoute: typeof ApiPixRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/sabedoria': {
-      id: '/api/sabedoria'
-      path: '/api/sabedoria'
-      fullPath: '/api/sabedoria'
-      preLoaderRoute: typeof ApiSabedoriaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/devocional-quiz': {
-      id: '/api/devocional-quiz'
-      path: '/api/devocional-quiz'
-      fullPath: '/api/devocional-quiz'
-      preLoaderRoute: typeof ApiDevocionalQuizRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/quiz-livre': {
-      id: '/api/quiz-livre'
-      path: '/api/quiz-livre'
-      fullPath: '/api/quiz-livre'
-      preLoaderRoute: typeof ApiQuizLivreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/banco': {
       id: '/api/banco'
       path: '/api/banco'
@@ -1261,6 +1246,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBancoAutoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/devocional-quiz': {
+      id: '/api/devocional-quiz'
+      path: '/api/devocional-quiz'
+      fullPath: '/api/devocional-quiz'
+      preLoaderRoute: typeof ApiDevocionalQuizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jogos-rank': {
+      id: '/api/jogos-rank'
+      path: '/api/jogos-rank'
+      fullPath: '/api/jogos-rank'
+      preLoaderRoute: typeof ApiJogosRankRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mp-webhook': {
       id: '/api/mp-webhook'
       path: '/api/mp-webhook'
@@ -1273,6 +1272,13 @@ declare module '@tanstack/react-router' {
       path: '/api/novo-cadastro'
       fullPath: '/api/novo-cadastro'
       preLoaderRoute: typeof ApiNovoCadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pix': {
+      id: '/api/pix'
+      path: '/api/pix'
+      fullPath: '/api/pix'
+      preLoaderRoute: typeof ApiPixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/postagem-auto': {
@@ -1301,6 +1307,20 @@ declare module '@tanstack/react-router' {
       path: '/api/push-cron'
       fullPath: '/api/push-cron'
       preLoaderRoute: typeof ApiPushCronRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/quiz-livre': {
+      id: '/api/quiz-livre'
+      path: '/api/quiz-livre'
+      fullPath: '/api/quiz-livre'
+      preLoaderRoute: typeof ApiQuizLivreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/sabedoria': {
+      id: '/api/sabedoria'
+      path: '/api/sabedoria'
+      fullPath: '/api/sabedoria'
+      preLoaderRoute: typeof ApiSabedoriaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/status-videos': {
@@ -1462,22 +1482,22 @@ declare module '@tanstack/react-router' {
 
 interface SiteRouteChildren {
   SiteContaRoute: typeof SiteContaRoute
+  SiteCriarRoute: typeof SiteCriarRoute
+  SiteJogoCarrinhoRoute: typeof SiteJogoCarrinhoRoute
+  SiteJogoMemoriaRoute: typeof SiteJogoMemoriaRoute
+  SiteJogoMimicaRoute: typeof SiteJogoMimicaRoute
+  SiteJogosRoute: typeof SiteJogosRoute
   SiteLancamentosRoute: typeof SiteLancamentosRoute
   SiteLivroRoute: typeof SiteLivroRoute
   SiteLivrosRoute: typeof SiteLivrosRoute
   SiteMusicasRoute: typeof SiteMusicasRoute
-  SitePlanosRoute: typeof SitePlanosRoute
-  SiteCriarRoute: typeof SiteCriarRoute
   SitePalavraRoute: typeof SitePalavraRoute
+  SitePlanosRoute: typeof SitePlanosRoute
+  SitePodcastRoute: typeof SitePodcastRoute
   SiteQuizRoute: typeof SiteQuizRoute
-  SiteJogoCarrinhoRoute: typeof SiteJogoCarrinhoRoute
-  SiteJogoMimicaRoute: typeof SiteJogoMimicaRoute
-  SiteJogoMemoriaRoute: typeof SiteJogoMemoriaRoute
-  SiteJogosRoute: typeof SiteJogosRoute
-  SiteSabedoriaRoute: typeof SiteSabedoriaRoute
   SiteRankingJogoRoute: typeof SiteRankingJogoRoute
   SiteRankingJogosRoute: typeof SiteRankingJogosRoute
-  SitePodcastRoute: typeof SitePodcastRoute
+  SiteSabedoriaRoute: typeof SiteSabedoriaRoute
   SiteSobreRoute: typeof SiteSobreRoute
   SiteIndexRoute: typeof SiteIndexRoute
   SiteBlogSlugRoute: typeof SiteBlogSlugRoute
@@ -1497,22 +1517,22 @@ interface SiteRouteChildren {
 
 const SiteRouteChildren: SiteRouteChildren = {
   SiteContaRoute: SiteContaRoute,
+  SiteCriarRoute: SiteCriarRoute,
+  SiteJogoCarrinhoRoute: SiteJogoCarrinhoRoute,
+  SiteJogoMemoriaRoute: SiteJogoMemoriaRoute,
+  SiteJogoMimicaRoute: SiteJogoMimicaRoute,
+  SiteJogosRoute: SiteJogosRoute,
   SiteLancamentosRoute: SiteLancamentosRoute,
   SiteLivroRoute: SiteLivroRoute,
   SiteLivrosRoute: SiteLivrosRoute,
   SiteMusicasRoute: SiteMusicasRoute,
-  SitePlanosRoute: SitePlanosRoute,
-  SiteCriarRoute: SiteCriarRoute,
   SitePalavraRoute: SitePalavraRoute,
+  SitePlanosRoute: SitePlanosRoute,
+  SitePodcastRoute: SitePodcastRoute,
   SiteQuizRoute: SiteQuizRoute,
-  SiteJogoCarrinhoRoute: SiteJogoCarrinhoRoute,
-  SiteJogoMimicaRoute: SiteJogoMimicaRoute,
-  SiteJogoMemoriaRoute: SiteJogoMemoriaRoute,
-  SiteJogosRoute: SiteJogosRoute,
-  SiteSabedoriaRoute: SiteSabedoriaRoute,
   SiteRankingJogoRoute: SiteRankingJogoRoute,
   SiteRankingJogosRoute: SiteRankingJogosRoute,
-  SitePodcastRoute: SitePodcastRoute,
+  SiteSabedoriaRoute: SiteSabedoriaRoute,
   SiteSobreRoute: SiteSobreRoute,
   SiteIndexRoute: SiteIndexRoute,
   SiteBlogSlugRoute: SiteBlogSlugRoute,
@@ -1575,27 +1595,28 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   SiteRoute: SiteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  DevocionalDoDiaRoute: DevocionalDoDiaRoute,
   EstudioRenderRoute: EstudioRenderRoute,
+  JogarQuizRoute: JogarQuizRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
-  DevocionalDoDiaRoute: DevocionalDoDiaRoute,
-  JogarQuizRoute: JogarQuizRoute,
+  ApiAcessoRoute: ApiAcessoRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiAssinarRoute: ApiAssinarRoute,
-  ApiAcessoRoute: ApiAcessoRoute,
-  ApiPixRoute: ApiPixRoute,
-  ApiSabedoriaRoute: ApiSabedoriaRoute,
-  ApiDevocionalQuizRoute: ApiDevocionalQuizRoute,
-  ApiQuizLivreRoute: ApiQuizLivreRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,
+  ApiDevocionalQuizRoute: ApiDevocionalQuizRoute,
+  ApiJogosRankRoute: ApiJogosRankRoute,
   ApiMpWebhookRoute: ApiMpWebhookRoute,
   ApiNovoCadastroRoute: ApiNovoCadastroRoute,
+  ApiPixRoute: ApiPixRoute,
   ApiPostagemAutoRoute: ApiPostagemAutoRoute,
   ApiPushRoute: ApiPushRoute,
   ApiPushAdminRoute: ApiPushAdminRoute,
   ApiPushCronRoute: ApiPushCronRoute,
+  ApiQuizLivreRoute: ApiQuizLivreRoute,
+  ApiSabedoriaRoute: ApiSabedoriaRoute,
   ApiStatusVideosRoute: ApiStatusVideosRoute,
   FSplatRoute: FSplatRoute,
   LerSlugRoute: LerSlugRoute,
