@@ -19,9 +19,12 @@ import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SiteContaRouteImport } from './routes/_site/conta'
 import { Route as SiteCriarRouteImport } from './routes/_site/criar'
+import { Route as SiteJogo7ErrosRouteImport } from './routes/_site/jogo-7-erros'
+import { Route as SiteJogoAventuraRouteImport } from './routes/_site/jogo-aventura'
 import { Route as SiteJogoCarrinhoRouteImport } from './routes/_site/jogo-carrinho'
 import { Route as SiteJogoMemoriaRouteImport } from './routes/_site/jogo-memoria'
 import { Route as SiteJogoMimicaRouteImport } from './routes/_site/jogo-mimica'
+import { Route as SiteJogoTabuleiroRouteImport } from './routes/_site/jogo-tabuleiro'
 import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
 import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
 import { Route as SiteLivroRouteImport } from './routes/_site/livro'
@@ -46,6 +49,7 @@ import { Route as AdminEstudioRouteImport } from './routes/admin/estudio'
 import { Route as AdminLivrosRouteImport } from './routes/admin/livros'
 import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
+import { Route as ApiAdminAgendarRouteImport } from './routes/api/admin-agendar'
 import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
 import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
 import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
@@ -134,6 +138,16 @@ const SiteCriarRoute = SiteCriarRouteImport.update({
   path: '/criar',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteJogo7ErrosRoute = SiteJogo7ErrosRouteImport.update({
+  id: '/jogo-7-erros',
+  path: '/jogo-7-erros',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoAventuraRoute = SiteJogoAventuraRouteImport.update({
+  id: '/jogo-aventura',
+  path: '/jogo-aventura',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteJogoCarrinhoRoute = SiteJogoCarrinhoRouteImport.update({
   id: '/jogo-carrinho',
   path: '/jogo-carrinho',
@@ -147,6 +161,11 @@ const SiteJogoMemoriaRoute = SiteJogoMemoriaRouteImport.update({
 const SiteJogoMimicaRoute = SiteJogoMimicaRouteImport.update({
   id: '/jogo-mimica',
   path: '/jogo-mimica',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteJogoTabuleiroRoute = SiteJogoTabuleiroRouteImport.update({
+  id: '/jogo-tabuleiro',
+  path: '/jogo-tabuleiro',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteJogosRoute = SiteJogosRouteImport.update({
@@ -267,6 +286,11 @@ const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
 const ApiAcessoRoute = ApiAcessoRouteImport.update({
   id: '/api/acesso',
   path: '/api/acesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminAgendarRoute = ApiAdminAgendarRouteImport.update({
+  id: '/api/admin-agendar',
+  path: '/api/admin-agendar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminAlertasRoute = ApiAdminAlertasRouteImport.update({
@@ -470,9 +494,12 @@ export interface FileRoutesByFullPath {
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/conta': typeof SiteContaRoute
   '/criar': typeof SiteCriarRoute
+  '/jogo-7-erros': typeof SiteJogo7ErrosRoute
+  '/jogo-aventura': typeof SiteJogoAventuraRoute
   '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/jogo-tabuleiro': typeof SiteJogoTabuleiroRoute
   '/jogos': typeof SiteJogosRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -496,6 +523,7 @@ export interface FileRoutesByFullPath {
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
@@ -544,9 +572,12 @@ export interface FileRoutesByTo {
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/conta': typeof SiteContaRoute
   '/criar': typeof SiteCriarRoute
+  '/jogo-7-erros': typeof SiteJogo7ErrosRoute
+  '/jogo-aventura': typeof SiteJogoAventuraRoute
   '/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/jogo-tabuleiro': typeof SiteJogoTabuleiroRoute
   '/jogos': typeof SiteJogosRoute
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
@@ -570,6 +601,7 @@ export interface FileRoutesByTo {
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
@@ -622,9 +654,12 @@ export interface FileRoutesById {
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
   '/_site/conta': typeof SiteContaRoute
   '/_site/criar': typeof SiteCriarRoute
+  '/_site/jogo-7-erros': typeof SiteJogo7ErrosRoute
+  '/_site/jogo-aventura': typeof SiteJogoAventuraRoute
   '/_site/jogo-carrinho': typeof SiteJogoCarrinhoRoute
   '/_site/jogo-memoria': typeof SiteJogoMemoriaRoute
   '/_site/jogo-mimica': typeof SiteJogoMimicaRoute
+  '/_site/jogo-tabuleiro': typeof SiteJogoTabuleiroRoute
   '/_site/jogos': typeof SiteJogosRoute
   '/_site/lancamentos': typeof SiteLancamentosRoute
   '/_site/livro': typeof SiteLivroRoute
@@ -648,6 +683,7 @@ export interface FileRoutesById {
   '/admin/livros': typeof AdminLivrosRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
+  '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
   '/api/assinar': typeof ApiAssinarRoute
@@ -701,9 +737,12 @@ export interface FileRouteTypes {
     | '/versiculo-do-dia'
     | '/conta'
     | '/criar'
+    | '/jogo-7-erros'
+    | '/jogo-aventura'
     | '/jogo-carrinho'
     | '/jogo-memoria'
     | '/jogo-mimica'
+    | '/jogo-tabuleiro'
     | '/jogos'
     | '/lancamentos'
     | '/livro'
@@ -727,6 +766,7 @@ export interface FileRouteTypes {
     | '/admin/livros'
     | '/admin/notificacoes'
     | '/api/acesso'
+    | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
@@ -775,9 +815,12 @@ export interface FileRouteTypes {
     | '/versiculo-do-dia'
     | '/conta'
     | '/criar'
+    | '/jogo-7-erros'
+    | '/jogo-aventura'
     | '/jogo-carrinho'
     | '/jogo-memoria'
     | '/jogo-mimica'
+    | '/jogo-tabuleiro'
     | '/jogos'
     | '/lancamentos'
     | '/livro'
@@ -801,6 +844,7 @@ export interface FileRouteTypes {
     | '/admin/livros'
     | '/admin/notificacoes'
     | '/api/acesso'
+    | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
@@ -852,9 +896,12 @@ export interface FileRouteTypes {
     | '/versiculo-do-dia'
     | '/_site/conta'
     | '/_site/criar'
+    | '/_site/jogo-7-erros'
+    | '/_site/jogo-aventura'
     | '/_site/jogo-carrinho'
     | '/_site/jogo-memoria'
     | '/_site/jogo-mimica'
+    | '/_site/jogo-tabuleiro'
     | '/_site/jogos'
     | '/_site/lancamentos'
     | '/_site/livro'
@@ -878,6 +925,7 @@ export interface FileRouteTypes {
     | '/admin/livros'
     | '/admin/notificacoes'
     | '/api/acesso'
+    | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
     | '/api/assinar'
@@ -929,6 +977,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   VersiculoDoDiaRoute: typeof VersiculoDoDiaRoute
   ApiAcessoRoute: typeof ApiAcessoRoute
+  ApiAdminAgendarRoute: typeof ApiAdminAgendarRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
@@ -1022,6 +1071,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteCriarRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/jogo-7-erros': {
+      id: '/_site/jogo-7-erros'
+      path: '/jogo-7-erros'
+      fullPath: '/jogo-7-erros'
+      preLoaderRoute: typeof SiteJogo7ErrosRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-aventura': {
+      id: '/_site/jogo-aventura'
+      path: '/jogo-aventura'
+      fullPath: '/jogo-aventura'
+      preLoaderRoute: typeof SiteJogoAventuraRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/jogo-carrinho': {
       id: '/_site/jogo-carrinho'
       path: '/jogo-carrinho'
@@ -1041,6 +1104,13 @@ declare module '@tanstack/react-router' {
       path: '/jogo-mimica'
       fullPath: '/jogo-mimica'
       preLoaderRoute: typeof SiteJogoMimicaRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/jogo-tabuleiro': {
+      id: '/_site/jogo-tabuleiro'
+      path: '/jogo-tabuleiro'
+      fullPath: '/jogo-tabuleiro'
+      preLoaderRoute: typeof SiteJogoTabuleiroRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/jogos': {
@@ -1209,6 +1279,13 @@ declare module '@tanstack/react-router' {
       path: '/api/acesso'
       fullPath: '/api/acesso'
       preLoaderRoute: typeof ApiAcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-agendar': {
+      id: '/api/admin-agendar'
+      path: '/api/admin-agendar'
+      fullPath: '/api/admin-agendar'
+      preLoaderRoute: typeof ApiAdminAgendarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin-alertas': {
@@ -1483,9 +1560,12 @@ declare module '@tanstack/react-router' {
 interface SiteRouteChildren {
   SiteContaRoute: typeof SiteContaRoute
   SiteCriarRoute: typeof SiteCriarRoute
+  SiteJogo7ErrosRoute: typeof SiteJogo7ErrosRoute
+  SiteJogoAventuraRoute: typeof SiteJogoAventuraRoute
   SiteJogoCarrinhoRoute: typeof SiteJogoCarrinhoRoute
   SiteJogoMemoriaRoute: typeof SiteJogoMemoriaRoute
   SiteJogoMimicaRoute: typeof SiteJogoMimicaRoute
+  SiteJogoTabuleiroRoute: typeof SiteJogoTabuleiroRoute
   SiteJogosRoute: typeof SiteJogosRoute
   SiteLancamentosRoute: typeof SiteLancamentosRoute
   SiteLivroRoute: typeof SiteLivroRoute
@@ -1518,9 +1598,12 @@ interface SiteRouteChildren {
 const SiteRouteChildren: SiteRouteChildren = {
   SiteContaRoute: SiteContaRoute,
   SiteCriarRoute: SiteCriarRoute,
+  SiteJogo7ErrosRoute: SiteJogo7ErrosRoute,
+  SiteJogoAventuraRoute: SiteJogoAventuraRoute,
   SiteJogoCarrinhoRoute: SiteJogoCarrinhoRoute,
   SiteJogoMemoriaRoute: SiteJogoMemoriaRoute,
   SiteJogoMimicaRoute: SiteJogoMimicaRoute,
+  SiteJogoTabuleiroRoute: SiteJogoTabuleiroRoute,
   SiteJogosRoute: SiteJogosRoute,
   SiteLancamentosRoute: SiteLancamentosRoute,
   SiteLivroRoute: SiteLivroRoute,
@@ -1601,6 +1684,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   VersiculoDoDiaRoute: VersiculoDoDiaRoute,
   ApiAcessoRoute: ApiAcessoRoute,
+  ApiAdminAgendarRoute: ApiAdminAgendarRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
   ApiAssinarRoute: ApiAssinarRoute,

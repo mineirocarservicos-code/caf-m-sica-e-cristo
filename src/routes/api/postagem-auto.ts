@@ -50,6 +50,22 @@ export const Route = createFileRoute("/api/postagem-auto")({
             case "done":
               await m.finish(String(b.slot), true, { ...(b.mediaId ? { mediaId: b.mediaId } : {}), ...(b.kind ? { kind: b.kind } : {}) }, origin);
               return json({ ok: true });
+            case "fila": {
+              // pedidos do Estúdio esperando o Claude agendar no Metricool
+              const f = await import("@/lib/fila.server");
+              return json({ pedidos: await f.pendentes(origin) });
+            }
+            case "fila-marcar": {
+              const f = await import("@/lib/fila.server");
+              const x = b as unknown as { id?: string; status?: string; metricoolId?: string; erro?: string; agendadoPara?: string };
+              await f.marcar(String(x.id ?? ""), {
+                status: x.status as never,
+                ...(x.metricoolId ? { metricoolId: x.metricoolId } : {}),
+                ...(x.erro ? { erro: x.erro } : {}),
+                ...(x.agendadoPara ? { agendadoPara: x.agendadoPara } : {}),
+              });
+              return json({ ok: true });
+            }
             case "fail":
               await m.finish(String(b.slot), false, { error: b.error ?? "erro" }, origin);
               return json({ ok: true });

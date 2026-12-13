@@ -1,0 +1,34 @@
+name: Fila do Estúdio (Metricool)
+
+# Disparado pelo Claude (tarefa agendada de hora em hora): lista os posts que os admins
+# programaram no Estúdio e, depois de agendar no Metricool, marca cada um como agendado.
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "listar ou marcar"
+        required: true
+        default: "listar"
+      dados:
+        description: "JSON com os pedidos a marcar (só para marcar)"
+        required: false
+        default: "[]"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  fila:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fila
+        env:
+          ACAO: ${{ inputs.acao }}
+          DADOS: ${{ inputs.dados }}
+        run: node scripts/auto-post/fila.mjs

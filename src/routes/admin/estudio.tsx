@@ -632,6 +632,7 @@ function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: stri
   const [error, setError] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const cvRef = useRef<HTMLCanvasElement | null>(null);
+  const isAdmin = useContext(AdminCtx);
 
   // monta a cena e já começa a gerar o vídeo
   useEffect(() => {
@@ -813,9 +814,236 @@ function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: stri
           </button>
         </div>
       </div>
+      {isAdmin && (video || png || fallback) && (
+        <ProgramarPost video={video} image={png ?? fallback} legendaInicial={scene.share} titulo={scene.reference || scene.kicker} />
+      )}
       {!video && prepared && !fallback && <p className="flex items-center justify-center gap-1 text-xs text-[var(--muted-ink)]"><Play size={12} /> O vídeo libera quando terminar de preparar. O PNG já pode baixar.</p>}
       {error && <p className="mt-2 text-sm font-semibold text-red-700">{error}</p>}
       {msg && <p className="mt-2 text-sm font-semibold">{msg}</p>}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- programar no Metricool (só admin)
+
+const REDES_POST = [
+  { id: "instagram", nome: "Instagram", soVideo: false },
+  { id: "tiktok", nome: "TikTok", soVideo: false },
+  { id: "facebook", nome: "Facebook", soVideo: false },
+  { id: "youtube", nome: "YouTube Shorts", soVideo: true },
+] as const;
+
+type PedidoFila = {
+  id: string;
+  quando: string;
+  redes: string[];
+  titulo: string;
+  status: "pendente" | "agendado" | "erro" | "cancelado";
+  agendadoPara?: string;
+  erro?: string;
+};
+
+async function agendarApi(method: "GET" | "POST", body?: unknown) {
+  const { data } = await db().auth.getSession();
+  const res = await fetch("/api/admin-agendar", {
+    method,
+    headers: { authorization: `Bearer ${data.session?.access_token ?? ""}`, "content-type": "application/json" },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: string };
+  if (!res.ok) throw new Error(json.error ?? "Não foi possível agora.");
+  return json;
+}
+
+function hojeBrasilia() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false,
+  }).formatToParts(new Date());
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  const prox = (Number(g("hour")) + 1) % 24;
+  return { dia: `${g("year")}-${g("month")}-${g("day")}`, hora: `${String(prox).padStart(2, "0")}:00` };
+}
+
+function quandoTexto(p: PedidoFila) {
+  const q = p.agendadoPara ?? p.quando;
+  if (q === "agora") return "Publicar agora";
+  const m = q.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return m ? `${m[3]}/${m[2]} às ${m[4]}h${m[5]}` : q;
+}
+
+const STATUS_TEXTO: Record<PedidoFila["status"], string> = {
+  pendente: "⏳ Na fila (agendo em até 1 hora)",
+  agendado: "✅ Agendado no Metricool",
+  erro: "⚠️ Não deu certo",
+  cancelado: "Cancelado",
+};
+
+function ProgramarPost({ video, image, legendaInicial, titulo }: { video: Blob | null; image: Blob | null; legendaInicial: string; titulo: string }) {
+  const [aberto, setAberto] = useState(false);
+  const [modo, setModo] = useState<"agora" | "programar">("programar");
+  const inicio = useMemo(hojeBrasilia, []);
+  const [dia, setDia] = useState(inicio.dia);
+  const [hora, setHora] = useState(inicio.hora);
+  const [usarVideo, setUsarVideo] = useState(!!video);
+  const [redes, setRedes] = useState<string[]>(["instagram", "tiktok"]);
+  const [legenda, setLegenda] = useState(legendaInicial);
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const fila = useQuery({
+    queryKey: ["fila-metricool"],
+    queryFn: () => agendarApi("GET") as Promise<{ pedidos: PedidoFila[] }>,
+    enabled: aberto,
+  });
+
+  useEffect(() => setUsarVideo(!!video), [video]);
+  useEffect(() => setLegenda(legendaInicial), [legendaInicial]);
+
+  const arquivo = usarVideo && video ? video : image;
+  const ehVideo = usarVideo && !!video;
+  const redesValidas = redes.filter((r) => ehVideo || !REDES_POST.find((x) => x.id === r)?.soVideo);
+
+  const enviar = async () => {
+    setAviso(null);
+    if (!arquivo) return setAviso({ ok: false, texto: "O vídeo ainda está sendo preparado." });
+    if (!redesValidas.length) return setAviso({ ok: false, texto: "Marque pelo menos uma rede social." });
+    if (modo === "programar" && (!dia || !hora)) return setAviso({ ok: false, texto: "Escolha o dia e o horário." });
+    setEnviando(true);
+    try {
+      const ext = ehVideo ? "mp4" : "png";
+      const { id, url } = (await agendarApi("POST", { action: "envio", ext })) as { id: string; url: string };
+      const put = await fetch(url, {
+        method: "PUT",
+        headers: { "content-type": ehVideo ? "video/mp4" : "image/png", "x-upsert": "true" },
+        body: arquivo,
+      });
+      if (!put.ok) throw new Error("Não consegui enviar o arquivo. Tente de novo.");
+      await agendarApi("POST", {
+        action: "criar",
+        id,
+        ext,
+        quando: modo === "agora" ? "agora" : `${dia}T${hora}`,
+        redes: redesValidas,
+        legenda,
+        titulo,
+      });
+      setAviso({
+        ok: true,
+        texto:
+          modo === "agora"
+            ? "Recebido! ☕ Vou publicar em até 1 hora nas redes marcadas."
+            : `Recebido! ☕ Vou agendar no Metricool para ${dia.split("-").reverse().slice(0, 2).join("/")} às ${hora}.`,
+      });
+      void fila.refetch();
+    } catch (e) {
+      setAviso({ ok: false, texto: e instanceof Error ? e.message : "Não foi possível agora." });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  if (!aberto) {
+    return (
+      <button type="button" onClick={() => setAberto(true)} className="btn-studio mt-2 w-full">
+        <CalendarClock size={18} /> Programar post automático
+      </button>
+    );
+  }
+
+  const chip = (ativo: boolean) =>
+    `rounded-full px-3 py-2 text-sm font-bold ${ativo ? "bg-[var(--accent,#c9a14a)] text-black" : "bg-[var(--surface-3)] text-[var(--text)]"}`;
+
+  return (
+    <div className="mt-3 grid gap-3 rounded-2xl border border-white/10 p-3">
+      <p className="flex items-center gap-2 font-extrabold">
+        <CalendarClock size={18} /> Programar post automático
+      </p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" onClick={() => setModo("agora")} className={chip(modo === "agora")}>
+          Publicar agora
+        </button>
+        <button type="button" onClick={() => setModo("programar")} className={chip(modo === "programar")}>
+          Programar
+        </button>
+      </div>
+
+      {modo === "programar" && (
+        <div className="grid grid-cols-2 gap-2">
+          <label className="grid gap-1 text-xs font-bold">
+            Dia
+            <input type="date" value={dia} min={inicio.dia} onChange={(e) => setDia(e.target.value)} className="rounded-xl bg-[var(--surface-3)] p-2 text-base" />
+          </label>
+          <label className="grid gap-1 text-xs font-bold">
+            Horário
+            <input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="rounded-xl bg-[var(--surface-3)] p-2 text-base" />
+          </label>
+        </div>
+      )}
+
+      {video && image && (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setUsarVideo(true)} className={chip(usarVideo)}>
+            Vídeo
+          </button>
+          <button type="button" onClick={() => setUsarVideo(false)} className={chip(!usarVideo)}>
+            Imagem
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-1">
+        <p className="text-xs font-bold">Onde publicar</p>
+        {REDES_POST.map((r) => {
+          const bloqueada = r.soVideo && !ehVideo;
+          return (
+            <label key={r.id} className={`flex items-center gap-2 rounded-xl bg-[var(--surface-3)] px-3 py-2 ${bloqueada ? "opacity-40" : ""}`}>
+              <input
+                type="checkbox"
+                className="h-5 w-5"
+                disabled={bloqueada}
+                checked={redes.includes(r.id) && !bloqueada}
+                onChange={(e) => setRedes((x) => (e.target.checked ? [...x, r.id] : x.filter((y) => y !== r.id)))}
+              />
+              <span className="font-bold">{r.nome}</span>
+              {bloqueada && <span className="text-xs">(só vídeo)</span>}
+            </label>
+          );
+        })}
+      </div>
+
+      <label className="grid gap-1 text-xs font-bold">
+        Legenda
+        <textarea value={legenda} onChange={(e) => setLegenda(e.target.value)} rows={5} className="rounded-xl bg-[var(--surface-3)] p-2 text-sm font-normal" />
+      </label>
+
+      <button type="button" disabled={enviando || !arquivo} onClick={() => void enviar()} className="btn-studio">
+        {enviando ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />} {enviando ? "Enviando…" : "Enviar"}
+      </button>
+      {aviso && <p className={`text-sm font-semibold ${aviso.ok ? "" : "text-red-500"}`}>{aviso.texto}</p>}
+
+      {!!fila.data?.pedidos?.length && (
+        <div className="grid gap-1">
+          <p className="text-xs font-bold">Últimos pedidos</p>
+          {fila.data.pedidos.slice(0, 6).map((p) => (
+            <div key={p.id} className="rounded-xl bg-[var(--surface-3)] px-3 py-2 text-xs">
+              <p className="font-bold">{p.titulo || "Post"} · {quandoTexto(p)}</p>
+              <p>{p.redes.join(", ")} · {STATUS_TEXTO[p.status]}{p.erro ? ` (${p.erro})` : ""}</p>
+              {p.status === "pendente" && (
+                <button
+                  type="button"
+                  className="mt-1 underline"
+                  onClick={() => void agendarApi("POST", { action: "cancelar", id: p.id }).then(() => fila.refetch())}
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={() => setAberto(false)} className="text-xs underline">
+        Fechar
+      </button>
     </div>
   );
 }
