@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { proximaMensagemAmor } from "@/lib/mensagensAmor";
+import { proximaMensagemAmor, type MensagemAmor } from "@/lib/mensagensAmor";
+import { MensagemJogo } from "@/components/site/MensagemJogo";
 import { OuvirButton } from "@/components/site/OuvirButton";
 import { pararFala } from "@/lib/falar";
 import { desempenhoCorrida } from "@/lib/desempenho";
@@ -193,7 +194,7 @@ function Carrinho() {
   const [count, setCount] = useState<string>("3");
   const [lifeInfo, setLifeInfo] = useState({ lives: 0, level: 1 });
   const [infoOpen, setInfoOpen] = useState(false);
-  const [kid, setKid] = useState<{ ref: string; verse: string; tip: string } | null>(null);
+  const [kid, setKid] = useState<MensagemAmor | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [diff, setDiff] = useState<Diff>("medio");
@@ -931,12 +932,10 @@ function Carrinho() {
           </div>
         )}
         {phase === "biblia" && kid && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-5 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
             <p className="text-6xl">📖</p>
             <h2 className="text-xl font-black text-[#e0a94a]">Palavra para você!</h2>
-            <p className="text-base font-bold leading-snug text-white">“{kid.verse}”</p>
-            <p className="text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">{kid.ref}</p>
-            <p className="max-w-[17rem] rounded-2xl bg-white/10 p-3 text-sm leading-snug text-white/90">💡 {kid.tip}</p>
+            <MensagemJogo m={kid} />
             <OuvirButton texto={`${kid.verse} ${kid.ref}. ${kid.tip}`} />
             <p className="text-xs font-bold text-[#b9e36a]">+30 pontos</p>
             <button type="button" onClick={(e) => { e.stopPropagation(); pararFala(); sfx("click"); g.current.hurt = Math.max(g.current.hurt, 1.2); phaseRef.current = "play"; setPhase("play"); }} className="mt-1 inline-flex min-h-[52px] items-center rounded-full bg-[var(--brand)] px-12 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg">OK</button>

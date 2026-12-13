@@ -1,8 +1,24 @@
 // Banco de mensagens dos jogos: um versículo (em linguagem simples) e uma atitude de amor para fazer agora.
 // Usado quando o jogador pega a Bíblia (Estrada de Jericó) ou abre um baú.
-export type MensagemAmor = { ref: string; verse: string; tip: string };
+export type MensagemAmor = {
+  ref: string;
+  verse: string;
+  tip: string;
+  /** "eu" = oração/momento só seu; "mandar" = palavra para mandar a alguém pelo WhatsApp. */
+  tipo?: "eu" | "mandar";
+  /** Mensagem de carinho que vai no cartão "lembrei de você". */
+  msg?: string;
+};
 
 const M = (ref: string, verse: string, tip: string): MensagemAmor => ({ ref, verse, tip });
+const EU = (ref: string, verse: string, tip: string): MensagemAmor => ({ ref, verse, tip, tipo: "eu" });
+const MANDAR = (ref: string, verse: string, msg: string): MensagemAmor => ({
+  ref,
+  verse,
+  tip: "Missão: mande esta palavra agora para alguém que veio ao seu coração. Toque em compartilhar e escolha o WhatsApp.",
+  tipo: "mandar",
+  msg,
+});
 
 export const MENSAGENS_AMOR: MensagemAmor[] = [
   // abraço e carinho
@@ -145,13 +161,78 @@ export const MENSAGENS_AMOR: MensagemAmor[] = [
   M("Romanos 5:8", "Deus mostrou o seu amor: Cristo morreu por nós.", "Agradeça a Jesus pelo amor dele e abrace alguém para passar esse amor adiante."),
 ];
 
-// Sorteia sem repetir: só volta a mostrar uma mensagem depois de passar por todas (fica guardado no aparelho).
-const CHAVE = "cmc-mensagens-amor";
-export function proximaMensagemAmor(): MensagemAmor {
-  const n = MENSAGENS_AMOR.length;
+// Momentos só seus: oração curta, gratidão, silêncio. Não precisam de ninguém por perto.
+const PARA_VOCE: MensagemAmor[] = [
+  EU("Salmos 118:24", "Este é o dia que o Senhor fez, vamos nos alegrar e ser felizes nele.", "Faça uma oração curta agradecendo o seu dia. Diga: “Senhor, obrigado por este dia e por tudo que vivi nele”."),
+  EU("1 Tessalonicenses 5:18", "Agradeçam a Deus em todas as situações.", "Pense em três coisas boas de hoje e agradeça a Deus por cada uma, com uma oração bem curta."),
+  EU("Filipenses 4:6", "Não se preocupem com nada, mas orem a Deus em tudo.", "Fale com Deus agora, do jeito que você está: “Pai, eu entrego a Ti o que está me preocupando”."),
+  EU("Salmos 4:8", "Eu me deito em paz e logo durmo, pois só Tu, Senhor, me fazes viver em segurança.", "Antes de dormir, ore: “Senhor, guarda o meu sono e a minha família”."),
+  EU("Salmos 23:1", "O Senhor é o meu pastor, nada me faltará.", "Respire fundo três vezes e repita devagar: “O Senhor é o meu pastor”."),
+  EU("1 Pedro 5:7", "Lancem sobre Ele toda a ansiedade, porque Ele cuida de vocês.", "Faça uma oração curta entregando a Deus a sua maior preocupação de hoje."),
+  EU("Mateus 6:6", "Quando orar, entre no seu quarto, feche a porta e ore ao Pai.", "Fique um minutinho em silêncio e ore com as suas palavras. É só você e Deus."),
+  EU("Tiago 5:16", "Orem uns pelos outros.", "Faça uma oração curta para a primeira pessoa que veio ao seu pensamento agora."),
+  EU("1 Timóteo 2:1", "Orem por todas as pessoas.", "Pense em alguém que precisa de Deus hoje e ore por ela em silêncio: “Senhor, abençoa essa pessoa”."),
+  EU("Números 6:24", "O Senhor te abençoe e te guarde.", "Ore pela sua casa: “Senhor, abençoa e guarda quem mora aqui e quem eu amo”."),
+  EU("Salmos 139:14", "Eu te louvo porque fui feito de um jeito maravilhoso.", "Pense em você e diga: “Obrigado, Deus, por me fazer do meu jeito”."),
+  EU("Salmos 51:10", "Cria em mim, ó Deus, um coração puro.", "Faça uma oração curta pedindo a Deus um coração limpo e tranquilo."),
+  EU("Colossenses 3:13", "Suportem e perdoem uns aos outros.", "Tem alguém que te magoou? Diga a Deus: “Eu perdoo”. Ninguém precisa saber, é só entre você e Ele."),
+  EU("Salmos 46:10", "Aquietem-se e saibam que Eu sou Deus.", "Fique 30 segundos em silêncio, só respirando, e sinta que Deus está com você."),
+  EU("Salmos 100:4", "Entrem com gratidão, louvem o nome do Senhor.", "Cante ou cantarole agora um louvor que você ama."),
+  EU("Provérbios 3:5", "Confie no Senhor de todo o seu coração.", "Faça uma oração curta entregando a Deus o seu amanhã."),
+  EU("Isaías 41:10", "Não tenha medo, pois Eu estou com você.", "Conte a Deus o seu maior medo agora e fique um instante em silêncio, deixando Ele te acalmar."),
+  EU("João 14:27", "Deixo a paz com vocês; a minha paz eu dou a vocês.", "Respire fundo e ore: “Jesus, me dá a Tua paz”."),
+  EU("Mateus 11:28", "Venham a mim, todos os cansados, e eu darei descanso.", "Está cansado? Faça uma oração curta e entregue o seu cansaço a Jesus."),
+  EU("Salmos 119:105", "A tua palavra é lâmpada para os meus pés.", "Abra a Bíblia e leia em voz baixa um versículo que você gosta."),
+  EU("Lamentações 3:22-23", "As misericórdias do Senhor se renovam a cada manhã.", "Agradeça: “Obrigado, Senhor, por um novo recomeço”."),
+  EU("Salmos 34:1", "Louvarei o Senhor em todo tempo.", "Faça uma oração só de agradecimento, sem pedir nada. Só diga “obrigado”."),
+  EU("Efésios 5:20", "Agradeçam sempre a Deus Pai por tudo.", "Agradeça a Deus pela sua casa, pelo seu alimento e pela sua saúde."),
+  EU("Salmos 37:4", "Agrade-se do Senhor, e Ele atenderá os desejos do seu coração.", "Conte a Deus um sonho seu e faça uma oração curta sobre ele."),
+  EU("Josué 1:9", "Seja forte e corajoso, o Senhor está com você por onde você andar.", "Diga em voz alta: “Eu sou forte, Deus está comigo”."),
+  EU("Salmos 91:11", "Ele mandará os seus anjos para guardar você.", "Peça proteção a Deus para o seu caminho e para a sua família hoje."),
+  EU("Mateus 5:44", "Orem por aqueles que os maltratam.", "Faça uma oração curta por alguém que te chateou. Deus cuida do seu coração."),
+  EU("Romanos 8:28", "Deus faz todas as coisas contribuírem para o bem de quem o ama.", "Pense numa coisa difícil que virou bênção e agradeça com uma oração curta."),
+  EU("Salmos 16:11", "Na tua presença há plenitude de alegria.", "Sorria agora, mesmo sozinho, e agradeça a Deus pela alegria que Ele coloca em você."),
+  EU("Salmos 63:6", "Quando me deito, lembro de Ti e penso em Ti durante a noite.", "Antes de dormir, conte a Deus como foi o seu dia, do começo ao fim."),
+  EU("Salmos 143:8", "Faz-me ouvir de manhã a tua bondade.", "Amanhã, ao acordar, a primeira coisa: “Bom dia, Senhor”. Comece já treinando agora."),
+];
+
+// Palavras para mandar a alguém (WhatsApp), com o cartão "lembrei de você".
+const PARA_MANDAR: MensagemAmor[] = [
+  MANDAR("Filipenses 1:3", "Agradeço ao meu Deus toda vez que lembro de vocês.", "Lembrei de você agora e agradeci a Deus pela sua vida. Estou te mandando um abraço apertado! 🤗"),
+  MANDAR("Números 6:24", "O Senhor te abençoe e te guarde.", "Estou orando por você hoje. Que Deus te abençoe e te guarde! 🙏"),
+  MANDAR("João 3:16", "Deus amou tanto o mundo que deu o seu Filho, Jesus.", "Passando para te lembrar: Jesus te ama muito. Nunca esqueça disso! ❤️"),
+  MANDAR("Salmos 23:1", "O Senhor é o meu pastor, nada me faltará.", "Que o Senhor seja o seu pastor hoje e nada te falte. Estou torcendo por você!"),
+  MANDAR("Isaías 41:10", "Não tenha medo, pois Eu estou com você.", "Não tenha medo, Deus está com você. E eu também estou aqui por você!"),
+  MANDAR("Provérbios 17:17", "O amigo ama em todos os momentos.", "Que bom que você existe na minha vida! Lembrei de você agora com muito carinho. 💛"),
+  MANDAR("1 Tessalonicenses 5:11", "Animem uns aos outros.", "Passando para te animar: você é capaz e Deus está contigo. Vai com fé! 💪"),
+  MANDAR("Josué 1:9", "Seja forte e corajoso, o Senhor está com você.", "Seja forte e corajoso, Deus vai à sua frente. Estou na torcida por você!"),
+  MANDAR("Filipenses 4:13", "Tudo posso naquele que me fortalece.", "Você pode todas as coisas naquele que te fortalece. Eu acredito em você!"),
+  MANDAR("Salmos 121:7", "O Senhor guardará você de todo mal.", "Que Deus guarde você e a sua família hoje. Um abraço grande! 🤗"),
+  MANDAR("João 14:27", "Deixo a paz com vocês; a minha paz eu dou a vocês.", "Que a paz de Jesus esteja no seu coração hoje. Estou pensando em você!"),
+  MANDAR("Mateus 11:28", "Venham a mim, todos os cansados, e eu darei descanso.", "Se estiver cansado, descanse em Jesus. E se precisar conversar, estou aqui. 🤗"),
+  MANDAR("Romanos 15:13", "O Deus da esperança encha vocês de alegria e paz.", "Que Deus te encha de alegria e de paz hoje. Lembrei de você com carinho!"),
+  MANDAR("Salmos 118:24", "Este é o dia que o Senhor fez, vamos nos alegrar nele.", "Bom dia! Que hoje seja um dia abençoado para você. Jesus te ama!"),
+  MANDAR("1 Coríntios 13:13", "Permanecem a fé, a esperança e o amor, e o maior deles é o amor.", "Passando para dizer: eu te amo e Jesus também. Um beijo no seu coração! 😘"),
+  MANDAR("Salmos 139:14", "Eu te louvo porque fui feito de um jeito maravilhoso.", "Você é uma obra linda de Deus. Nunca se esqueça disso! ✨"),
+  MANDAR("Lucas 1:37", "Para Deus nada é impossível.", "Para Deus nada é impossível. Confie e não desista! Estou orando por você. 🙏"),
+  MANDAR("Gálatas 6:2", "Levem os fardos uns dos outros.", "Se precisar de alguém para dividir o peso, pode contar comigo. Deus cuida de você!"),
+  MANDAR("Mateus 5:16", "Brilhe a luz de vocês diante das pessoas.", "Você ilumina a vida de quem está perto. Obrigado por ser luz! 🌟"),
+  MANDAR("Hebreus 3:13", "Animem uns aos outros todos os dias.", "Você é importante! Deus tem coisas lindas preparadas para a sua vida. 💛"),
+  MANDAR("Jeremias 29:11", "Eu sei os planos que tenho para vocês, planos de paz e de esperança.", "Deus tem planos de paz e de esperança para a sua vida. Acredite! 🙏"),
+  MANDAR("3 João 1:2", "Desejo que tudo vá bem com você e que você tenha saúde.", "Estou orando para que você tenha saúde e que tudo vá bem. Deus te abençoe!"),
+  MANDAR("Romanos 12:12", "Sejam alegres na esperança e perseverantes na oração.", "Não desista! Deus está cuidando de tudo. Estou orando por você. 🙏"),
+  MANDAR("1 João 4:19", "Nós amamos porque Ele nos amou primeiro.", "Jesus te amou primeiro, e eu também te amo. Lembrei de você agora, receba um abraço apertado! 🤗"),
+];
+
+// Das mensagens antigas, só ficam as que não pedem alguém por perto (cuidar do mundo, dos bichos, de si).
+const SEM_GENTE = /abra[çc]|Ligue|Mande|Envie|Escreva|Vá |alguém|ninguém|família|Cumpr|pessoa|casa|beijo|Corra|Dê |Ceda|pais|irm[ãa]|amigo|colega|vizinho|idoso|professor|chefe|pastor|mãe|brig|Brinque|elogi|doar|Trate|paciente|Ajude|Diga|Faça algo|Faça hoje|Errou|todo mundo|Fale /i;
+const CUIDADO: MensagemAmor[] = MENSAGENS_AMOR.filter((m) => !SEM_GENTE.test(m.tip));
+
+function sortear(chave: string, lista: MensagemAmor[]): MensagemAmor {
+  const n = lista.length;
   let fila: number[] = [];
   try {
-    const salvo = JSON.parse(localStorage.getItem(CHAVE) || "[]");
+    const salvo = JSON.parse(localStorage.getItem(chave) || "[]");
     if (Array.isArray(salvo)) fila = salvo.filter((i) => Number.isInteger(i) && i >= 0 && i < n);
   } catch { /* sem armazenamento: sorteia normal */ }
   if (fila.length === 0) {
@@ -162,6 +243,14 @@ export function proximaMensagemAmor(): MensagemAmor {
     }
   }
   const idx = fila.shift()!;
-  try { localStorage.setItem(CHAVE, JSON.stringify(fila)); } catch { /* ignora */ }
-  return MENSAGENS_AMOR[idx]!;
+  try { localStorage.setItem(chave, JSON.stringify(fila)); } catch { /* ignora */ }
+  return lista[idx]!;
+}
+
+/** Sorteia sem repetir (guardado no aparelho): 50% momentos só seus, 35% palavra para mandar, 15% cuidado com o mundo. */
+export function proximaMensagemAmor(): MensagemAmor {
+  const r = Math.random();
+  if (r < 0.5) return sortear("cmc-msg-eu", PARA_VOCE);
+  if (r < 0.85) return sortear("cmc-msg-mandar", PARA_MANDAR);
+  return CUIDADO.length ? sortear("cmc-msg-cuidado", CUIDADO) : sortear("cmc-msg-eu", PARA_VOCE);
 }

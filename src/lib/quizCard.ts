@@ -7,7 +7,7 @@ const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" 
 <path d="M14 82c14-5 30-3 46 6 16-9 32-11 46-6v12c-14-4-30-2-46 7-16-9-32-11-46-7V82Z" fill="#e0a94a"/>
 <path d="M16 100c14-3 30 0 44 8 14-8 30-11 44-8" stroke="#8aa83a" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 
-function loadMark(): Promise<HTMLImageElement | null> {
+export function loadMark(): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -16,7 +16,7 @@ function loadMark(): Promise<HTMLImageElement | null> {
   });
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const words = text.split(" ");
   const lines: string[] = [];
   let line = "";

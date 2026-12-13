@@ -9,6 +9,7 @@ import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
 import { proximaMensagemAmor, type MensagemAmor } from "@/lib/mensagensAmor";
+import { MensagemJogo } from "@/components/site/MensagemJogo";
 import { OuvirButton } from "@/components/site/OuvirButton";
 import { pararFala } from "@/lib/falar";
 import { desempenhoCorrida } from "@/lib/desempenho";
@@ -1291,7 +1292,7 @@ function Aventura() {
             </div>
           )}
           {phase === "bau" && bauMsg && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/75 p-5 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/80 p-5 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
               <style>{`@keyframes av-tampa{0%{transform:rotateX(0)}60%{transform:rotateX(-118deg)}100%{transform:rotateX(-105deg)}}
                 @keyframes av-luz{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
                 @keyframes av-sobe{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}`}</style>
@@ -1310,9 +1311,7 @@ function Aventura() {
               </div>
               <div style={{ animation: "av-sobe .5s .6s ease-out both" }} className="flex flex-col items-center gap-2">
                 <h2 className="text-xl font-black text-[#e0a94a]">Você abriu um baú!</h2>
-                <p className="text-base font-bold leading-snug text-white">“{bauMsg.verse}”</p>
-                <p className="text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">{bauMsg.ref}</p>
-                <p className="max-w-[17rem] rounded-2xl bg-white/10 p-3 text-sm leading-snug text-white/90">💡 {bauMsg.tip}</p>
+                <MensagemJogo m={bauMsg} />
                 <OuvirButton texto={`Você abriu um baú! ${bauMsg.verse} ${bauMsg.ref}. ${bauMsg.tip}`} />
                 <p className="text-xs font-bold text-[#b9e36a]">+50 pontos</p>
                 <button type="button" onClick={(e) => { e.stopPropagation(); fecharBau(); }} className="mt-1 inline-flex min-h-[52px] items-center rounded-full bg-[var(--brand)] px-12 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg">OK</button>
