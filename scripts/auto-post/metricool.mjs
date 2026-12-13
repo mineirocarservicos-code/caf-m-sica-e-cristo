@@ -43,8 +43,8 @@ const BUSCA_TEMA = {
   recomeço: "sunrise road", esperança: "sun rays clouds", força: "mountain peak", oração: "praying hands silhouette",
   amor: "sunset heart sky", consolo: "rain drops window", cura: "sun rays forest", gratidão: "golden field sunset",
 };
-// Fotos: Pixabay (se houver PIXABAY_KEY) ou Openverse só com fotos livres (CC0 e domínio público,
-// sem precisar de crédito nem de chave).
+// Fotos: Pixabay (se houver PIXABAY_KEY) ou Wikimedia Commons só com fotos livres (CC0 e domínio
+// público, sem precisar de crédito nem de chave).
 async function candidatos(q) {
   if (process.env.PIXABAY_KEY) {
     const u = `https://pixabay.com/api/?key=${encodeURIComponent(process.env.PIXABAY_KEY)}&q=${encodeURIComponent(q)}` +
@@ -55,13 +55,20 @@ async function candidatos(q) {
       .filter((h) => h.imageHeight > h.imageWidth)
       .map((h) => ({ url: h.largeImageURL, fonte: h.pageURL }));
   }
-  const u = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&aspect_ratio=tall` +
-    `&size=large&mature=false&page_size=40`;
+  // Wikimedia Commons: sem chave; só fotos em domínio público ou CC0 (não exigem crédito)
+  const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6" +
+    `&gsrlimit=50&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap`)}` +
+    "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1080&iiextmetadatafilter=LicenseShortName";
   const r = await fetch(u, { headers: { "user-agent": "cafemusicaecristo-bot/1.0 (https://cafemusicaecristo.com.br)" } });
-  if (!r.ok) throw new Error(`Openverse ${r.status}`);
-  return ((await r.json()).results ?? [])
-    .filter((h) => (h.height ?? 0) > (h.width ?? 0) && (h.width ?? 0) >= 700)
-    .map((h) => ({ url: h.url, fonte: `${h.foreign_landing_url} (${h.license})` }));
+  if (!r.ok) throw new Error(`Commons ${r.status}`);
+  const pages = Object.values((await r.json()).query?.pages ?? {});
+  return pages
+    .map((p) => ({ p, ii: p.imageinfo?.[0] }))
+    .filter(({ ii }) => {
+      const lic = ii?.extmetadata?.LicenseShortName?.value ?? "";
+      return ii && ii.height > ii.width * 1.2 && ii.width >= 900 && /^(cc0|public domain|pd)/i.test(lic);
+    })
+    .map(({ p, ii }) => ({ url: ii.thumburl || ii.url, fonte: `${ii.descriptionurl} (${ii.extmetadata.LicenseShortName.value})` }));
 }
 
 async function buscarFoto(turno, tema, dia) {
@@ -72,9 +79,9 @@ async function buscarFoto(turno, tema, dia) {
   if (!hits.length) throw new Error(`nenhuma foto para "${q}"`);
   const arq = path.join(WORK, "foto.jpg");
   let h = null;
-  for (let i = 0; i < Math.min(6, hits.length) && !h; i++) {
+  for (let i = 0; i < Math.min(8, hits.length) && !h; i++) {
     const c = hits[(dia * 7 + i) % hits.length];
-    const img = await fetch(c.url).catch(() => null);
+    const img = await fetch(c.url, { headers: { "user-agent": "cafemusicaecristo-bot/1.0 (https://cafemusicaecristo.com.br)" } }).catch(() => null);
     const ct = img?.headers.get("content-type") ?? "";
     if (!img?.ok || !ct.startsWith("image/")) continue;
     fs.writeFileSync(arq, Buffer.from(await img.arrayBuffer()));
