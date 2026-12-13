@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
@@ -206,6 +207,7 @@ function Memoria() {
   };
 
   return (
+    <GameFrame>
     <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
       {banner && phase === "jogo" && (
         <div key={banner.key} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
@@ -217,7 +219,7 @@ function Memoria() {
       )}
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
-        <MuteButton />
+        <MuteButton /><FullscreenButton />
         <GameMenu title="Jogo da Memória" howTo="Vire duas cartas por vez. Se forem iguais, você fica com o par e joga de novo. Se forem diferentes, elas viram de volta e passa a vez. Ganha quem juntar mais pares." />
         {phase !== "tema" && (
           <button type="button" onClick={() => { setPhase("tema"); setLock(false); }} className="text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:underline">Trocar tema</button>
@@ -368,5 +370,6 @@ function Memoria() {
         </div>
       )}
     </div>
+    </GameFrame>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx, type SfxKind } from "@/lib/sfx";
 import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { montarSeteErros, type SomErros } from "@/lib/seteErros/jogo";
 
@@ -36,11 +37,12 @@ function SeteErros() {
     return montarSeteErros(area.current, { som: (s) => sfx(SONS[s]) });
   }, []);
   return (
+    <GameFrame>
     <div className="mx-auto max-w-md px-4 py-3">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <h1 className="text-base font-black">Jogo dos 7 erros</h1>
-        <MuteButton />
+        <MuteButton /><FullscreenButton />
         <GameMenu title="Jogo dos 7 erros" howTo="Compare as duas imagens e toque na de baixo onde estiver cada diferença. Encontre os 7 erros para vencer." />
       </div>
       <div className="mt-2 flex justify-center"><MusicButton light /></div>
@@ -50,5 +52,6 @@ function SeteErros() {
         <p>Compare as duas imagens e toque na de baixo onde estiver cada diferença. Encontre os 7 erros antes de o tempo acabar.</p>
       </GameInfoButton>
     </div>
+    </GameFrame>
   );
 }

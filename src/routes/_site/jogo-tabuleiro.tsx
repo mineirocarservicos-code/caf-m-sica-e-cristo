@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx, type SfxKind } from "@/lib/sfx";
 import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { montarTabuleiro, type SomTab } from "@/lib/tabuleiro/jogo";
 
@@ -38,11 +39,12 @@ function Tabuleiro() {
     return montarTabuleiro(area.current, { som: (s) => sfx(SONS[s]) });
   }, []);
   return (
+    <GameFrame>
     <div className="mx-auto max-w-md px-4 py-4">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <h1 className="text-base font-black">Tabuleiro de Jerusalém</h1>
-        <MuteButton />
+        <MuteButton /><FullscreenButton />
         <GameMenu title="Tabuleiro de Jerusalém" howTo="Jogue o dado e ande pelas casas do tabuleiro. Cada casa traz uma surpresa. Chegue primeiro em Jerusalém para vencer." />
       </div>
       <div className="mt-2 flex justify-center"><MusicButton light /></div>
@@ -52,5 +54,6 @@ function Tabuleiro() {
         <p>Na sua vez, jogue o dado e ande pelas casas. Cada casa traz uma surpresa, pergunta ou desafio. Chega primeiro em Jerusalém quem vencer.</p>
       </GameInfoButton>
     </div>
+    </GameFrame>
   );
 }

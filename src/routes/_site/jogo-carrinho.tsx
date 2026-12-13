@@ -10,6 +10,7 @@ import { pageMeta } from "@/lib/ssr";
 import { encaixarNaTela, encaixeAutomatico } from "@/lib/encaixe";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
 import { MusicButton, MusicPicker } from "@/components/site/GameMenu";
+import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -880,10 +881,11 @@ function Carrinho() {
   const shareText = `Fiz ${final.score} pontos na Estrada de Jericó (${dl}), cheguei na fase ${final.level} e colhi ${final.fruits} frutas! 🚙🍇 Será que você me vence?`;
 
   return (
+    <GameFrame>
     <div className="mx-auto max-w-md px-4 pb-5 pt-3">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
-        <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">Recorde: {best} <MuteButton /></span>
+        <span className="flex items-center gap-2 text-xs font-bold text-[var(--text-muted)]">Recorde: {best} <MuteButton /><FullscreenButton /></span>
       </div>
       <h1 className="page-title mt-1 !text-2xl">Estrada de Jericó</h1>
 
@@ -1037,5 +1039,6 @@ function Carrinho() {
         />
       )}
     </div>
+    </GameFrame>
   );
 }

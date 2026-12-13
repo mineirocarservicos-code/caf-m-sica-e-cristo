@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
+import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -150,10 +151,11 @@ function Mimica() {
   const color = COLORS[cur % COLORS.length]!;
 
   return (
+    <GameFrame>
     <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
-        <MuteButton />
+        <MuteButton /><FullscreenButton />
         <GameMenu title="Mímica Bíblica" howTo="Só quem está na vez vê a palavra secreta. Faça mímica, sem falar, antes de o tempo acabar. Quem acertar ganha 1 ponto. Depois leia o estudo da Bíblia sobre a palavra e passe o celular para o próximo." onPause={() => { pausedRef.current = true; }} onResume={() => { pausedRef.current = false; }} />
         {phase !== "tema" && phase !== "jogadores" && phase !== "fim" && phase !== "estudo" && (
           <button type="button" onClick={() => setPhase("fim")} className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-muted)]"><X size={14} /> Encerrar</button>
@@ -309,5 +311,6 @@ function Mimica() {
         <p>Quem adivinhar ganha 1 ponto. Depois leia o estudo da Bíblia sobre a palavra e passe o celular para o próximo.</p>
       </GameInfoButton>
     </div>
+    </GameFrame>
   );
 }
