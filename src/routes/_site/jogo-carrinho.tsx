@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ChevronLeft, ChevronRight, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
@@ -98,12 +98,15 @@ type G = {
   turbo: number;
   bibleAt: number;
   bibleIdx: number;
+  shake: number;
+  stop: number;
+  parts: { x: number; y: number; vx: number; vy: number; t: number; c: string; r: number }[];
 };
 
 const levelLen = (lv: number) => 130 + Math.min(lv, 8) * 15;
 
 function fresh(): G {
-  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hearts: MAX_HEARTS, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length) };
+  return { lane: 0, x: 0, vx: 0, dist: 0, lvDist: 0, level: 0, finishSpawned: false, speed: 3, objs: [], decos: [], lives: 3, hearts: MAX_HEARTS, hurt: 0, score: 0, fruits: 0, stars: 0, nextSpawn: 9, nextDeco: 3, flash: 0, pop: null, msg: { t: 2.2, text: LEVELS[0]!.name }, turbo: 0, bibleAt: 40, bibleIdx: Math.floor(Math.random() * KIDS.length), shake: 0, stop: 0, parts: [] };
 }
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -192,7 +195,9 @@ function drawCar(ctx: CanvasRenderingContext2D, cx: number, by: number, w: numbe
 function Carrinho() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const g = useRef<G>(fresh());
-  const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia">("ready");
+  const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia" | "count" | "vida" | "pause">("ready");
+  const [count, setCount] = useState<string>("3");
+  const [lifeInfo, setLifeInfo] = useState({ lives: 0, level: 1 });
   const [kid, setKid] = useState<{ ref: string; verse: string; tip: string } | null>(null);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -219,22 +224,60 @@ function Carrinho() {
     s.lane = nl;
   }, []);
 
+  // Contagem 3, 2, 1, VAI! antes de largar (início, nova fase, depois de perder vida e ao sair da pausa)
+  const countdown = useCallback(() => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+    phaseRef.current = "count";
+    setPhase("count");
+    const steps = ["3", "2", "1", "VAI!"];
+    steps.forEach((txt, i) => {
+      timers.current.push(window.setTimeout(() => {
+        setCount(txt);
+        sfx(i === steps.length - 1 ? "start" : "click");
+      }, i * 650));
+    });
+    timers.current.push(window.setTimeout(() => {
+      phaseRef.current = "play";
+      setPhase("play");
+    }, steps.length * 650));
+  }, []);
+
   const start = () => {
     g.current = fresh();
     setRunId((n) => n + 1);
-    setPhase("play");
-    sfx("start");
     startMusic();
+    countdown();
   };
+
+  const pause = useCallback(() => {
+    if (phaseRef.current !== "play") return;
+    phaseRef.current = "pause";
+    setPhase("pause");
+    stopMusic();
+    sfx("click");
+  }, []);
+
+  const resume = () => {
+    startMusic();
+    countdown();
+  };
+
+  useEffect(() => {
+    const onHide = () => { if (document.hidden) pause(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [pause]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key === "a") move(-1);
       else if (e.key === "ArrowRight" || e.key === "d") move(1);
+      else if (e.key === "Escape" || e.key === "p") pause();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [move]);
+  }, [move, pause]);
 
   useEffect(() => {
     const cv = canvas.current;
@@ -275,6 +318,13 @@ function Carrinho() {
     };
 
     const say = (s: G, text: string, t = 1.8) => { s.msg = { t, text }; };
+    const burst = (s: G, x: number, y: number, colors: string[], n: number, power: number) => {
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const v = power * (0.4 + Math.random() * 0.6);
+        s.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - power * 0.5, t: 0.5 + Math.random() * 0.4, c: colors[i % colors.length]!, r: 2 + Math.random() * 3 });
+      }
+    };
 
     const spawn = (s: G, lv: Level) => {
       const d = DIFFS[diffRef.current];
@@ -326,11 +376,10 @@ function Carrinho() {
         s.hurt = 0;
         s.hearts = MAX_HEARTS;
         s.bibleAt = 40;
+        s.parts = [];
         say(s, nextName, 2.4);
-        phaseRef.current = "play";
-        setPhase("play");
-        sfx("start");
-      }, 3200));
+        countdown();
+      }, 2600));
     };
 
     const update = (dt: number) => {
@@ -391,6 +440,10 @@ function Carrinho() {
           }
           s.hearts -= 1;
           s.flash = 0.35;
+          s.shake = 0.4;
+          s.stop = 0.09;
+          burst(s, px(CARZ, s.x * 0.62, s, lv), yAt(CARZ) - W * 0.12, ["#c9a77a", "#8a6a4a", "#ffffff", "#ff6b5a"], 22, 260);
+          try { navigator.vibrate?.(140); } catch { /* sem vibração */ }
           s.score = Math.max(0, s.score - HIT_PENALTY);
           sfx("crash");
           if (s.hearts > 0) {
@@ -416,13 +469,24 @@ function Carrinho() {
             s.x = 0;
             s.vx = 0;
             s.hurt = 2.2;
-            s.pop = { t: 1.4, text: "-1 VIDA", color: "#ff6b5a" };
+            s.pop = null;
+            s.parts = [];
             say(s, LEVELS[s.level % LEVELS.length]!.name, 2.2);
+            phaseRef.current = "vida";
+            setLifeInfo({ lives: s.lives, level: s.level + 1 });
+            setPhase("vida");
+            timers.current.push(window.setTimeout(() => countdown(), 1900));
             return;
           }
           s.hearts = 0;
         } else {
           o.taken = true;
+          {
+            const cx = px(o.z, o.lane * 0.62, s, lv);
+            const cy = yAt(o.z) - 30 * sc(o.z);
+            const cols = o.kind === "heart" ? ["#ff5a7a", "#ffc2cf"] : o.kind === "fruit" ? ["#b9e36a", "#ffffff", "#ffd24a"] : ["#ffd24a", "#fff3b0", "#ffffff"];
+            burst(s, cx, cy, cols, o.kind === "fruit" ? 10 : 18, o.kind === "fruit" ? 160 : 220);
+          }
           if (o.kind === "heart") {
             s.score += 30;
             if (s.hearts < MAX_HEARTS) {
@@ -474,6 +538,9 @@ function Carrinho() {
       s.objs = s.objs.filter((o) => o.z > 0.8 && !o.taken);
       s.decos = s.decos.filter((dc) => dc.z > 0.7);
       if (s.pop) { s.pop.t -= dt; if (s.pop.t <= 0) s.pop = null; }
+      s.shake = Math.max(0, s.shake - dt);
+      for (const pt of s.parts) { pt.t -= dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 520 * dt; }
+      s.parts = s.parts.filter((pt) => pt.t > 0);
       if (s.lives <= 0 && phaseRef.current === "play") {
         phaseRef.current = "over";
         finishRun(s);
@@ -485,6 +552,11 @@ function Carrinho() {
       const s = g.current;
       const lv = LEVELS[s.level % LEVELS.length]!;
       const hy = hor();
+      ctx.save();
+      if (s.shake > 0) {
+        const k = 9 * (s.shake / 0.4);
+        ctx.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
+      }
       const sky = ctx.createLinearGradient(0, 0, 0, hy);
       sky.addColorStop(0, lv.sky[0]);
       sky.addColorStop(0.6, lv.sky[1]);
@@ -716,6 +788,15 @@ function Carrinho() {
         ctx.fillStyle = "rgba(255,170,60,.12)";
         ctx.fillRect(0, 0, W, H);
       }
+      for (const pt of s.parts) {
+        ctx.globalAlpha = Math.min(1, pt.t * 2);
+        ctx.fillStyle = pt.c;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
       if (s.flash > 0) {
         ctx.fillStyle = `rgba(255,60,40,${s.flash})`;
         ctx.fillRect(0, 0, W, H);
@@ -767,7 +848,8 @@ function Carrinho() {
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       const running = phaseRef.current === "play";
-      if (running) update(dt);
+      if (running && g.current.stop > 0) g.current.stop -= dt;
+      else if (running) update(dt);
       else if (phaseRef.current === "ready") g.current.dist += dt * 2.5;
       draw(running);
       raf = requestAnimationFrame(loop);
@@ -808,12 +890,30 @@ function Carrinho() {
           }
         }}
       >
-        <canvas ref={canvas} className="block aspect-[9/14] w-full" />
+        <canvas ref={canvas} className="block aspect-[9/13] max-h-[calc(100svh-250px)] w-full" />
         {phase === "play" && (
-          <>
-            <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.stopPropagation(); move(-1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 left-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronLeft size={44} /></button>
-            <button type="button" aria-label="Direita" onPointerDown={(e) => { e.stopPropagation(); move(1); }} onPointerUp={(e) => e.stopPropagation()} className="absolute bottom-4 right-4 flex h-20 w-20 items-center justify-center rounded-full bg-white/30 text-white shadow-lg ring-2 ring-white/60 backdrop-blur active:scale-90 active:bg-white/50"><ChevronRight size={44} /></button>
-          </>
+          <button type="button" aria-label="Pausar" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pause(); }} className="absolute left-[10px] top-[62px] flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur active:scale-90"><Pause size={18} /></button>
+        )}
+        {phase === "count" && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <p key={count} className="text-7xl font-black text-white drop-shadow-[0_4px_18px_rgba(0,0,0,.7)]" style={{ animation: "cmcpop .6s ease-out" }}>{count}</p>
+            <style>{`@keyframes cmcpop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}`}</style>
+          </div>
+        )}
+        {phase === "vida" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/70 p-6 text-center backdrop-blur-sm">
+            <p className="text-5xl">🖤🖤🖤</p>
+            <h2 className="text-2xl font-black text-white">Perdeu uma vida!</h2>
+            <p className="text-lg font-extrabold text-[#e0a94a]">🚙 × {lifeInfo.lives}</p>
+            <p className="text-sm text-white/80">A fase {lifeInfo.level} vai recomeçar</p>
+          </div>
+        )}
+        {phase === "pause" && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <h2 className="text-3xl font-black text-white">Pausado</h2>
+            <button type="button" onClick={(e) => { e.stopPropagation(); resume(); }} className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--brand)] px-10 text-base font-extrabold text-[var(--brand-ink)] shadow-lg"><Play size={18} /> Continuar</button>
+            <Link to="/jogos" onClick={() => stopMusic()} className="text-sm font-bold text-white/80 underline">Sair do jogo</Link>
+          </div>
         )}
         {phase === "biblia" && kid && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
@@ -831,10 +931,8 @@ function Carrinho() {
             <p className="text-6xl">🏁</p>
             <h2 className="text-2xl font-black text-white">Fase {faseInfo.done} completa!</h2>
             <p className="text-sm font-bold text-[#b9e36a]">+100 pontos de bônus · +1 vida 🚙</p>
-            <p className="mt-3 text-xs uppercase tracking-widest text-white/60">Carregando a próxima fase</p>
+            <p className="mt-3 text-xs uppercase tracking-widest text-white/60">Próxima fase</p>
             <p className="text-lg font-extrabold text-[#e0a94a]">{faseInfo.next}</p>
-            <div className="mt-1 h-2 w-52 overflow-hidden rounded-full bg-white/20"><div className="h-full rounded-full bg-[#e0a94a]" style={{ animation: "cmcload 3.2s linear forwards" }} /></div>
-            <style>{`@keyframes cmcload{from{width:0}to{width:100%}}`}</style>
           </div>
         )}
         {(phase === "ready" || phase === "over") && (
@@ -843,7 +941,7 @@ function Carrinho() {
               <>
                 <p className="text-5xl">🚙</p>
                 <h2 className="text-2xl font-black text-white">Estrada de Jericó</h2>
-                <p className="max-w-[17rem] text-xs text-white/80">Use os botões ◀ ▶ para trocar de pista. Pegue frutas e estrelas, desvie dos obstáculos e chegue na linha de chegada de cada fase!</p>
+                <p className="max-w-[17rem] text-xs text-white/80">Use os botões ◀ ▶ embaixo da tela para trocar de pista. Pegue frutas e estrelas, desvie dos obstáculos e chegue na linha de chegada de cada fase!</p>
                 <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-white/60">Nível</p>
                 <div className="flex gap-2">
                   {(Object.keys(DIFFS) as Diff[]).map((k) => (
@@ -865,6 +963,11 @@ function Carrinho() {
             </button>
           </div>
         )}
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 select-none" style={{ touchAction: "none" }}>
+        <button type="button" aria-label="Esquerda" onPointerDown={(e) => { e.preventDefault(); move(-1); }} className={`flex h-20 items-center justify-center rounded-2xl bg-[var(--surface,rgba(255,255,255,.08))] text-[var(--text)] shadow-lg ring-1 ring-white/15 transition active:scale-95 active:bg-[var(--brand)] active:text-[var(--brand-ink)] ${phase === "play" ? "" : "opacity-40"}`}><ChevronLeft size={48} /></button>
+        <button type="button" aria-label="Direita" onPointerDown={(e) => { e.preventDefault(); move(1); }} className={`flex h-20 items-center justify-center rounded-2xl bg-[var(--surface,rgba(255,255,255,.08))] text-[var(--text)] shadow-lg ring-1 ring-white/15 transition active:scale-95 active:bg-[var(--brand)] active:text-[var(--brand-ink)] ${phase === "play" ? "" : "opacity-40"}`}><ChevronRight size={48} /></button>
       </div>
 
       {phase === "over" && (
