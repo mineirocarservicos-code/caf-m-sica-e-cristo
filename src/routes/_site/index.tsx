@@ -10,7 +10,7 @@ import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
 import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
 import { HeroBanner } from "@/components/site/HeroBanner";
-import { dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
+import { DailyVerseCard, dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
 import { ShareButton } from "@/components/site/ShareSheet";
 import { BrandMark } from "@/components/site/Decor";
 import { ErrorState, SongListSkeleton } from "@/components/site/States";
@@ -137,8 +137,12 @@ function Home() {
 
         </div>
       </section>
-      {/* Versículo do dia, logo depois do livro */}
-      <WordOfToday />
+      {/* Versículo do dia: cartão com o versículo e o botão de compartilhar */}
+      <section className="band-graphite py-12 sm:py-16">
+        <div className="mx-auto max-w-[640px] px-5 sm:px-8">
+          <DailyVerseCard />
+        </div>
+      </section>
 
       {/* 3. Música */}
       <section className="band-black py-16 sm:py-24">
@@ -170,6 +174,9 @@ function Home() {
           </div>
         </div>
       </section>
+
+      {/* Devocional (estudo) */}
+      <WordOfToday />
 
       {/* Quiz + ranking */}
       <QuizSection />
@@ -236,7 +243,7 @@ function WordOfToday() {
   return (
     <section className="band-sand py-16 sm:py-24">
       <div className="mx-auto mb-8 max-w-[1180px] px-5 sm:px-8">
-        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)]/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--brand-strong)]">📖 Versículo do dia · Hora do estudo</span>
+        <span className="inline-flex items-center gap-2 rounded-full bg-[var(--brand)]/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--brand-strong)]">☕ Hora do estudo · Devocional</span>
       </div>
       <div className="mx-auto grid max-w-[1180px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:grid-cols-[1fr_1.05fr] sm:gap-16 sm:px-8">
         <div className="rise">
