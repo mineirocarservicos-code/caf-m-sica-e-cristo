@@ -11,7 +11,7 @@ import path from "node:path";
 
 const BASE = process.env.SITE_URL || "https://cafemusicaecristo.com.br";
 const WORK = path.resolve("work/metricool");
-const SECONDS = 30;
+let SECONDS = 30; // 45 no vídeo de música
 const FPS = 24;
 
 async function oidc() {
@@ -113,26 +113,64 @@ fs.mkdirSync(WORK, { recursive: true });
 const now = brtNow();
 const slot = `metricool-${now.key}-${now.hm}`;
 const banco = JSON.parse(fs.readFileSync(new URL("./conteudo.json", import.meta.url), "utf8"));
-const turno = (process.env.TURNO || "").trim() || (Number(now.hm.slice(0, 2)) < 12 ? "manha" : "noite");
-const lista = banco[turno];
-if (!Array.isArray(lista) || !lista.length) throw new Error(`turno inválido: ${turno}`);
+// turnos: manha (6h, versículo/frase), tarde (12h, frase/versículo), noite (20h, música com letra)
+const hora = Number(now.hm.slice(0, 2));
+const turno = (process.env.TURNO || "").trim() || (hora < 10 ? "manha" : hora < 16 ? "tarde" : "noite");
+if (!["manha", "tarde", "noite"].includes(turno)) throw new Error(`turno inválido: ${turno}`);
 const [yy, mm, dd] = now.key.split("-").map(Number);
 const dia = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
-const item = lista[dia % lista.length];
-console.log(`Turno: ${turno} · item ${dia % lista.length + 1} de ${lista.length}`);
+// a tarde usa a lista da manhã, com outro item que o das 6h (metade da lista à frente)
+const lista = banco[turno === "noite" ? "noite" : "manha"];
+const pos = (dia + (turno === "tarde" ? Math.floor(lista.length / 2) : 0)) % lista.length;
+const item = lista[pos];
+// feed organizado: todos os posts do mesmo dia com o mesmo fundo, alternando dia escuro e dia claro
+const estilo = (process.env.ESTILO || "").trim() || (dia % 2 === 0 ? "cafe" : "clean");
+console.log(`Turno: ${turno} · item ${pos + 1} de ${lista.length} · fundo ${estilo === "cafe" ? "escuro" : "claro"}`);
+// MODO: "versiculo" (versículo/frase com trecho de música) ou "musica" (letra da música passando na tela).
+// Padrão: manhã = versículo, noite = música.
+const musica = ((process.env.MODO || "").trim() || (turno === "noite" ? "musica" : "versiculo")) === "musica";
 
 // 1) música: uma das músicas publicadas no site (pode fixar pelo slug em SONG)
 const listaMusicas = await (await fetch(`${BASE}/api/status-videos?todas=1`)).json();
 const songs = (listaMusicas.songs ?? []).filter((s) => s.audio);
 if (!songs.length) throw new Error("Nenhuma música publicada com áudio");
 const want = (process.env.SONG || "").trim();
-const song = songs.find((s) => s.slug === want) ?? songs[Math.floor(Math.random() * songs.length)];
+let song;
+if (musica) {
+  // só músicas com a letra sincronizada; gira uma por dia, em ordem
+  const comLetra = songs.filter((s) => Array.isArray(s.cues) && s.cues.length >= 8).sort((a, b) => a.slug.localeCompare(b.slug));
+  if (!comLetra.length) throw new Error("Nenhuma música com letra sincronizada");
+  song = comLetra.find((s) => s.slug === want) ?? comLetra[dia % comLetra.length];
+  SECONDS = 45;
+} else {
+  song = songs.find((s) => s.slug === want) ?? songs[Math.floor(Math.random() * songs.length)];
+}
 const mp3 = path.join(WORK, "musica.mp3");
 const ra = await fetch(song.audio);
 if (!ra.ok) throw new Error(`música ${ra.status}`);
 fs.writeFileSync(mp3, Buffer.from(await ra.arrayBuffer()));
 const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3]).toString().trim()) || 0;
-const start = dur > 0 && dur < SECONDS + 45 ? Math.max(0, Math.floor(dur) - SECONDS - 2) : 40;
+const cues = musica
+  ? song.cues.filter((c) => typeof c.t === "number" && String(c.text ?? "").trim()).map((c) => ({ t: c.t, text: String(c.text).trim() })).sort((a, b) => a.t - b.t)
+  : [];
+let start = dur > 0 && dur < SECONDS + 45 ? Math.max(0, Math.floor(dur) - SECONDS - 2) : 40;
+let refrao = "";
+if (musica) {
+  // começa no refrão: a linha que mais se repete na letra (senão, um terço da música)
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}\s]/gu, "").replace(/\s+/g, " ").trim();
+  const conta = new Map();
+  for (const c of cues) conta.set(norm(c.text), (conta.get(norm(c.text)) ?? 0) + 1);
+  let melhor = null;
+  for (const c of cues) {
+    const n = conta.get(norm(c.text));
+    if (n >= 2 && (!melhor || n > conta.get(norm(melhor.text)))) melhor = c;
+  }
+  const alvo = melhor ?? cues[Math.floor(cues.length / 3)];
+  refrao = alvo.text;
+  start = Math.max(0, alvo.t - 1.5);
+  if (dur > 0 && start + SECONDS > dur) start = Math.max(0, dur - SECONDS - 1);
+  start = Math.round(start * 100) / 100;
+}
 console.log(`Música: ${song.title} (a partir de ${start}s)`);
 
 // 2) quadros: o mesmo desenho do Estúdio, fundo escuro com a xícara
@@ -156,18 +194,21 @@ if (process.env.CHECAR === "1") {
   process.exit(ruins ? 1 : 0);
 }
 let v;
-if (item.tipo === "frase") {
+const footerTxt = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+if (musica) {
+  v = { text: refrao, ref: `${song.title} · Dani Martins` };
+} else if (item.tipo === "frase") {
   const base = await page.evaluate((x) => window.cmcRef(x), item.ref);
   v = { text: item.texto, ref: base.ref };
 } else {
   v = await page.evaluate((x) => window.cmcRef(x), item.ref);
 }
 const footer = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
-await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: "cafe", footer });
+if (!musica) await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: estilo, footer });
 // FUNDO=foto: foto livre (Openverse ou Pixabay) com zoom lento e o texto por cima.
 // Sem chave ou sem foto, volta para o fundo escuro com a xícara (o de sempre).
 let foto = null;
-if ((process.env.FUNDO || "") === "foto") {
+if (!musica && (process.env.FUNDO || "") === "foto") {
   try {
     foto = await buscarFoto(turno, item.tema, dia);
   } catch (e) {
@@ -178,6 +219,21 @@ const frames = SECONDS * FPS;
 if (foto) {
   const b64 = await page.evaluate(() => window.cmcLayer());
   fs.writeFileSync(path.join(WORK, "texto.png"), Buffer.from(b64, "base64"));
+} else if (musica) {
+  // letra passando: a cada linha nova da música, redesenha o texto no mesmo fundo
+  let atual = null;
+  for (let i = 0; i < frames; i++) {
+    const t = start + i / FPS;
+    let k = -1;
+    for (let j = 0; j < cues.length && cues[j].t <= t; j++) k = j;
+    const linha = k >= 0 ? cues[k].text : song.title;
+    if (linha !== atual) {
+      await page.evaluate((s) => window.cmcPrepare(s), { text: linha, reference: v.ref, kicker: "", style: estilo, footer });
+      atual = linha;
+    }
+    const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
+    fs.writeFileSync(path.join(WORK, `f${String(i).padStart(4, "0")}.jpg`), Buffer.from(b64, "base64"));
+  }
 } else {
   for (let i = 0; i < frames; i++) {
     const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
@@ -185,7 +241,7 @@ if (foto) {
   }
 }
 await browser.close();
-console.log(`Versículo: ${v.ref}`);
+console.log(musica ? `Música com letra: ${song.title} (${frames} quadros)` : `Versículo: ${v.ref}`);
 
 // 3) MP4 vertical com o trecho da música
 const out = path.join(WORK, "video.mp4");
@@ -239,27 +295,51 @@ if (!chk.ok) throw new Error(`link público não abriu (${chk.status})`);
 // legenda: gancho + texto do Daniel + convite para salvar/compartilhar + hashtags
 const saudacao = turno === "manha"
   ? "Bom dia! Olá, graça e paz! 🙏☕ Que tudo dê certo pra você hoje."
-  : "Boa noite! Olá, graça e paz! 🙏☕ Que a sua noite seja de paz e descanso em Deus.";
+  : turno === "tarde"
+    ? "Boa tarde! Olá, graça e paz! 🙏☕ Faz uma pausa aqui com Deus, que o resto do seu dia vai ser mais leve."
+    : "Boa noite! Olá, graça e paz! 🙏☕ Que a sua noite seja de paz e descanso em Deus.";
 const tags = [
   "#cafemusicaecristo", "#versiculododia", "#palavradedeus", "#jesus", "#fé", "#devocional",
-  turno === "manha" ? "#bomdia" : "#boanoite",
+  turno === "manha" ? "#bomdia" : turno === "tarde" ? "#boatarde" : "#boanoite",
   banco.temaHashtag[item.tema] || "#esperança",
   "#musicagospel",
 ];
-const legenda = [
+let legenda = [
   item.gancho,
   item.tipo === "versiculo" ? `“${v.text}” (${v.ref})` : `“${v.text.replace(/\*/g, "")}” Base: ${v.ref}`,
   `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar.`,
   "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
-  "➕ Siga @cafemusicaecristo e receba uma palavra de Deus todo dia, às 6h e às 20h. Você não precisa começar nem terminar o dia sozinho.",
+  "➕ Siga @cafemusicaecristo: todo dia uma palavra de Deus de manhã, uma pausa ao meio-dia e uma música à noite. Você não precisa passar o dia sozinho.",
   "📌 Salve para ler de novo e envie para alguém que precisa ouvir isso hoje.",
   `🎧 Música: ${song.title}, de Dani Martins`,
   [...new Set(tags)].join(" "),
 ].join("\n\n");
-const titulo = `${v.ref} | ${turno === "manha" ? "Palavra para o seu dia" : "Palavra para a sua noite"} ☕`;
+let titulo = `${v.ref} | ${turno === "manha" ? "Palavra para o seu dia" : turno === "tarde" ? "Uma pausa com Deus" : "Palavra para a sua noite"} ☕`;
+if (musica) {
+  const ganchos = [
+    "Coloca o fone e ouve até o fim. 🎧",
+    "Essa música é para quem está precisando de um abraço de Deus hoje.",
+    "Se essa letra falar com você, manda para alguém que precisa ouvir.",
+    "Para terminar o dia em adoração. 🎶",
+    "Ouve essa e me diz qual parte tocou seu coração.",
+    "Às vezes a oração vem em forma de música.",
+    "Desacelera, respira e deixa essa música ministrar a você.",
+  ];
+  legenda = [
+    ganchos[dia % ganchos.length],
+    `🎶 “${refrao}”`,
+    `Boa noite! Olá, graça e paz! 🙏☕ Essa é "${song.title}", uma das músicas autorais do Café, Música e Cristo. Se você está procurando um momento a sós com Deus, aqui tem música, leitura, devocional e área Kids, tudo num só lugar.`,
+    `🎧 Ouça a música completa: ${song.url}`,
+    "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
+    "➕ Siga @cafemusicaecristo: todo dia uma palavra de Deus de manhã, uma pausa ao meio-dia e uma música à noite.",
+    "📌 Salve para ouvir de novo e envie para alguém que precisa dessa música hoje.",
+    "#cafemusicaecristo #musicagospel #louvor #adoração #musicacristã #jesus #boanoite #worship #danimartins",
+  ].join("\n\n");
+  titulo = `${song.title} | Dani Martins ☕ Café, Música e Cristo`;
+}
 const resumo = [
   `VIDEO_URL=${publico}`, `VERSICULO=${v.ref}`, `MUSICA=${song.title}`, `MUSICA_LINK=${song.url}`,
-  `TURNO=${turno}`, `TITULO=${titulo}`, `LEGENDA_JSON=${JSON.stringify(legenda)}`,
+  `TURNO=${turno}`, `ESTILO=${estilo}`, `MODO=${musica ? "musica" : "versiculo"}`, `TITULO=${titulo}`, `LEGENDA_JSON=${JSON.stringify(legenda)}`,
 ];
 console.log(resumo.join("\n"));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo.map((l) => `- ${l}`).join("\n") + "\n");

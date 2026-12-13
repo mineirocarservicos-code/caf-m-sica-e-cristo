@@ -10,7 +10,15 @@ on:
         required: false
         default: ""
       turno:
-        description: "manha ou noite (vazio = pela hora)"
+        description: "manha, tarde ou noite (vazio = pela hora)"
+        required: false
+        default: ""
+      estilo:
+        description: "cafe (escuro) ou clean (claro); vazio = alterna por dia"
+        required: false
+        default: ""
+      modo:
+        description: "versiculo ou musica; vazio = noite é música"
         required: false
         default: ""
       fundo:
@@ -50,14 +58,16 @@ jobs:
           TURNO: ${{ inputs.turno }}
           CHECAR: ${{ inputs.checar }}
           FUNDO: ${{ inputs.fundo }}
+          ESTILO: ${{ inputs.estilo }}
+          MODO: ${{ inputs.modo }}
           PIXABAY_KEY: ${{ secrets.PIXABAY_KEY }}
         run: node scripts/auto-post/metricool.mjs
       - name: Prévia (quadros do vídeo de teste no ramo previa-video)
-        if: inputs.fundo == 'foto' && inputs.checar != '1'
+        if: inputs.checar != '1'
         run: |
           mkdir -p previa && cd previa
           ffmpeg -v error -ss 1 -i ../work/metricool/video.mp4 -frames:v 1 -vf scale=360:-1 "${{ inputs.turno }}-inicio.jpg"
-          ffmpeg -v error -ss 27 -i ../work/metricool/video.mp4 -frames:v 1 -vf scale=360:-1 "${{ inputs.turno }}-fim.jpg"
+          ffmpeg -v error -ss 20 -i ../work/metricool/video.mp4 -frames:v 1 -vf scale=360:-1 "${{ inputs.turno }}-fim.jpg"
           git init -q -b previa-video
           git config user.name "previa"
           git config user.email "previa@users.noreply.github.com"
