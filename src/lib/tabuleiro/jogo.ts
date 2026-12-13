@@ -118,6 +118,13 @@ const CSS = `
 .tb-mesa{position:relative;width:100%;aspect-ratio:${W}/${H};border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -18px rgba(0,0,0,.8);background:#cdb07f}
 .tb-mesa svg{display:block;width:100%;height:100%}
 .tb-mesa .tb-camada{position:absolute;inset:0}
+.tb.tb-full{display:flex;flex-direction:column}
+.tb.tb-full .tb-painel{order:-1;margin:0 0 6px;gap:8px}
+.tb.tb-full .tb-vez{padding:4px 8px;gap:8px;border-radius:12px}
+.tb.tb-full .tb-vez-cor{width:20px;height:20px;border-width:2px}
+.tb.tb-full .tb-vez-nome{font-size:13px}
+.tb.tb-full .tb-vez-k,.tb.tb-full .tb-info{display:none}
+.tb.tb-full .tb-vez-dica{font-size:10px;margin-top:0}
 .tb-peao{transition:transform .26s cubic-bezier(.3,1.4,.5,1)}
 .tb-painel{margin-top:12px;display:flex;align-items:center;gap:12px}
 .tb-vez{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
