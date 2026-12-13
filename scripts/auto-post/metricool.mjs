@@ -56,7 +56,7 @@ async function candidatos(q) {
   // Wikimedia Commons: sem chave; só fotos em domínio público ou CC0 (não exigem crédito)
   const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6" +
     `&gsrlimit=50&gsrsearch=${encodeURIComponent(`${q} filetype:bitmap incategory:Quality_images`)}` +
-    "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1080&iiextmetadatafilter=LicenseShortName";
+    "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlheight=1920&iiextmetadatafilter=LicenseShortName";
   const r = await fetch(u, { headers: { "user-agent": "cafemusicaecristo-bot/1.0 (https://cafemusicaecristo.com.br)" } });
   if (!r.ok) throw new Error(`Commons ${r.status}`);
   const pages = Object.values((await r.json()).query?.pages ?? {});
@@ -64,17 +64,22 @@ async function candidatos(q) {
     .map((p) => ({ p, ii: p.imageinfo?.[0] }))
     .filter(({ ii }) => {
       const lic = ii?.extmetadata?.LicenseShortName?.value ?? "";
-      return ii && ii.height > ii.width * 1.2 && ii.width >= 900 && /^(cc0|public domain|pd)/i.test(lic);
+      return ii && ii.height >= 1000 && /^(cc0|public domain|pd)/i.test(lic);
     })
+    .sort((a, b) => Number(b.ii.height > b.ii.width) - Number(a.ii.height > a.ii.width))
     .map(({ p, ii }) => ({ url: ii.thumburl || ii.url, fonte: `${ii.descriptionurl} (${ii.extmetadata.LicenseShortName.value})` }));
 }
 
 async function buscarFoto(turno, tema, dia) {
   const termos = [...BUSCAS[turno]];
   if (BUSCA_TEMA[tema]) termos.unshift(BUSCA_TEMA[tema]);
-  const q = termos[dia % termos.length];
-  const hits = await candidatos(q);
-  if (!hits.length) throw new Error(`nenhuma foto para "${q}"`);
+  let q = "";
+  let hits = [];
+  for (let k = 0; k < termos.length && !hits.length; k++) {
+    q = termos[(dia + k) % termos.length];
+    hits = await candidatos(q);
+  }
+  if (!hits.length) throw new Error("nenhuma foto encontrada");
   const arq = path.join(WORK, "foto.jpg");
   let h = null;
   for (let i = 0; i < Math.min(8, hits.length) && !h; i++) {
