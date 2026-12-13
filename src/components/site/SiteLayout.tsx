@@ -79,7 +79,7 @@ export const MAIN_NAV: { to: Path; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Início", icon: Home },
   { to: "/musicas", label: "Música", icon: Music2 },
   { to: "/palavra", label: "Palavra", icon: BookMarked },
-  { to: "/jogos", label: "Jogos", icon: Gamepad2 },
+  { to: "/criar", label: "Estúdio", icon: Sparkles },
   { to: "/livros", label: "Livros", icon: BookOpenText },
   { to: "/biblia", label: "Bíblia", icon: BookMarked },
 ];
@@ -97,7 +97,11 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   },
   {
     title: "Estúdio",
-    items: [{ to: "/criar", label: "Estúdio: vídeos e imagens", icon: Sparkles }],
+    items: [{ to: "/criar", label: "Crie vídeos e versículos", icon: Sparkles }],
+  },
+  {
+    title: "Jogos",
+    items: [{ to: "/jogos", label: "Jogos", icon: Gamepad2 }],
   },
   {
     title: "Palavra",
@@ -105,7 +109,6 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: "/biblia", label: "Bíblia Online", icon: BookMarked },
       { to: "/versiculo-do-dia", label: "Palavra do dia", icon: Sun },
       { to: "/devocional-do-dia", label: "Devocional + quiz", icon: Trophy },
-      { to: "/jogos", label: "Jogos", icon: Gamepad2 },
       { to: "/sabedoria", label: "Ranking do Devocional", icon: Trophy },
       { to: "/ranking-jogo", label: "Ranking do Jogo", icon: Trophy },
       { to: "/devocional", label: "Devocionais", icon: BookOpen },
