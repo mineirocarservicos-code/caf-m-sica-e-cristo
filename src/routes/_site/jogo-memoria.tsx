@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
 import { GameInfoButton, GameMenu, MusicButton } from "@/components/site/GameMenu";
-import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
+import { FullscreenButton, GameFrame, useFullscreen } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
@@ -206,17 +206,78 @@ function Memoria() {
     imageName: "jogo-da-memoria.png",
   };
 
-  return (
-    <GameFrame>
-    <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
-      {banner && phase === "jogo" && (
+  const card = (c: (typeof deck)[number], i: number, fill: boolean) => {
+              const up = flipped.includes(i) || i in matched;
+              const owner = matched[i];
+              return (
+                <button
+                  key={c.uid}
+                  type="button"
+                  aria-label={up ? c.item.name : "Carta virada"}
+                  onClick={() => flip(i)}
+                  className={`${fill ? "h-full w-full" : "aspect-[3/4]"} rounded-2xl ${mixing ? "animate-pulse" : ""}`}
+                  style={{ perspective: 700 }}
+                >
+                  <div className="relative h-full w-full rounded-2xl shadow-[0_10px_18px_-8px_rgba(0,0,0,.8)] transition-transform duration-500" style={{ transformStyle: "preserve-3d", transform: up ? "rotateY(180deg)" : "none" }}>
+                    <div className="absolute inset-0 rounded-2xl" style={{ backfaceVisibility: "hidden" }}><CupBack /></div>
+                    <div className="absolute inset-0 rounded-2xl ring-2 ring-white/60 transition-all duration-700" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", ...(owner !== undefined ? { filter: "grayscale(1)", opacity: 0.22 } : {}) }}>
+                      <Face card={c} />
+                    </div>
+                  </div>
+                </button>
+              );
+  };
+
+  const rows = Math.max(1, Math.ceil(deck.length / (cols || 4)));
+  const bannerEl = banner && phase === "jogo" ? (
         <div key={banner.key} className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center">
           <div className="pop-in rounded-3xl px-8 py-5 text-center shadow-2xl ring-2 ring-white/20 backdrop-blur" style={{ background: `${banner.color}f2` }}>
             <p className="text-xs font-extrabold uppercase tracking-[0.3em] text-black/60">{banner.title}</p>
             <p className="mt-1 text-2xl font-black leading-tight text-black">{banner.text}</p>
           </div>
         </div>
-      )}
+  ) : null;
+  const full = useFullscreen();
+  const compactBoard = full && (phase === "mesa" || phase === "jogo");
+
+  if (compactBoard) {
+    return (
+      <GameFrame scale={false}>
+        {bannerEl}
+        <div className="flex h-full w-full flex-col gap-1.5 bg-[var(--bg)] p-1.5 [overflow-wrap:anywhere]">
+          <div className="flex h-9 shrink-0 items-center gap-1.5 text-[11px]">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              {players.map((p, i) => (
+                <span key={i} className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 font-bold ${phase === "jogo" && turn === i ? "ring-1 ring-white/70" : "opacity-60"}`} style={{ background: `${COLORS[i]}33` }}>
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black text-black" style={{ background: COLORS[i] }}>{scores[i]}</span>
+                  <span className="max-w-[5.5rem] truncate">{p}</span>
+                </span>
+              ))}
+              {phase === "jogo" && lock && <span className="shrink-0 whitespace-nowrap font-bold text-red-300">⏳ {count}s</span>}
+            </div>
+            {phase === "mesa" && (
+              <>
+                <button type="button" onClick={shuffle} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-[var(--brand)] px-2 text-[11px] font-extrabold text-[var(--brand-strong)]"><Shuffle size={12} /> Embaralhar</button>
+                <button type="button" onClick={() => { setPhase("jogo"); sfx("start"); }} className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--brand)] px-2 text-[11px] font-extrabold text-[var(--brand-ink)]"><Play size={12} /> Começar</button>
+              </>
+            )}
+            {phase === "jogo" && lock && <button type="button" onClick={() => setCount(0)} className="h-7 shrink-0 rounded-full bg-[var(--surface-2)] px-2 text-[11px] font-bold">Virar já</button>}
+            <GameMenu title="Jogo da Memória" howTo="Vire duas cartas por vez. Se forem iguais, você fica com o par e joga de novo. Se forem diferentes, elas viram de volta e passa a vez. Ganha quem juntar mais pares." />
+            <MuteButton />
+            <FullscreenButton />
+          </div>
+          <div className={`grid min-h-0 flex-1 gap-1.5 rounded-2xl p-1.5 transition ${mixing ? "scale-95 opacity-80" : ""}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, background: "radial-gradient(circle at 50% 0%, rgba(224,169,74,.18), rgba(18,13,8,.9) 70%)" }}>
+            {deck.map((c, i) => card(c, i, true))}
+          </div>
+        </div>
+      </GameFrame>
+    );
+  }
+
+  return (
+    <GameFrame>
+    <div className="mx-auto max-w-md px-4 py-5 [overflow-wrap:anywhere]">
+      {bannerEl}
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <MuteButton /><FullscreenButton />
@@ -318,27 +379,7 @@ function Memoria() {
           </div>
 
           <div className={`mt-2 grid gap-2 rounded-[2rem] p-3 ring-1 ring-white/10 transition ${mixing ? "scale-95 opacity-80" : ""}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, background: "radial-gradient(circle at 50% 0%, rgba(224,169,74,.18), rgba(18,13,8,.9) 70%)" }}>
-            {deck.map((c, i) => {
-              const up = flipped.includes(i) || i in matched;
-              const owner = matched[i];
-              return (
-                <button
-                  key={c.uid}
-                  type="button"
-                  aria-label={up ? c.item.name : "Carta virada"}
-                  onClick={() => flip(i)}
-                  className={`aspect-[3/4] rounded-2xl ${mixing ? "animate-pulse" : ""}`}
-                  style={{ perspective: 700 }}
-                >
-                  <div className="relative h-full w-full rounded-2xl shadow-[0_10px_18px_-8px_rgba(0,0,0,.8)] transition-transform duration-500" style={{ transformStyle: "preserve-3d", transform: up ? "rotateY(180deg)" : "none" }}>
-                    <div className="absolute inset-0 rounded-2xl" style={{ backfaceVisibility: "hidden" }}><CupBack /></div>
-                    <div className="absolute inset-0 rounded-2xl ring-2 ring-white/60 transition-all duration-700" style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)", ...(owner !== undefined ? { filter: "grayscale(1)", opacity: 0.22 } : {}) }}>
-                      <Face card={c} />
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+            {deck.map((c, i) => card(c, i, false))}
           </div>
 
           {phase === "mesa" && (

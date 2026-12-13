@@ -14,6 +14,7 @@ function setFull(v: boolean) {
   } catch { /* o navegador não deixa; segue só com a tela cobrindo o site */ }
 }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const useFullscreen = () => useSyncExternalStore(sub, () => full, () => false);
 const useFull = () => useSyncExternalStore(sub, () => full, () => false);
 
 /** Botão de tela cheia (vai no cantinho de cima de cada jogo). */
@@ -27,7 +28,7 @@ export function FullscreenButton() {
 }
 
 /** Envolve o jogo: em tela cheia cobre o site todo e encolhe/estica o jogo para caber sem rolagem. */
-export function GameFrame({ children }: { children: ReactNode }) {
+export function GameFrame({ children, scale = true }: { children: ReactNode; scale?: boolean }) {
   const on = useFull();
   const inner = useRef<HTMLDivElement | null>(null);
 
@@ -45,7 +46,7 @@ export function GameFrame({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const el = inner.current;
-    if (!on || !el) return;
+    if (!on || !el || !scale) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const fit = () => {
@@ -68,13 +69,13 @@ export function GameFrame({ children }: { children: ReactNode }) {
       el.style.zoom = "";
       el.style.width = "";
     };
-  }, [on]);
+  }, [on, scale]);
 
-  const wrap: CSSProperties | undefined = on ? { display: "flex", alignItems: "center", justifyContent: "center" } : undefined;
+  const wrap: CSSProperties | undefined = on && scale ? { display: "flex", alignItems: "center", justifyContent: "center" } : undefined;
   return (
     <div className={on ? "fixed inset-0 z-[85] overflow-hidden bg-[var(--bg)]" : undefined} style={wrap}>
-      <div ref={inner}>{children}</div>
-      {on && (
+      <div ref={inner} style={on && !scale ? { width: "100%", height: "100%" } : undefined}>{children}</div>
+      {on && scale && (
         <button type="button" aria-label="Sair da tela cheia" onClick={() => setFull(false)} className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[86] flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/40 backdrop-blur">
           <Minimize2 size={18} />
         </button>
