@@ -745,7 +745,24 @@ function Carrinho() {
               ctx.shadowColor = o.kind === "star" || o.kind === "turbo" || o.kind === "bible" ? "#ffd24a" : o.kind === "heart" ? "#ff5a7a" : "#ffffff";
               ctx.shadowBlur = 16 * sc(o.z);
             }
-            emoji(o.e, x, y - (o.kind === "obs" ? 0 : size * 0.12 + Math.sin((s.dist + o.z) * 3) * size * 0.05), size);
+            // cores vivas para tudo; o que é para pegar quica e pulsa, obstáculo fica parado
+            const pegar = o.kind !== "obs";
+            const tt = performance.now() / 1000 + o.lane * 0.7 + o.z;
+            const quica = pegar ? Math.abs(Math.sin(tt * 5)) * size * 0.28 : 0;
+            const pulso = pegar ? 1 + 0.14 * Math.sin(tt * 9) : 1;
+            if (pegar) {
+              ctx.shadowBlur = 0;
+              const glow = ctx.createRadialGradient(x, y - size * 0.45 - quica, 0, x, y - size * 0.45 - quica, size * 0.75);
+              glow.addColorStop(0, o.kind === "heart" ? "rgba(255,90,122,.55)" : "rgba(255,236,140,.6)");
+              glow.addColorStop(1, "rgba(255,236,140,0)");
+              ctx.fillStyle = glow;
+              ctx.beginPath();
+              ctx.arc(x, y - size * 0.45 - quica, size * 0.75, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.filter = "saturate(1.8) contrast(1.15) brightness(1.05)";
+            emoji(o.e, x, y - (pegar ? size * 0.12 + quica : 0), size * pulso);
+            ctx.filter = "none";
             ctx.shadowBlur = 0;
           },
         });
@@ -777,8 +794,8 @@ function Carrinho() {
       drawCar(ctx, carX, yAt(CARZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
       for (const it of items) if (it.z <= 1.35) it.draw();
       if (s.turbo > 0) {
-        ctx.strokeStyle = "rgba(255,255,255,.55)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = "rgba(255,255,255,.35)";
+        ctx.lineWidth = 1.5;
         for (let i = 0; i < 14; i++) {
           const a = (i / 14) * Math.PI * 2 + s.dist;
           ctx.beginPath();
@@ -786,7 +803,7 @@ function Carrinho() {
           ctx.lineTo(W / 2 + Math.cos(a) * W * 0.6, H * 0.55 + Math.sin(a) * H * 0.6);
           ctx.stroke();
         }
-        ctx.fillStyle = "rgba(255,170,60,.12)";
+        ctx.fillStyle = "rgba(255,170,60,.04)";
         ctx.fillRect(0, 0, W, H);
       }
       for (const pt of s.parts) {
