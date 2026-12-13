@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { proximaMensagemAmor } from "@/lib/mensagensAmor";
+import { OuvirButton } from "@/components/site/OuvirButton";
+import { pararFala } from "@/lib/falar";
+import { desempenhoCorrida } from "@/lib/desempenho";
 import { ArrowLeft, ChevronLeft, ChevronRight, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
@@ -872,6 +875,7 @@ function Carrinho() {
     };
   }, []);
 
+  const fimMsg = desempenhoCorrida(final.level);
   const dl = DIFFS[diff].label;
   const gameName = LEVELS[(final.level - 1) % LEVELS.length]?.name ?? "";
   const shareText = `Fiz ${final.score} pontos na Estrada de Jericó (${dl}), cheguei na fase ${final.level} e colhi ${final.fruits} frutas! 🚙🍇 Será que você me vence?`;
@@ -933,8 +937,9 @@ function Carrinho() {
             <p className="text-base font-bold leading-snug text-white">“{kid.verse}”</p>
             <p className="text-xs font-extrabold uppercase tracking-widest text-[#e0a94a]">{kid.ref}</p>
             <p className="max-w-[17rem] rounded-2xl bg-white/10 p-3 text-sm leading-snug text-white/90">💡 {kid.tip}</p>
+            <OuvirButton texto={`${kid.verse} ${kid.ref}. ${kid.tip}`} />
             <p className="text-xs font-bold text-[#b9e36a]">+30 pontos</p>
-            <button type="button" onClick={(e) => { e.stopPropagation(); sfx("click"); g.current.hurt = Math.max(g.current.hurt, 1.2); phaseRef.current = "play"; setPhase("play"); }} className="mt-1 inline-flex min-h-[52px] items-center rounded-full bg-[var(--brand)] px-12 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg">OK</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); pararFala(); sfx("click"); g.current.hurt = Math.max(g.current.hurt, 1.2); phaseRef.current = "play"; setPhase("play"); }} className="mt-1 inline-flex min-h-[52px] items-center rounded-full bg-[var(--brand)] px-12 text-lg font-extrabold text-[var(--brand-ink)] shadow-lg">OK</button>
           </div>
         )}
         {phase === "fase" && (
@@ -962,11 +967,14 @@ function Carrinho() {
               </>
             ) : (
               <>
-                <p className="text-5xl">🏁</p>
-                <h2 className="text-2xl font-black text-white">Fim da corrida!</h2>
+                <p className="text-5xl">{fimMsg.emoji}</p>
+                <p className="text-[11px] font-bold uppercase tracking-widest text-white/60">Fim da corrida</p>
+                <h2 className="text-2xl font-black text-white">{fimMsg.titulo}</h2>
                 <p className="text-5xl font-black text-[#e0a94a]">{final.score}</p>
                 <p className="text-sm text-white/80">pontos · fase {final.level} · {final.fruits} frutas</p>
-                {final.score >= best && final.score > 0 && <p className="text-sm font-bold text-[#b9e36a]">Novo recorde! 🎉</p>}
+                <p className="max-w-[17rem] text-xs text-white/75">{fimMsg.texto}</p>
+                {final.score >= best && final.score > 0 && final.level > 1 && <p className="text-sm font-bold text-[#b9e36a]">Novo recorde! 🎉</p>}
+                <OuvirButton texto={`${fimMsg.titulo}. Você fez ${final.score} pontos. ${fimMsg.texto}`} />
               </>
             )}
             <button type="button" onClick={(e) => { e.stopPropagation(); start(); }} onPointerUp={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()} className="mt-1 inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--brand)] px-8 text-base font-extrabold text-[var(--brand-ink)] shadow-lg">

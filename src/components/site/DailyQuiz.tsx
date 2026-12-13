@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, Loader2, Trophy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { OuvirButton } from "@/components/site/OuvirButton";
 import { finalMsg, quizCheck, quizPost, quizState, rightMsg, wrongMsg, type CheckResult, type QuizState } from "@/lib/wisdom";
 import { useAuth } from "@/lib/authContext";
 import { ShareButton, type SharePayload } from "./ShareSheet";
@@ -248,6 +249,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
     }
   };
 
+  const fim = result ? finalMsg(correctCount, result.total) : finalMsg(0, 0);
   return (
     <div className="theme-dark fixed inset-0 z-[95] flex flex-col items-center justify-end p-0 sm:flex-row sm:justify-center sm:p-4">
       <button type="button" aria-label="Fechar" onClick={onClose} className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
@@ -272,12 +274,13 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
 
         {result ? (
           <div className="relative overflow-hidden pt-4 text-center">
-            <Celebration count={34} emojis={correctCount === result.total ? ["🏆", "🎉", "🙌", "💛", "✨"] : ["🙏", "💛", "✨", "🙌"]} />
+            {fim.festa && <Celebration count={34} emojis={correctCount === result.total ? ["🏆", "🎉", "🙌", "💛", "✨"] : ["🙏", "💛", "✨", "🙌"]} />}
             <div className="relative">
-              <span className="trophy-bounce mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)]/20 text-6xl">{correctCount === result.total ? "🏆" : "🙌"}</span>
-              <p className="pop-in mt-3 text-3xl font-extrabold">Parabéns!</p>
-              <p className="mt-1 text-lg font-bold text-[var(--brand-strong)]">{finalMsg(correctCount, result.total).title}</p>
-              <p className="mt-2 px-2 text-[15px] leading-relaxed text-[var(--text-muted)]">Que o seu dia seja abençoado. Que a sua vida seja abençoada por Jesus. 🙏</p>
+              <span className="trophy-bounce mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[var(--brand)]/20 text-6xl">{fim.emoji}</span>
+              <p className="pop-in mt-3 text-3xl font-extrabold">{fim.head}</p>
+              <p className="mt-1 text-lg font-bold text-[var(--brand-strong)]">{fim.title}</p>
+              <p className="mt-2 px-2 text-[15px] leading-relaxed text-[var(--text-muted)]">{fim.text}</p>
+              <OuvirButton className="mt-3 !bg-[var(--brand)]/15 !text-[var(--text)]" texto={`${fim.head}. ${fim.title}. ${fim.text}`} />
               <div className="mx-auto mt-4 rounded-3xl bg-[var(--surface-2)] px-4 py-4 ring-1 ring-[var(--brand)]/30">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--gold)]">{api.scoreLabel}</p>
                 <p className="pop-in mt-1 text-5xl font-extrabold text-[var(--brand-strong)]">{result.points}<span className="ml-1 text-base font-bold text-[var(--text-muted)]">pontos</span></p>

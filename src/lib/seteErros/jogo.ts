@@ -1,6 +1,7 @@
 // Jogo dos 7 erros: duas imagens iguais, menos 7 detalhes. Toque onde estiver diferente e o erro é circulado.
 // Feito em DOM + SVG puro (sem dependências), igual ao Tabuleiro, para rodar leve no celular.
 import { CENAS, VH, VW, type Cena, type Diferenca } from "./cenas";
+import { botaoOuvir, pararFala, textoDoCartao } from "../falar";
 
 export type SomErros = "certo" | "errado" | "dica" | "vitoria" | "derrota" | "clique" | "tique";
 export type OpcoesErros = { som?: (s: SomErros) => void };
@@ -39,6 +40,7 @@ const CSS = `
 .se-multa{position:absolute;z-index:3;font:900 16px Inter,system-ui,sans-serif;color:#ff6b5a;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;animation:se-sobe .9s ease-out forwards}
 @keyframes se-sobe{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-160%)}}
 .se-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.74);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px}
+.se-ouvir{position:sticky;top:0;float:right;margin:-6px -6px 0 6px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 .se-card{width:100%;max-width:400px;max-height:90svh;overflow-y:auto;border-radius:26px;background:linear-gradient(170deg,#3a2716,#1d1309);border:1px solid rgba(224,169,74,.45);box-shadow:0 30px 60px rgba(0,0,0,.6);padding:18px;text-align:center;animation:se-entra .28s ease-out}
 @keyframes se-entra{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 .se-card h2{margin:4px 0 6px;font-size:22px;font-weight:900;line-height:1.15}
@@ -237,11 +239,17 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     const f = el("div", "se-fundo");
     const c = el("div", "se-card");
     c.append(conteudo);
+    // botão para ouvir a mensagem (menos na tela de escolher cenário e nível)
+    if (!conteudo.querySelector(".se-cenas")) {
+      const ouvir = botaoOuvir(() => textoDoCartao(c, ".se-btn,.se-ouvir"), "se-ouvir");
+      if (ouvir) c.prepend(ouvir);
+    }
     f.append(c);
     document.body.append(f);
     modal = f;
   }
   function fechar() {
+    pararFala();
     modal?.remove();
     modal = null;
   }
@@ -286,12 +294,12 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
       const c = el("div");
       const faltam = alvo.filter((d) => !achados.has(d.id));
       c.innerHTML = ganhou
-        ? `<div class="se-kicker">${cena.titulo} · ${NIVEIS[nivel].nome}</div><h2>Você achou os 7 erros!</h2>
+        ? `<div class="se-kicker">${cena.titulo} · ${NIVEIS[nivel].nome}</div><h2>${estrelas === 3 ? "Parabéns! Você achou os 7 erros!" : estrelas === 2 ? "Muito bem, achou os 7 erros!" : "Achou os 7, mas no limite do tempo!"}</h2>
            <div class="se-estrelas">${"⭐".repeat(estrelas)}${"☆".repeat(3 - estrelas)}</div>
            <p>Tempo: <b>${mmss(usado)}</b> de ${mmss(total)}</p>
            <p style="color:#ffe3a6">"Busquem, e encontrarão." Mateus 7:7</p>`
-        : `<div class="se-kicker">${cena.titulo} · ${NIVEIS[nivel].nome}</div><h2>O tempo acabou!</h2>
-           <p>Você achou <b>${achados.size} de 7</b>. Os que faltaram estão marcados em amarelo:</p>
+        : `<div class="se-kicker">${cena.titulo} · ${NIVEIS[nivel].nome}</div><h2>${achados.size >= 5 ? "Quase! O tempo acabou" : "Não foi dessa vez"}</h2>
+           <p>O tempo acabou e você achou <b>${achados.size} de 7</b>. ${achados.size >= 5 ? "Faltou pouco!" : "Olhe com calma e tente de novo, ou comece pelo nível Fácil."}</p><p>Os que faltaram estão marcados em amarelo:</p>
            <ul class="se-lista">${faltam.map((d) => `<li>🟡 ${d.nome}</li>`).join("")}</ul>`;
       const de = el("button", "se-btn", "Jogar de novo");
       de.type = "button";

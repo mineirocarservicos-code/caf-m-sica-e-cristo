@@ -1,6 +1,7 @@
 // Tabuleiro de Jerusalém: jogo de percurso com dado, perguntas da Bíblia, prêmios e prendas.
 // Feito em DOM + SVG puro (sem dependências) para rodar leve no celular.
 import { PERGUNTAS, type PerguntaTab } from "./perguntas";
+import { botaoOuvir, pararFala, textoDoCartao } from "../falar";
 
 export type SomTab = "dado" | "parar" | "passo" | "certo" | "errado" | "premio" | "prenda" | "vitoria" | "clique";
 export type OpcoesTab = { som?: (s: SomTab) => void };
@@ -142,6 +143,7 @@ const CSS = `
 @keyframes tb-gira{0%{transform:rotate(0) scale(1)}25%{transform:rotate(12deg) scale(1.05)}50%{transform:rotate(0) scale(1)}75%{transform:rotate(-12deg) scale(1.05)}100%{transform:rotate(0) scale(1)}}
 @keyframes tb-pula{0%{transform:scale(1.25)}60%{transform:scale(.95)}100%{transform:scale(1)}}
 .tb-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+.tb-ouvir{position:sticky;top:0;float:right;margin:-6px -6px 0 6px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 .tb-card{width:100%;max-width:380px;max-height:88svh;overflow-y:auto;border-radius:26px;background:linear-gradient(170deg,#3a2716,#1d1309);border:1px solid rgba(224,169,74,.45);box-shadow:0 30px 60px rgba(0,0,0,.6);padding:20px;text-align:center;animation:tb-entra .28s ease-out}
 @keyframes tb-entra{from{transform:translateY(18px) scale(.96);opacity:0}}
 .tb-card h2{margin:6px 0 4px;font-size:22px;font-weight:900;line-height:1.15}
@@ -564,12 +566,17 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     const fundo = el("div", "tb-fundo");
     const card = el("div", "tb-card");
     card.append(conteudo);
+    // botão para ouvir a mensagem em voz alta (menos na tela de escolher jogadores)
+    if (!conteudo.querySelector(".tb-nomes")) {
+      const ouvir = botaoOuvir(() => textoDoCartao(card, ".tb-btn,.tb-ouvir"), "tb-ouvir");
+      if (ouvir) card.prepend(ouvir);
+    }
     fundo.append(card);
     tb.append(fundo);
     modal = fundo;
     return card;
   }
-  function fechar() { modal?.remove(); modal = null; }
+  function fechar() { pararFala(); modal?.remove(); modal = null; }
   function aviso(emoji: string, titulo: string, texto: string, botao = "OK"): Promise<void> {
     return new Promise((ok) => {
       const c = el("div", "", `<div class="tb-emoji">${emoji}</div><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>`);

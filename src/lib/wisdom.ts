@@ -90,8 +90,12 @@ const WRONG = [
 export const rightMsg = (i: number) => RIGHT[i % RIGHT.length]!;
 export const wrongMsg = (i: number) => WRONG[i % WRONG.length]!;
 
-export function finalMsg(correct: number, total: number): { title: string; text: string } {
-  if (correct === total) return { title: "Muito bom! Gabaritou! 🎉", text: "Jesus mandou falar que te ama!! Você acertou tudo e ganhou o bônus. Glória a Deus!" };
-  if (correct >= 1) return { title: "Muito bom! 🙌", text: "Você foi bem e aprendeu mais da Palavra hoje. Amanhã tem mais, e Jesus mandou falar que te ama!" };
-  return { title: "Obrigado por participar 🤍", text: "O importante é ter ficado um tempo com Deus. Amanhã tem outro versículo, e Jesus te ama do jeitinho que você é!" };
+export function finalMsg(correct: number, total: number): { title: string; text: string; emoji: string; head: string; festa: boolean } {
+  // a mensagem acompanha a nota: só dá parabéns quando foi bem
+  const pct = total > 0 ? correct / total : 0;
+  if (correct === total && total > 0) return { head: "Parabéns!", emoji: "🏆", festa: true, title: "Gabaritou! 🎉", text: "Jesus mandou falar que te ama!! Você acertou tudo e ganhou o bônus. Glória a Deus!" };
+  if (pct >= 0.7) return { head: "Muito bem!", emoji: "🙌", festa: true, title: `Você acertou ${correct} de ${total} 🙌`, text: "Você foi bem e aprendeu mais da Palavra hoje. Amanhã tem mais, e Jesus mandou falar que te ama!" };
+  if (pct >= 0.4) return { head: "Dá para melhorar", emoji: "💪", festa: false, title: `Você acertou ${correct} de ${total}`, text: "Foi razoável, mas dá para ir melhor. Leia de novo os textos de hoje com calma e tente outra vez. Cada dia na Palavra é um passo." };
+  if (correct >= 1) return { head: "Não foi dessa vez", emoji: "📖", festa: false, title: `Você acertou só ${correct} de ${total}`, text: "A nota ficou baixa hoje. Que tal separar um tempinho para ler esses textos da Bíblia e tentar de novo? Jesus te ama e continua contigo." };
+  return { head: "Não foi dessa vez", emoji: "📖", festa: false, title: `Você não acertou nenhuma`, text: "Hoje não deu, mas não desanime. Leia os versículos com calma e volte amanhã. O importante é ficar um tempo com Deus, e Ele te ama do jeitinho que você é!" };
 }
