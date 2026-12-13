@@ -96,14 +96,15 @@ const CSS = `
 .tb-info{width:44px;height:44px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;font:900 20px Georgia,serif}
 .tb-dado{width:76px;height:76px;flex:none;border:0;padding:0;background:none;cursor:pointer;perspective:420px;border-radius:20px;-webkit-tap-highlight-color:transparent}
 .tb-dado.bloq{opacity:.45;pointer-events:none}
+.tb-dado.fixo{pointer-events:none}
 .tb-dado.chama{box-shadow:0 0 0 3px var(--tb-vez,#e0a94a),0 0 22px var(--tb-vez,#e0a94a)}
 .tb-dado::after{content:"";position:absolute;left:16px;right:16px;bottom:4px;height:8px;border-radius:50%;background:rgba(0,0,0,.35);filter:blur(3px)}
 .tb-dado{position:relative}
-.tb-cubo{position:relative;width:56px;height:56px;margin:10px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,1.3,.4,1)}
+.tb-cubo{position:relative;width:62px;height:62px;margin:7px;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,1.3,.4,1)}
 .tb-cubo.rolando{animation:tb-rola .55s linear infinite;transition:none}
 @keyframes tb-rola{from{transform:rotateX(-20deg) rotateY(25deg)}to{transform:rotateX(340deg) rotateY(745deg)}}
 .tb-face{position:absolute;inset:0;border-radius:12px;background:linear-gradient(145deg,#ffffff,#eef0f6);box-shadow:inset 0 0 0 2px rgba(0,0,0,.06),inset -4px -6px 10px rgba(80,90,140,.18);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:7px;backface-visibility:hidden}
-.tb-pip{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#4a4f63,#12131a);align-self:center;justify-self:center;visibility:hidden}
+.tb-pip{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#4a4f63,#12131a);align-self:center;justify-self:center;visibility:hidden}
 .tb-pip.on{visibility:visible}
 .tb-sombra-dado{position:absolute}
 @keyframes tb-gira{0%{transform:rotate(0) scale(1)}25%{transform:rotate(12deg) scale(1.05)}50%{transform:rotate(0) scale(1)}75%{transform:rotate(-12deg) scale(1.05)}100%{transform:rotate(0) scale(1)}}
@@ -158,7 +159,8 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, html?: 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 // ---------- desenho do tabuleiro ----------
-const BLOCOS = ["#ef4b3f", "#ff8a1e", "#ffc21a", "#36b46a", "#14a3a0", "#2f80e6", "#5161d9", "#a848c4", "#e8478f"];
+const COR_CASA = "#f3e2c0";
+const COR_PERGUNTA = "#6f4fd8";
 function escurecer(hex: string, f = 0.72): string {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
@@ -181,18 +183,20 @@ function svgTabuleiro(): string {
         <rect x="-23" y="-17" width="46" height="40" rx="11" fill="#b07a12"/>
         <rect x="-23" y="-21" width="46" height="39" rx="11" fill="url(#tb-ouro)" stroke="#fff" stroke-width="2.5"/>
         <text y="6" font-size="22" text-anchor="middle">⭐</text></g>`;
-    const cor = i === 0 ? "#2fa25a" : BLOCOS[i % BLOCOS.length]!;
+    // casas comuns todas iguais; só as de pergunta têm cor própria (mais limpo)
     const q = ehPergunta(i);
+    const cor = i === 0 ? "#2fa25a" : q ? COR_PERGUNTA : COR_CASA;
+    const corNum = i === 0 || q ? "#fff" : "#8a6232";
     const meio = i === 0
       ? `<text y="4" font-size="9.5" font-weight="900" fill="#fff" text-anchor="middle">INÍCIO</text>`
       : q
         ? `<circle r="11" fill="#fff"/><text y="5.5" font-size="15" font-weight="900" fill="${escurecer(cor, 0.85)}" text-anchor="middle">?</text>
            <text x="-17" y="-10" font-size="8" font-weight="900" fill="rgba(255,255,255,.95)">${i}</text>`
-        : `<text y="6" font-size="17" font-weight="900" fill="#fff" text-anchor="middle">${i}</text>`;
+        : `<text y="6" font-size="17" font-weight="900" fill="${corNum}" text-anchor="middle">${i}</text>`;
     return `<g transform="translate(${p.x} ${p.y})">
-      <rect x="-22" y="-16" width="44" height="38" rx="10" fill="${escurecer(cor)}"/>
+      <rect x="-22" y="-16" width="44" height="38" rx="10" fill="${q || i === 0 ? escurecer(cor) : "#d3b27e"}"/>
       <rect x="-22" y="-20" width="44" height="37" rx="10" fill="${cor}"/>
-      <rect x="-18" y="-17" width="36" height="10" rx="5" fill="rgba(255,255,255,.22)"/>
+      <rect x="-18" y="-17" width="36" height="10" rx="5" fill="rgba(255,255,255,${q || i === 0 ? ".22" : ".5"})"/>
       ${meio}</g>`;
   }).join("");
   const zona = (x: number, titulo: string, corTopo: string, corBase: string, desenho: string) => `
@@ -278,8 +282,8 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   const cubo = el("div", "tb-cubo");
   // faces: 1 frente, 6 trás, 2 direita, 5 esquerda, 3 em cima, 4 embaixo
   const POS_FACE: Record<number, string> = {
-    1: "translateZ(28px)", 6: "rotateY(180deg) translateZ(28px)", 2: "rotateY(90deg) translateZ(28px)",
-    5: "rotateY(-90deg) translateZ(28px)", 3: "rotateX(90deg) translateZ(28px)", 4: "rotateX(-90deg) translateZ(28px)",
+    1: "translateZ(31px)", 6: "rotateY(180deg) translateZ(31px)", 2: "rotateY(90deg) translateZ(31px)",
+    5: "rotateY(-90deg) translateZ(31px)", 3: "rotateX(90deg) translateZ(31px)", 4: "rotateX(-90deg) translateZ(31px)",
   };
   for (let n = 1; n <= 6; n++) {
     const f = el("div", "tb-face");
@@ -303,7 +307,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   let modal: HTMLElement | null = null;
   let vivo = true;
 
-  // gira o cubo para mostrar a face n de frente, levemente inclinado (efeito 3D)
+  // gira o cubo para mostrar a face n de frente
   const VER_FACE: Record<number, string> = {
     1: "rotateX(0deg) rotateY(0deg)", 6: "rotateX(0deg) rotateY(180deg)", 2: "rotateX(0deg) rotateY(-90deg)",
     5: "rotateX(0deg) rotateY(90deg)", 3: "rotateX(-90deg) rotateY(0deg)", 4: "rotateX(90deg) rotateY(0deg)",
@@ -312,7 +316,8 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   const mostrarFace = (n: number) => {
     face = n;
     voltas += 1;
-    cubo.style.transform = `rotateX(-18deg) rotateY(24deg) rotateZ(${voltas * 360}deg) ${VER_FACE[n]}`;
+    // para com o número sorteado de frente para quem joga
+    cubo.style.transform = `rotateX(-5deg) rotateY(7deg) rotateZ(${voltas * 360}deg) ${VER_FACE[n]}`;
   };
   mostrarFace(1);
 
@@ -361,7 +366,9 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     vezDica.textContent =
       estado === "rolando" ? "Toque no dado para parar" :
       estado === "esperando" ? (j.preso ? "Preso: precisa tirar 6" : "Toque no dado para rolar") : "…";
-    dado.classList.toggle("bloq", !(estado === "esperando" || estado === "rolando"));
+    // enquanto o peão anda, o dado fica bem visível mostrando o número que saiu (só não aceita toque)
+    dado.classList.toggle("bloq", !(estado === "esperando" || estado === "rolando" || estado === "ocupado"));
+    dado.classList.toggle("fixo", estado === "ocupado");
     dado.classList.toggle("chama", estado === "esperando");
   }
 
@@ -450,7 +457,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       <div class="tb-h3">Na sua vez</div>
       <div class="tb-lista">
         <div><span>🎲</span><span>Toque no dado para ele rodar e toque de novo para parar. Seu peão anda o número que saiu.</span></div>
-        <div><span>❓</span><span>Parou num bloco com o <b>?</b> branco (de 2 em 2 casas)? Responda a pergunta da Bíblia.</span></div>
+        <div><span>❓</span><span>Parou numa casa roxa com <b>?</b> (de 2 em 2 casas)? Responda a pergunta da Bíblia.</span></div>
       </div>
       <div class="tb-h3">Acertou: carta de prêmio</div>
       <div class="tb-lista">
