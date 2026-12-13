@@ -890,7 +890,7 @@ function Carrinho() {
           }
         }}
       >
-        <canvas ref={canvas} className="block aspect-[9/13] max-h-[calc(100svh-250px)] w-full" />
+        <canvas ref={canvas} className="block aspect-[9/13] max-h-[calc(100svh-370px)] w-full" />
         {phase === "play" && (
           <button type="button" aria-label="Pausar" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); pause(); }} className="absolute left-[10px] top-[62px] flex h-10 w-10 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/30 backdrop-blur active:scale-90"><Pause size={18} /></button>
         )}
