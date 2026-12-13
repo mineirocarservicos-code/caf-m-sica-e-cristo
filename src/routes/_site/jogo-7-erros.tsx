@@ -1,0 +1,47 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { pageMeta } from "@/lib/ssr";
+import { sfx, type SfxKind } from "@/lib/sfx";
+import { MuteButton } from "@/components/site/MuteButton";
+import { montarSeteErros, type SomErros } from "@/lib/seteErros/jogo";
+
+export const Route = createFileRoute("/_site/jogo-7-erros")({
+  head: () => ({
+    meta: pageMeta({
+      title: "Jogo dos 7 erros",
+      description: "Ache as 7 diferenças em cenas da Bíblia: Arca de Noé, ruas de Jerusalém, Jesus no mar da Galileia e as muralhas de Jericó. Fácil, médio e difícil, com tempo.",
+      path: "/jogo-7-erros",
+    }),
+  }),
+  component: SeteErros,
+});
+
+// Sons do jogo usando os sons que o portal já tem
+const SONS: Record<SomErros, SfxKind> = {
+  certo: "right",
+  errado: "wrong",
+  dica: "beepHi",
+  vitoria: "win",
+  derrota: "timeout",
+  clique: "click",
+  tique: "tick",
+};
+
+function SeteErros() {
+  const area = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!area.current) return;
+    return montarSeteErros(area.current, { som: (s) => sfx(SONS[s]) });
+  }, []);
+  return (
+    <div className="mx-auto max-w-md px-4 py-3">
+      <div className="flex items-center justify-between">
+        <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
+        <h1 className="text-base font-black">Jogo dos 7 erros</h1>
+        <MuteButton />
+      </div>
+      <div ref={area} className="mt-3" />
+    </div>
+  );
+}
