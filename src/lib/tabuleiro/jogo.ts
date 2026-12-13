@@ -136,6 +136,12 @@ const CSS = `
 .tb-lista span:first-child{font-size:22px;line-height:1}
 .tb-h3{margin:14px 0 4px;text-align:left;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--tb-ouro)}
 .tb-cores{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.tb-nomes{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.tb-nome{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:0 12px;min-height:48px}
+.tb-nome i{width:18px;height:18px;border-radius:50%;flex:none;border:2px solid #fff}
+.tb-nome input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font:700 16px Inter,system-ui,sans-serif}
+.tb-nome input::placeholder{color:rgba(255,255,255,.45)}
+.tb-nome:focus-within{border-color:var(--tb-ouro)}
 .tb-cores span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;background:rgba(255,255,255,.07);padding:6px 10px;border-radius:999px}
 .tb-cores i{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid #fff}
 `;
@@ -288,6 +294,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   const camada = mesa.querySelector("#tb-peoes") as SVGGElement;
 
   let jogadores: Jogador[] = [];
+  const nomes: string[] = [];
   let atual = 0;
   let estado: "config" | "esperando" | "rolando" | "ocupado" | "fim" = "config";
   let face = 1;
@@ -391,9 +398,23 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       <p>Uma aventura pela estrada até Jerusalém. Responda as perguntas da Bíblia, ganhe prêmios e fuja das prendas!</p>
       <div class="tb-h3" style="text-align:center">Quantos jogadores?</div>`;
     const linha = el("div", "tb-qtd");
-    const cores = el("div", "tb-cores");
+    // cada jogador pode escrever o nome (o que já foi digitado não se perde ao trocar a quantidade)
+    const cores = el("div", "tb-nomes");
     const pintarCores = () => {
-      cores.innerHTML = CORES.slice(0, qtd).map((k, i) => `<span><i style="background:${k.cor}"></i>Jogador ${i + 1}</span>`).join("");
+      cores.innerHTML = "";
+      CORES.slice(0, qtd).forEach((k, i) => {
+        const lin = el("label", "tb-nome");
+        const bola = el("i");
+        bola.style.background = k.cor;
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.maxLength = 14;
+        inp.placeholder = `Nome do jogador ${i + 1}`;
+        inp.value = nomes[i] ?? "";
+        inp.oninput = () => { nomes[i] = inp.value; };
+        lin.append(bola, inp);
+        cores.append(lin);
+      });
     };
     [2, 3, 4].forEach((n) => {
       const b = el("button", n === qtd ? "on" : "", String(n));
@@ -408,7 +429,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     const comecar = el("button", "tb-btn", "▶ Começar");
     comecar.onclick = () => {
       som("clique");
-      jogadores = CORES.slice(0, qtd).map((k, i) => ({ nome: `Jogador ${i + 1}`, cor: k.cor, escura: k.escura, pos: 0, preso: false, deserto: 0 }));
+      jogadores = CORES.slice(0, qtd).map((k, i) => ({ nome: (nomes[i] ?? "").trim() || `Jogador ${i + 1}`, cor: k.cor, escura: k.escura, pos: 0, preso: false, deserto: 0 }));
       atual = 0;
       baralho = embaralhar(PERGUNTAS);
       fechar();
