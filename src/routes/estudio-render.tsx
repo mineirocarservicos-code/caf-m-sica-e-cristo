@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { getDailyVerse, verseText } from "@/lib/dailyVerse";
+import { getDailyVerse, getVerseOption, verseText } from "@/lib/dailyVerse";
 import { Q_H, Q_W, drawQuoteFrame, prepareQuote, type QuotePrepared, type QuoteScene } from "@/lib/quoteVideo";
 
 // Página técnica usada pelo robô do GitHub para desenhar os quadros do vídeo automático
@@ -14,6 +14,7 @@ declare global {
   interface Window {
     cmcReady?: boolean;
     cmcVerse?: (key: string) => Promise<{ text: string; ref: string; kicker: string }>;
+    cmcRef?: (ref: string) => Promise<{ text: string; ref: string }>;
     cmcPrepare?: (scene: QuoteScene) => Promise<number>;
     cmcFrame?: (i: number) => string;
   }
@@ -28,6 +29,11 @@ function RenderPage() {
     window.cmcVerse = async (key) => {
       const v = await getDailyVerse(key);
       return { text: verseText(v.verses), ref: v.verseRef, kicker: "Versículo do dia" };
+    };
+    // versículo escolhido pela referência (banco de posts automáticos), com a Bíblia do site
+    window.cmcRef = async (ref) => {
+      const v = await getVerseOption({ ref });
+      return { text: verseText(v.verses), ref: v.verseRef };
     };
     window.cmcPrepare = async (scene) => {
       prepared = await prepareQuote(scene);

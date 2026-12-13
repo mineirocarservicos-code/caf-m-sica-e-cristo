@@ -1,6 +1,8 @@
-// Faz o vídeo do versículo do dia (fundo escuro, identidade do café) com um trecho de uma
+// Faz o vídeo do post automático (fundo escuro, identidade do café) com um trecho de uma
 // música do site e guarda no armazenamento do site. NÃO publica: no fim imprime o link
-// público do vídeo (VIDEO_URL=...) para o Claude agendar no Metricool (Instagram e TikTok).
+// público do vídeo (VIDEO_URL=...) e a legenda pronta (LEGENDA_JSON=...) para o Claude agendar
+// no Metricool. O conteúdo vem do banco scripts/auto-post/conteudo.json (TURNO=manha ou noite).
+// CHECAR=1 só confere se todas as referências do banco existem na Bíblia do site.
 // Roda no GitHub Actions (.github/workflows/video-metricool.yml).
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
@@ -45,10 +47,18 @@ fs.mkdirSync(WORK, { recursive: true });
 
 const now = brtNow();
 const slot = `metricool-${now.key}-${now.hm}`;
+const banco = JSON.parse(fs.readFileSync(new URL("./conteudo.json", import.meta.url), "utf8"));
+const turno = (process.env.TURNO || "").trim() || (Number(now.hm.slice(0, 2)) < 12 ? "manha" : "noite");
+const lista = banco[turno];
+if (!Array.isArray(lista) || !lista.length) throw new Error(`turno inválido: ${turno}`);
+const [yy, mm, dd] = now.key.split("-").map(Number);
+const dia = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
+const item = lista[dia % lista.length];
+console.log(`Turno: ${turno} · item ${dia % lista.length + 1} de ${lista.length}`);
 
 // 1) música: uma das músicas publicadas no site (pode fixar pelo slug em SONG)
-const lista = await (await fetch(`${BASE}/api/status-videos?todas=1`)).json();
-const songs = (lista.songs ?? []).filter((s) => s.audio);
+const listaMusicas = await (await fetch(`${BASE}/api/status-videos?todas=1`)).json();
+const songs = (listaMusicas.songs ?? []).filter((s) => s.audio);
 if (!songs.length) throw new Error("Nenhuma música publicada com áudio");
 const want = (process.env.SONG || "").trim();
 const song = songs.find((s) => s.slug === want) ?? songs[Math.floor(Math.random() * songs.length)];
@@ -66,9 +76,29 @@ const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
 page.on("console", (m) => m.type() === "error" && console.log("  navegador:", m.text().slice(0, 200)));
 await page.goto(`${BASE}/estudio-render`, { waitUntil: "networkidle" });
 await page.waitForFunction(() => window.cmcReady === true, null, { timeout: 60000 });
-const v = await page.evaluate((k) => window.cmcVerse(k), now.key);
+if (process.env.CHECAR === "1") {
+  let ruins = 0;
+  for (const t of ["manha", "noite"]) for (const it of banco[t]) {
+    try {
+      const r = await page.evaluate((x) => window.cmcRef(x), it.ref);
+      console.log(`ok ${t} ${it.ref} → ${r.ref} (${r.text.length} letras)`);
+    } catch (e) {
+      ruins++;
+      console.log(`ERRO ${t} ${it.ref}: ${e.message}`);
+    }
+  }
+  await browser.close();
+  process.exit(ruins ? 1 : 0);
+}
+let v;
+if (item.tipo === "frase") {
+  const base = await page.evaluate((x) => window.cmcRef(x), item.ref);
+  v = { text: item.texto, ref: base.ref };
+} else {
+  v = await page.evaluate((x) => window.cmcRef(x), item.ref);
+}
 const footer = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
-await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: v.kicker, style: "cafe", footer });
+await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: "cafe", footer });
 const frames = SECONDS * FPS;
 for (let i = 0; i < frames; i++) {
   const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
@@ -98,7 +128,29 @@ const publico = `${BASE}/f/audio/auto/${slot}.mp4`;
 const chk = await fetch(publico, { method: "GET", headers: { Range: "bytes=0-1023" } });
 if (!chk.ok) throw new Error(`link público não abriu (${chk.status})`);
 
-const resumo = [`VIDEO_URL=${publico}`, `VERSICULO=${v.ref}`, `MUSICA=${song.title}`, `MUSICA_LINK=${song.url}`];
+// legenda: gancho + texto do Daniel + convite para salvar/compartilhar + hashtags
+const saudacao = turno === "manha"
+  ? "Bom dia! Olá, graça e paz! 🙏☕ Que tudo dê certo pra você hoje."
+  : "Boa noite! Olá, graça e paz! 🙏☕ Que a sua noite seja de paz e descanso em Deus.";
+const tags = [
+  "#cafemusicaecristo", "#versiculododia", "#palavradedeus", "#jesus", "#fé", "#devocional",
+  turno === "manha" ? "#bomdia" : "#boanoite",
+  banco.temaHashtag[item.tema] || "#esperança",
+  "#musicagospel",
+];
+const legenda = [
+  item.gancho,
+  item.tipo === "versiculo" ? `“${v.text}” (${v.ref})` : `“${v.text.replace(/\*/g, "")}” Base: ${v.ref}`,
+  `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar. O link está na bio!`,
+  "📌 Salve para ler de novo e envie para alguém que precisa ouvir isso hoje.",
+  `🎧 Música: ${song.title}, de Dani Martins`,
+  [...new Set(tags)].join(" "),
+].join("\n\n");
+const titulo = `${v.ref} | ${turno === "manha" ? "Palavra para o seu dia" : "Palavra para a sua noite"} ☕`;
+const resumo = [
+  `VIDEO_URL=${publico}`, `VERSICULO=${v.ref}`, `MUSICA=${song.title}`, `MUSICA_LINK=${song.url}`,
+  `TURNO=${turno}`, `TITULO=${titulo}`, `LEGENDA_JSON=${JSON.stringify(legenda)}`,
+];
 console.log(resumo.join("\n"));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, resumo.map((l) => `- ${l}`).join("\n") + "\n");
 fs.writeFileSync("resultado.txt", resumo.join("\n") + "\n");
