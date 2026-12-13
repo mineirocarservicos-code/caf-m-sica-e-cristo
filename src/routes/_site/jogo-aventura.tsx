@@ -128,7 +128,7 @@ const LEVELS: Level[] = [
 const CRASH_MSG = ["Calma! Levanta e segue! 🙏", "Tropeçou? Deus te levanta! 💪", "Vai na fé, aventureiro! ✝️", "Respira, Deus cuida de você 🕊️", "Força! O tesouro te espera! 💎"];
 
 type Kind = "obs" | "moeda" | "esmeralda" | "diamante" | "pergaminho" | "bau" | "heart" | "turbo" | "finish";
-type Obj = { z: number; lane: number; kind: Kind; e: string; s: number; alto?: boolean; taken?: boolean };
+type Obj = { z: number; lane: number; kind: Kind; e: string; s: number; alto?: boolean | undefined; taken?: boolean };
 type Deco = { z: number; side: number; e: string; n: number };
 type G = {
   lane: number;

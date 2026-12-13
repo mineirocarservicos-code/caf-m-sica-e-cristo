@@ -378,17 +378,17 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
       <p>Cenas da Bíblia com 7 detalhes diferentes. Ache todos antes do tempo acabar!</p>
       <div class="se-h3">Cenário</div>`;
     const grade = el("div", "se-cenas");
-    const pintar = () => grade.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === escolhaCena));
+    const pintar = () => grade.querySelectorAll<HTMLElement>("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset["c"] === escolhaCena));
     CENAS.forEach((cn) => {
       const b = el("button", "se-cena", `${cn.svg(new Set(), `m_${cn.id}_`)}<span>${cn.emoji} ${cn.titulo}</span>`);
       b.type = "button";
-      b.dataset.c = cn.id;
+      b.dataset["c"] = cn.id;
       b.onclick = () => { escolhaCena = cn.id; som("clique"); pintar(); };
       grade.append(b);
     });
     const sorte = el("button", "se-sorte", "🎲 Sortear um cenário");
     sorte.type = "button";
-    sorte.dataset.c = "sorte";
+    sorte.dataset["c"] = "sorte";
     sorte.onclick = () => { escolhaCena = "sorte"; som("clique"); pintar(); };
     grade.append(sorte);
     pintar();

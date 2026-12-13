@@ -27,7 +27,7 @@ function defsBase(p: string, extra = ""): string {
 }
 const u = (p: string, id: string) => `url(#${p}${id})`;
 
-type Pessoa = { x: number; y: number; s: number; tunica: string; manto: string; veu?: string; cabelo?: string; barba?: boolean; bracos?: "abertos" | "baixo" | "cima" | "frente"; segura?: string };
+type Pessoa = { x: number; y: number; s: number; tunica: string; manto: string; veu?: string | undefined; cabelo?: string; barba?: boolean; bracos?: "abertos" | "baixo" | "cima" | "frente"; segura?: string };
 // Pessoa de roupa da época (túnica, manto e véu/cabelo), com volume e sombra
 function pessoa(p: string, o: Pessoa): string {
   const br = o.bracos ?? "baixo";
