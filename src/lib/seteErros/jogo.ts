@@ -197,7 +197,8 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     }
     if (melhor) {
       achados.add(melhor.id);
-      marcaAcerto(q, melhor);
+      // a marca fica sempre só na imagem de baixo, mesmo tocando na de cima
+      marcaAcerto(q2, melhor);
       som("certo");
       try { navigator.vibrate?.(30); } catch { /* sem vibração */ }
       atualizarTopo();
@@ -356,7 +357,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     c.innerHTML = `<div class="se-kicker">Como jogar</div><h2>Jogo dos 7 erros</h2>
       <ul class="se-lista">
         <li>🖼️ <span>As duas imagens são iguais, menos em <b>7 detalhes</b>. A de cima é a original.</span></li>
-        <li>👆 <span>Toque no lugar diferente (em qualquer uma das imagens). Acertou: aparece um <b style="color:#5fd07a">✓ verde</b> pequeno do lado do erro.</span></li>
+        <li>👆 <span>Toque no lugar diferente (em qualquer uma das imagens). Acertou: aparece um <b style="color:#5fd07a">✓ verde</b> pequeno do lado do erro, na imagem de baixo.</span></li>
         <li>🔀 <span><b>Embaralhar</b> troca os 7 erros da mesma cena e começa de novo.</span></li>
         <li>⏱️ <span>Ache tudo antes do tempo acabar. <b>Fácil</b> 3 minutos, <b>Médio</b> 2 minutos, <b>Difícil</b> 1 minuto e 15.</span></li>
         <li>❌ <span>Toque errado: no Médio perde 3 segundos e no Difícil perde 5.</span></li>
