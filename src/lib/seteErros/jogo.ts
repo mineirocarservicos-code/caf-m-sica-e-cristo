@@ -26,12 +26,14 @@ const CSS = `
 .se-dica{height:38px;min-width:38px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font:800 14px Inter,system-ui,sans-serif;display:flex;align-items:center;gap:4px;cursor:pointer}
 .se-dica[disabled]{opacity:.35}
 .se-quadro{position:relative;width:100%;aspect-ratio:${VW}/${VH};border-radius:18px;overflow:hidden;box-shadow:0 14px 30px -12px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.12);touch-action:manipulation;cursor:crosshair}
-.se-quadro+.se-quadro{margin-top:8px}
 .se-quadro svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.se-etiqueta{position:absolute;left:8px;top:8px;z-index:2;padding:3px 9px;border-radius:999px;background:rgba(20,12,6,.7);font-size:10px;font-weight:900;letter-spacing:.08em;color:#ffe3a6;pointer-events:none}
+.se-legenda{display:flex;align-items:center;gap:6px;margin:8px 2px 4px;font-size:11px;font-weight:900;letter-spacing:.1em;color:#ffe3a6}
+.se-legenda i{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+.se-ok{animation:se-pop .35s cubic-bezier(.3,1.6,.5,1) both;transform-box:fill-box;transform-origin:center}
+@keyframes se-pop{from{transform:scale(0)}to{transform:scale(1)}}
 .se-circ{fill:none;stroke:#ff3b30;stroke-width:3.6;stroke-linecap:round;animation:se-risca .45s ease-out both}
 .se-circ-b{fill:none;stroke:#fff;stroke-width:6.5;opacity:.85;animation:se-risca .45s ease-out both}
-.se-circ.falta{stroke:#ffd24a;stroke-dasharray:6 5;animation:none}
+.se-circ.falta{stroke:#ffd24a;stroke-width:1.8;stroke-dasharray:5 4;animation:none}
 @keyframes se-risca{from{stroke-dashoffset:var(--c)}to{stroke-dashoffset:0}}
 .se-x{transform-box:view-box;stroke:#ff3b30;stroke-width:4;stroke-linecap:round;animation:se-some .7s ease-out forwards}
 @keyframes se-some{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.1)}70%{opacity:1}100%{opacity:0}}
@@ -114,17 +116,24 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
   const dicaBtn = el("button", "se-dica", "💡 0");
   dicaBtn.type = "button";
   dicaBtn.setAttribute("aria-label", "Dica");
-  topo.append(tempo, cont, dicaBtn);
+  const misturaBtn = el("button", "se-dica", "🔀");
+  misturaBtn.type = "button";
+  misturaBtn.setAttribute("aria-label", "Embaralhar os erros");
+  misturaBtn.title = "Embaralhar: novos 7 erros na mesma cena";
+  topo.append(tempo, cont, dicaBtn, misturaBtn);
   const q1 = el("div", "se-quadro");
   const q2 = el("div", "se-quadro");
-  se.append(estilo, topo, q1, q2);
+  // as legendas ficam fora das imagens, para não tampar nenhum pedaço do cenário
+  const leg1 = el("div", "se-legenda", "<i></i>ORIGINAL");
+  const leg2 = el("div", "se-legenda", "<i></i>ACHE OS 7 ERROS AQUI OU NA DE CIMA");
+  se.append(estilo, topo, leg1, q1, leg2, q2);
   raiz.append(se);
 
   const camada = (q: HTMLElement) => q.querySelector<SVGSVGElement>("svg.se-camada")!;
   function desenharCena() {
     const muda = new Set(alvo.map((d) => d.id));
-    q1.innerHTML = `<div class="se-etiqueta">ORIGINAL</div>${cena.svg(new Set(), "a_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
-    q2.innerHTML = `<div class="se-etiqueta">ACHE OS 7 ERROS</div>${cena.svg(muda, "b_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
+    q1.innerHTML = `${cena.svg(new Set(), "a_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
+    q2.innerHTML = `${cena.svg(muda, "b_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
   }
 
   function atualizarTopo() {
@@ -135,17 +144,25 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     cont.textContent = `🔍 ${achados.size}/${TOTAL}`;
     dicaBtn.textContent = `💡 ${dicas}`;
     dicaBtn.disabled = !rodando || dicas <= 0;
+    misturaBtn.disabled = !!modal;
   }
 
-  function circulo(q: HTMLElement, d: Diferenca, falta = false) {
+  // Acerto: um selinho verde pequeno com ✓, só na imagem que a pessoa tocou, na beirada do erro (não tampa o cenário)
+  function marcaAcerto(q: HTMLElement, d: Diferenca) {
     const s = camada(q);
-    const r = d.r + 3;
-    const c = 2 * Math.PI * r;
+    const k = Math.min(d.r, 16) * 0.72;
+    let x = d.x + k, y = d.y - k;
+    x = Math.max(9, Math.min(VW - 9, x));
+    y = Math.max(9, Math.min(VH - 9, y));
     const g = document.createElementNS(NS, "g");
-    g.innerHTML = falta
-      ? `<circle class="se-circ falta" cx="${d.x}" cy="${d.y}" r="${r}"/>`
-      : `<circle class="se-circ-b" cx="${d.x}" cy="${d.y}" r="${r}" style="--c:${c};stroke-dasharray:${c}"/><circle class="se-circ" cx="${d.x}" cy="${d.y}" r="${r}" style="--c:${c};stroke-dasharray:${c}"/>`;
+    g.innerHTML = `<g class="se-ok"><circle cx="${x}" cy="${y}" r="8" fill="#2fa84f" stroke="#fff" stroke-width="2"/><path d="M${x - 3.6} ${y + 0.2} L${x - 1} ${y + 2.8} L${x + 3.8} ${y - 2.6}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
     s.append(g);
+  }
+  // Fim do tempo: mostra onde estavam os que faltaram (contorno fino), só na imagem de baixo
+  function marcaFalta(d: Diferenca) {
+    const g = document.createElementNS(NS, "g");
+    g.innerHTML = `<circle class="se-circ falta" cx="${d.x}" cy="${d.y}" r="${d.r + 2}"/>`;
+    camada(q2).append(g);
   }
 
   function marcaErro(q: HTMLElement, x: number, y: number, ev: { clientX: number; clientY: number }) {
@@ -180,8 +197,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     }
     if (melhor) {
       achados.add(melhor.id);
-      circulo(q1, melhor);
-      circulo(q2, melhor);
+      marcaAcerto(q, melhor);
       som("certo");
       try { navigator.vibrate?.(30); } catch { /* sem vibração */ }
       atualizarTopo();
@@ -199,6 +215,12 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
   }
   q1.addEventListener("pointerdown", (e) => toque(q1, e));
   q2.addEventListener("pointerdown", (e) => toque(q2, e));
+
+  misturaBtn.onclick = () => {
+    if (modal) return;
+    som("clique");
+    comecar(true);
+  };
 
   dicaBtn.onclick = () => {
     if (!rodando || dicas <= 0) return;
@@ -254,9 +276,11 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     modal = null;
   }
 
-  function escolherDiferencas() {
+  function escolherDiferencas(evitar: Set<string> = new Set()) {
     const pref = NIVEIS[nivel].prefere;
-    const todas = embaralhar(cena.difs);
+    // as que não saíram na rodada anterior vêm primeiro (embaralhar troca o máximo possível)
+    const mix = embaralhar(cena.difs);
+    const todas = [...mix.filter((d) => !evitar.has(d.id)), ...mix.filter((d) => evitar.has(d.id))];
     const ordem = pref ? [...todas.filter((d) => d.tam === pref), ...todas.filter((d) => d.tam !== pref)] : todas;
     // fácil: 5 grandes + 2 pequenas; difícil: 5 pequenas + 2 grandes; médio: mistura
     if (pref) {
@@ -266,9 +290,10 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     } else alvo = ordem.slice(0, TOTAL);
   }
 
-  function comecar() {
-    cena = escolhaCena === "sorte" ? CENAS[Math.floor(Math.random() * CENAS.length)]! : CENAS.find((c) => c.id === escolhaCena) ?? CENAS[0]!;
-    escolherDiferencas();
+  function comecar(mesmaCena = false) {
+    const antes = new Set(alvo.map((d) => d.id));
+    if (!mesmaCena) cena = escolhaCena === "sorte" ? CENAS[Math.floor(Math.random() * CENAS.length)]! : CENAS.find((c) => c.id === escolhaCena) ?? CENAS[0]!;
+    escolherDiferencas(mesmaCena ? antes : new Set());
     achados = new Set();
     restante = NIVEIS[nivel].tempo;
     dicas = NIVEIS[nivel].dicas;
@@ -284,7 +309,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     if (!rodando) return;
     rodando = false;
     atualizarTopo();
-    if (!ganhou) for (const d of alvo) if (!achados.has(d.id)) { circulo(q1, d, true); circulo(q2, d, true); }
+    if (!ganhou) for (const d of alvo) if (!achados.has(d.id)) marcaFalta(d);
     som(ganhou ? "vitoria" : "derrota");
     const total = NIVEIS[nivel].tempo;
     const usado = Math.round(total - restante);
@@ -299,11 +324,11 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
            <p>Tempo: <b>${mmss(usado)}</b> de ${mmss(total)}</p>
            <p style="color:#ffe3a6">"Busquem, e encontrarão." Mateus 7:7</p>`
         : `<div class="se-kicker">${cena.titulo} · ${NIVEIS[nivel].nome}</div><h2>${achados.size >= 5 ? "Quase! O tempo acabou" : "Não foi dessa vez"}</h2>
-           <p>O tempo acabou e você achou <b>${achados.size} de 7</b>. ${achados.size >= 5 ? "Faltou pouco!" : "Olhe com calma e tente de novo, ou comece pelo nível Fácil."}</p><p>Os que faltaram estão marcados em amarelo:</p>
+           <p>O tempo acabou e você achou <b>${achados.size} de 7</b>. ${achados.size >= 5 ? "Faltou pouco!" : "Olhe com calma e tente de novo, ou comece pelo nível Fácil."}</p><p>Os que faltaram estão marcados em amarelo na imagem de baixo:</p>
            <ul class="se-lista">${faltam.map((d) => `<li>🟡 ${d.nome}</li>`).join("")}</ul>`;
-      const de = el("button", "se-btn", "Jogar de novo");
+      const de = el("button", "se-btn", "🔀 Embaralhar: novos 7 erros");
       de.type = "button";
-      de.onclick = () => { som("clique"); comecar(); };
+      de.onclick = () => { som("clique"); comecar(true); };
       const outro = el("button", "se-btn sec", ganhou ? "Outro cenário ou nível" : "Ver a imagem / mudar o nível");
       outro.type = "button";
       outro.onclick = () => { som("clique"); if (ganhou) telaConfig(); else fechar(); };
@@ -331,7 +356,8 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     c.innerHTML = `<div class="se-kicker">Como jogar</div><h2>Jogo dos 7 erros</h2>
       <ul class="se-lista">
         <li>🖼️ <span>As duas imagens são iguais, menos em <b>7 detalhes</b>. A de cima é a original.</span></li>
-        <li>👆 <span>Toque no lugar diferente (em qualquer uma das imagens). Acertou: o erro ganha um <b style="color:#ff6b5a">círculo vermelho</b> nas duas.</span></li>
+        <li>👆 <span>Toque no lugar diferente (em qualquer uma das imagens). Acertou: aparece um <b style="color:#5fd07a">✓ verde</b> pequeno do lado do erro.</span></li>
+        <li>🔀 <span><b>Embaralhar</b> troca os 7 erros da mesma cena e começa de novo.</span></li>
         <li>⏱️ <span>Ache tudo antes do tempo acabar. <b>Fácil</b> 3 minutos, <b>Médio</b> 2 minutos, <b>Difícil</b> 1 minuto e 15.</span></li>
         <li>❌ <span>Toque errado: no Médio perde 3 segundos e no Difícil perde 5.</span></li>
         <li>💡 <span>Dicas: 3 no Fácil e 1 no Médio. A dica pisca em volta de um erro.</span></li>

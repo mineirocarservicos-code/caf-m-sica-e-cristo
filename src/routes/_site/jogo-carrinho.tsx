@@ -6,6 +6,7 @@ import { desempenhoCorrida } from "@/lib/desempenho";
 import { ArrowLeft, ChevronLeft, ChevronRight, Info, Pause, Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
+import { encaixarNaTela, encaixeAutomatico } from "@/lib/encaixe";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
@@ -184,11 +185,8 @@ function drawCar(ctx: CanvasRenderingContext2D, cx: number, by: number, w: numbe
 function Carrinho() {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const playArea = useRef<HTMLDivElement | null>(null);
-  // ao abrir, encaixa a pista e os botões ◀ ▶ na tela do celular
-  useEffect(() => {
-    const t = window.setTimeout(() => playArea.current?.scrollIntoView({ block: "end" }), 250);
-    return () => window.clearTimeout(t);
-  }, []);
+  // ao abrir, encaixa a pista e os botões na tela do celular (contando a barra do Android por cima)
+  useEffect(() => encaixeAutomatico(() => playArea.current), []);
   const g = useRef<G>(fresh());
   const [phase, setPhase] = useState<"ready" | "play" | "fase" | "over" | "biblia" | "count" | "vida" | "pause">("ready");
   const [count, setCount] = useState<string>("3");
@@ -240,8 +238,7 @@ function Carrinho() {
   }, []);
 
   const start = () => {
-    // deixa a pista e os botões ◀ ▶ inteiros na tela do celular
-    requestAnimationFrame(() => playArea.current?.scrollIntoView({ block: "end", behavior: "smooth" }));
+    requestAnimationFrame(() => encaixarNaTela(playArea.current, true));
     g.current = fresh();
     setRunId((n) => n + 1);
     startMusic();

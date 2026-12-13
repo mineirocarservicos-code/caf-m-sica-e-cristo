@@ -385,4 +385,366 @@ const JERICO: Cena = {
   },
 };
 
-export const CENAS: Cena[] = [ARCA, RUAS, GALILEIA, JERICO];
+
+// ---------- bichos e peças extras ----------
+function ovelha(x: number, y: number, s = 1, flip = false): string {
+  return `<g transform="translate(${x} ${y}) scale(${flip ? -s : s} ${s})">
+    <ellipse cx="2" cy="1" rx="15" ry="3" fill="rgba(20,10,4,.3)"/>
+    <path d="M-8 -6 V0 M-3 -6 V0 M5 -6 V0 M9 -6 V0" stroke="#3a3330" stroke-width="2.4" stroke-linecap="round"/>
+    <g fill="#f3efe6"><circle cx="-8" cy="-11" r="6"/><circle cx="0" cy="-13" r="7"/><circle cx="8" cy="-11" r="6"/><circle cx="-3" cy="-7" r="6"/><circle cx="5" cy="-7" r="6"/></g>
+    <ellipse cx="14" cy="-13" rx="4.6" ry="3.6" fill="#4a403a"/><circle cx="15.5" cy="-14" r=".8" fill="#fff"/>
+    <ellipse cx="11.5" cy="-15.5" rx="2.4" ry="1.2" fill="#3a3330" transform="rotate(-30 11.5 -15.5)"/></g>`;
+}
+function leao(p: string, x: number, y: number, s: number, o: { flip?: boolean; juba?: string; cauda?: boolean; dorme?: boolean } = {}): string {
+  const juba = o.juba ?? "#7a4518";
+  return `<g transform="translate(${x} ${y}) scale(${o.flip ? -s : s} ${s})">
+    <ellipse cx="0" cy="1" rx="30" ry="4" fill="rgba(10,5,2,.4)"/>
+    <path d="M-20 -6 V0 M-12 -6 V0 M12 -6 V0 M20 -6 V0" stroke="#b57a35" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-12" rx="25" ry="11" fill="${u(p, "leao")}"/>
+    <path d="M-24 -14 Q-38 -18 -40 -30" stroke="#b57a35" stroke-width="2.4" fill="none"/>
+    ${o.cauda === false ? "" : `<ellipse cx="-40" cy="-31" rx="3.4" ry="4.4" fill="${juba}"/>`}
+    <circle cx="22" cy="-22" r="13" fill="${juba}"/>
+    <circle cx="25" cy="-21" r="8.4" fill="#d39a52"/>
+    ${o.dorme ? `<path d="M22 -24 q2 1.6 4 0 M28.5 -24 q2 1.6 4 0" stroke="#2a1608" stroke-width="1.1" fill="none"/>` : `<circle cx="24" cy="-24" r="1.4" fill="#2a1608"/><circle cx="30" cy="-24" r="1.4" fill="#2a1608"/>`}
+    <path d="M26 -19 l2.4 2 l2.4 -2Z" fill="#3a1e0c"/><path d="M28.4 -17 v2" stroke="#3a1e0c" stroke-width=".8"/></g>`;
+}
+function estrela(x: number, y: number, r: number, cor = "#fff8e0"): string {
+  return `<path transform="translate(${x} ${y})" d="M0 ${-r} L${r * 0.22} ${-r * 0.22} L${r} 0 L${r * 0.22} ${r * 0.22} L0 ${r} L${-r * 0.22} ${r * 0.22} L${-r} 0 L${-r * 0.22} ${-r * 0.22}Z" fill="${cor}"/>`;
+}
+
+// ---------- 5. Noite de Natal em Belém ----------
+const BELEM: Cena = {
+  id: "belem",
+  titulo: "Noite de Natal em Belém",
+  emoji: "⭐",
+  difs: [
+    { id: "raios", x: 300, y: 44, r: 26, tam: "g", nome: "os raios da estrela" },
+    { id: "estrelinha", x: 64, y: 28, r: 12, tam: "p", nome: "uma estrelinha" },
+    { id: "lua", x: 40, y: 76, r: 16, tam: "g", nome: "a lua" },
+    { id: "janela", x: 70, y: 163, r: 12, tam: "p", nome: "a janela acesa" },
+    { id: "telhado", x: 225, y: 112, r: 24, tam: "g", nome: "a cor do telhado" },
+    { id: "lanterna", x: 172, y: 141, r: 13, tam: "p", nome: "a lanterna" },
+    { id: "aureola", x: 226, y: 206, r: 12, tam: "p", nome: "a luz do menino Jesus" },
+    { id: "maria", x: 190, y: 212, r: 18, tam: "g", nome: "o manto de Maria" },
+    { id: "cajado", x: 282, y: 205, r: 20, tam: "g", nome: "o cajado de José" },
+    { id: "ovelha", x: 340, y: 240, r: 18, tam: "g", nome: "uma ovelha" },
+    { id: "palmeira", x: 378, y: 185, r: 22, tam: "g", nome: "a palmeira" },
+    { id: "feno", x: 134, y: 230, r: 13, tam: "p", nome: "o fardo de feno" },
+  ],
+  svg: (m, p) => {
+    const ceu = [[20, 20], [64, 28], [110, 14], [150, 40], [196, 18], [240, 30], [350, 22], [380, 60], [130, 70], [90, 50], [220, 64], [370, 100]].filter(([x]) => !(m.has("estrelinha") && x === 64)).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join("");
+    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c2a"/><stop offset=".7" stop-color="#26346a"/><stop offset="1" stop-color="#4b4f78"/></linearGradient>
+        <radialGradient id="${p}brilho" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".3" stop-color="#ffe9a0" stop-opacity=".7"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${p}morro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c3a4c"/><stop offset="1" stop-color="#1a2230"/></linearGradient>
+        <linearGradient id="${p}chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c4a3a"/><stop offset="1" stop-color="#3a2c20"/></linearGradient>
+        <linearGradient id="${p}madeira" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#4e2f17"/></linearGradient>
+        <radialGradient id="${p}calor" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
+      ${ceu}
+      ${m.has("lua") ? "" : `<circle cx="40" cy="76" r="13" fill="#f4efd2"/><circle cx="46" cy="72" r="12" fill="#121a3e"/>`}
+      <circle cx="300" cy="44" r="40" fill="${u(p, "brilho")}"/>
+      ${m.has("raios") ? estrela(300, 44, 12) : `${estrela(300, 44, 12)}<path d="M300 4 L302 40 L300 110 L298 40Z M262 44 L298 42 L338 44 L298 46Z" fill="#fff6d0" opacity=".85"/>`}
+      <path d="M0 196 Q60 150 130 172 Q200 140 260 170 Q330 150 400 176 L400 210 L0 210Z" fill="${u(p, "morro")}"/>
+      <g>${[[40, 158], [70, 154], [96, 162]].map(([x, y]) => `<rect x="${x! - 12}" y="${y}" width="24" height="20" fill="#3a3346"/>`).join("")}
+        <rect x="36" y="164" width="5" height="6" fill="#ffd27a"/>${m.has("janela") ? `<rect x="67" y="160" width="5" height="6" fill="#1a1622"/>` : `<rect x="67" y="160" width="5" height="6" fill="#ffd27a"/>`}<rect x="94" y="168" width="5" height="6" fill="#ffd27a"/></g>
+      <rect y="206" width="${VW}" height="74" fill="${u(p, "chao")}" filter="${u(p, "grao")}"/>
+      <ellipse cx="225" cy="215" rx="110" ry="40" fill="${u(p, "calor")}"/>
+      ${m.has("palmeira") ? "" : palmeira(376, 238, 0.85)}
+      <g filter="${u(p, "sombra")}">
+        <rect x="152" y="120" width="7" height="110" fill="${u(p, "madeira")}"/><rect x="292" y="120" width="7" height="110" fill="${u(p, "madeira")}"/>
+        <rect x="160" y="128" width="132" height="80" fill="#2a1a10" opacity=".75"/>
+        ${[168, 186, 204, 222, 240, 258, 276].map((x) => `<rect x="${x}" y="128" width="15" height="80" fill="${u(p, "madeira")}" opacity=".55"/>`).join("")}
+        <path d="M138 126 L225 92 L312 126 L304 132 L225 101 L146 132Z" fill="${m.has("telhado") ? "#3f6b8a" : "#b08a4a"}"/>
+        <path d="M146 132 L225 101 L304 132Z" fill="${m.has("telhado") ? "#2c4e66" : "#8a6a36"}"/>
+        ${[160, 180, 200, 220, 240, 260, 280].map((x) => `<path d="M${x} ${126 - (x < 225 ? (x - 146) * 0.39 : (304 - x) * 0.39)} l-4 8" stroke="rgba(60,40,10,.5)" stroke-width="1"/>`).join("")}
+      </g>
+      ${m.has("lanterna") ? "" : `<g><path d="M172 128 V134" stroke="#2a1d12" stroke-width="1.2"/><path d="M167 134 H177 L175 148 H169Z" fill="#3a2a1a"/><rect x="169.5" y="137" width="5" height="9" fill="#ffd27a"/><circle cx="172" cy="141" r="13" fill="#ffd27a" opacity=".25"/></g>`}
+      ${m.has("feno") ? "" : `<g filter="${u(p, "sombra")}"><rect x="120" y="222" width="28" height="16" rx="3" fill="#c9a24a"/><path d="M124 226 h20 M124 230 h20 M124 234 h20" stroke="#8f6e28" stroke-width=".8"/><path d="M128 222 v16 M140 222 v16" stroke="#6b4a1a" stroke-width="1.4"/></g>`}
+      <g filter="${u(p, "sombra")}">
+        <path d="M208 214 L244 214 L240 228 L212 228Z" fill="${u(p, "madeira")}"/>
+        <path d="M206 212 Q226 204 246 212 L244 216 L208 216Z" fill="#d9b25a"/>
+        ${m.has("aureola") ? "" : `<circle cx="226" cy="206" r="12" fill="#fff3b0" opacity=".45"/>`}
+        <ellipse cx="226" cy="208" rx="9" ry="4.6" fill="#f4efe6"/><circle cx="219" cy="207" r="3.6" fill="${u(p, "pele")}"/>
+      </g>
+      ${pessoa(p, { x: 190, y: 236, s: 0.95, tunica: "#e8e0d0", manto: m.has("maria") ? "#8a3a5a" : "#2f5f9a", veu: m.has("maria") ? "#a04a6a" : "#3b6fb0", bracos: "frente" })}
+      ${pessoa(p, { x: 268, y: 236, s: 1.05, tunica: "#8a6a3a", manto: "#5a3a22", veu: "#c9b48f", barba: true, bracos: "baixo", segura: m.has("cajado") ? "" : `<path d="M13 4 L13 -58 Q13 -66 7 -64" stroke="#6b4426" stroke-width="2.6" fill="none" stroke-linecap="round"/>` })}
+      ${ovelha(98, 246, 1.05)}${m.has("ovelha") ? "" : ovelha(340, 250, 1, true)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`;
+  },
+};
+
+// ---------- 6. Davi e Golias ----------
+const DAVI: Cena = {
+  id: "davi",
+  titulo: "Davi e Golias",
+  emoji: "🪨",
+  difs: [
+    { id: "sol", x: 40, y: 36, r: 24, tam: "g", nome: "o sol" },
+    { id: "nuvem", x: 160, y: 36, r: 28, tam: "g", nome: "a nuvem" },
+    { id: "passaro", x: 236, y: 26, r: 12, tam: "p", nome: "um passarinho" },
+    { id: "tenda", x: 52, y: 130, r: 16, tam: "p", nome: "a cor da tenda" },
+    { id: "bandeira", x: 102, y: 112, r: 12, tam: "p", nome: "a bandeira" },
+    { id: "arvore", x: 160, y: 137, r: 13, tam: "p", nome: "a árvore do monte" },
+    { id: "pedras", x: 182, y: 248, r: 12, tam: "p", nome: "uma pedra do riacho" },
+    { id: "davi", x: 96, y: 215, r: 18, tam: "g", nome: "a roupa de Davi" },
+    { id: "funda", x: 119, y: 163, r: 12, tam: "p", nome: "a pedra da funda" },
+    { id: "pluma", x: 288, y: 114, r: 15, tam: "g", nome: "a pluma do capacete" },
+    { id: "lanca", x: 347, y: 26, r: 16, tam: "g", nome: "a ponta da lança" },
+    { id: "escudo", x: 261, y: 176, r: 15, tam: "p", nome: "o desenho do escudo" },
+  ],
+  svg: (m, p) => {
+    const pedras = [[170, 252], [182, 248], [194, 254], [206, 249]].filter((_, i) => !(m.has("pedras") && i === 1)).map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3.2" fill="#9a958e"/><ellipse cx="${x! - 1}" cy="${y! - 1}" rx="2" ry="1" fill="#d6d2cb"/>`).join("");
+    const tenda = (x: number, y: number, cor: string) => `<path d="M${x - 18} ${y} L${x} ${y - 20} L${x + 18} ${y}Z" fill="${cor}"/><path d="M${x} ${y - 20} L${x + 18} ${y} L${x + 6} ${y}Z" fill="rgba(0,0,0,.18)"/><path d="M${x - 3} ${y} L${x} ${y - 9} L${x + 3} ${y}Z" fill="#2a1a10"/>`;
+    const golias = `
+      <path d="M-7.5 -44 Q0 -57 7.5 -44Z" fill="#b08a3a"/><path d="M-7.5 -44 H7.5" stroke="#7a5a1a" stroke-width="1.6"/>
+      <path d="M0 -55 Q-8 -66 -16 -58 Q-8 -60 0 -53Z" fill="${m.has("pluma") ? "#2f6fb0" : "#b8322a"}"/>
+      <path d="M21 -8 L23 -96" stroke="#6b4426" stroke-width="2.2"/>
+      ${m.has("lanca") ? "" : `<path d="M23 -96 L20.5 -104 L23.5 -113 L26 -104Z" fill="#c9ccd2"/>`}
+      <circle cx="-19" cy="-30" r="11" fill="#a07a2e"/><circle cx="-19" cy="-30" r="11" fill="${u(p, "volume")}"/>
+      <circle cx="-19" cy="-30" r="8" fill="none" stroke="#e0bf6a" stroke-width="1.2"/>
+      ${m.has("escudo") ? "" : estrela(-19, -30, 4.6, "#e0bf6a")}`;
+    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ea2d6"/><stop offset="1" stop-color="#e6dcc0"/></linearGradient>
+        <linearGradient id="${p}vale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9a86e"/><stop offset="1" stop-color="#8a7a4a"/></linearGradient>
+        <linearGradient id="${p}morroE" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9aa66a"/><stop offset="1" stop-color="#6c7a44"/></linearGradient>
+        <radialGradient id="${p}sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd06a" stop-opacity="0"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
+      ${m.has("sol") ? "" : `<circle cx="40" cy="36" r="32" fill="${u(p, "sol")}"/><circle cx="40" cy="36" r="13" fill="#fff6d0"/>`}
+      ${m.has("nuvem") ? "" : nuvem(160, 38, 0.95)}${nuvem(290, 72, 0.55)}
+      ${passaro(214, 34)}${m.has("passaro") ? "" : passaro(236, 26, 0.85)}
+      <path d="M0 150 Q60 110 130 130 Q170 140 190 160 L0 170Z" fill="${u(p, "morroE")}" filter="${u(p, "grao")}"/>
+      <path d="M400 140 Q330 106 260 132 Q220 146 200 162 L400 172Z" fill="#a89a64" filter="${u(p, "grao")}"/>
+      ${tenda(52, 140, m.has("tenda") ? "#b8322a" : "#f1ebe0")}${tenda(84, 134, "#f1ebe0")}
+      <rect x="95" y="106" width="1.6" height="26" fill="#4a2c14"/>${m.has("bandeira") ? "" : `<path d="M96.6 108 L108 112 L96.6 116Z" fill="#2f5f9a"/>`}
+      ${tenda(318, 136, "#a8322a")}${tenda(352, 130, "#a8322a")}
+      ${m.has("arvore") ? "" : `<g transform="translate(160 146)"><rect x="-1.5" y="-4" width="3" height="10" fill="#4a3020"/><ellipse cx="0" cy="-9" rx="9" ry="7" fill="#556b30" filter="${u(p, "grao")}"/></g>`}
+      <path d="M0 160 Q200 150 400 162 L400 280 L0 280Z" fill="${u(p, "vale")}" filter="${u(p, "grao")}"/>
+      <path d="M0 250 Q100 236 200 250 Q300 262 400 246 L400 262 Q300 276 200 264 Q100 250 0 266Z" fill="#5d97c2" opacity=".85"/>
+      <path d="M20 256 q20 -4 40 0 M150 252 q20 -4 40 0 M290 262 q20 -4 40 0" stroke="rgba(255,255,255,.5)" stroke-width="1" fill="none"/>
+      <g filter="${u(p, "sombra")}">${pedras}</g>
+      ${pessoa(p, { x: 96, y: 238, s: 1.05, tunica: m.has("davi") ? "#3d6fa8" : "#b07a3a", manto: "#7a4a22", cabelo: "#5a3216", bracos: "cima", segura: `<path d="M13 -54 Q20 -62 22 -70" stroke="#5a3a1a" stroke-width="1" fill="none"/>${m.has("funda") ? "" : `<circle cx="22" cy="-71" r="2.6" fill="#8f8a82"/>`}` })}
+      ${pessoa(p, { x: 300, y: 238, s: 2.05, tunica: "#7d8088", manto: "#5a3a22", cabelo: "#2a1a10", barba: true, bracos: "abertos", segura: golias })}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`;
+  },
+};
+
+// ---------- 7. Daniel na cova dos leões ----------
+const DANIEL: Cena = {
+  id: "daniel",
+  titulo: "Daniel na cova dos leões",
+  emoji: "🦁",
+  difs: [
+    { id: "grade", x: 200, y: 30, r: 22, tam: "p", nome: "uma barra da grade" },
+    { id: "lua", x: 186, y: 24, r: 10, tam: "p", nome: "a lua no buraco da cova" },
+    { id: "planta", x: 236, y: 54, r: 14, tam: "p", nome: "a plantinha pendurada" },
+    { id: "tocha", x: 40, y: 104, r: 16, tam: "g", nome: "o fogo da tocha" },
+    { id: "rachadura", x: 346, y: 110, r: 14, tam: "p", nome: "a rachadura da parede" },
+    { id: "daniel", x: 200, y: 214, r: 18, tam: "g", nome: "a roupa de Daniel" },
+    { id: "brilho", x: 166, y: 176, r: 14, tam: "p", nome: "o brilho do anjo" },
+    { id: "juba", x: 133, y: 213, r: 16, tam: "g", nome: "a juba do leão" },
+    { id: "olho", x: 271, y: 211, r: 12, tam: "p", nome: "o olho do leão" },
+    { id: "cauda", x: 342, y: 203, r: 12, tam: "p", nome: "a ponta do rabo" },
+    { id: "leao", x: 330, y: 152, r: 24, tam: "g", nome: "o leão deitado" },
+    { id: "pedra", x: 54, y: 258, r: 16, tam: "g", nome: "a pedra" },
+  ],
+  svg: (m, p) => {
+    const barras = [188, 196, 204, 212].filter((x) => !(m.has("grade") && x === 204)).map((x) => `<rect x="${x - 1.2}" y="12" width="2.4" height="32" fill="#2a2420"/>`).join("");
+    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}cova" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3f36"/><stop offset="1" stop-color="#2a221c"/></linearGradient>
+        <linearGradient id="${p}chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e5a44"/><stop offset="1" stop-color="#3f3226"/></linearGradient>
+        <linearGradient id="${p}feixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff2c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff2c4" stop-opacity=".05"/></linearGradient>
+        <radialGradient id="${p}fogo" cx=".5" cy=".8" r=".7"><stop offset="0" stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffb03a"/><stop offset="1" stop-color="#d9481e"/></radialGradient>
+        <radialGradient id="${p}leao" cx=".4" cy=".3" r=".8"><stop offset="0" stop-color="#e2ad63"/><stop offset="1" stop-color="#a06a2a"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "cova")}" filter="${u(p, "grao")}"/>
+      ${[[60, 40, 70, 30], [300, 60, 90, 34], [120, 120, 60, 26], [260, 130, 70, 28], [20, 170, 60, 30], [340, 180, 60, 26]].map(([x, y, w, h]) => `<ellipse cx="${x}" cy="${y}" rx="${w! / 2}" ry="${h! / 2}" fill="rgba(255,240,220,.05)"/><path d="M${x! - w! / 2} ${y} q${w! / 2} ${h! / 2} ${w} 0" stroke="rgba(0,0,0,.25)" fill="none"/>`).join("")}
+      <ellipse cx="200" cy="28" rx="22" ry="17" fill="#1a2240"/>
+      ${m.has("lua") ? "" : `<circle cx="186" cy="24" r="5" fill="#f4efd2"/>`}
+      ${barras}
+      <ellipse cx="200" cy="28" rx="22" ry="17" fill="none" stroke="#5a4a3e" stroke-width="4"/>
+      ${m.has("planta") ? "" : `<path d="M222 34 Q232 44 236 60" stroke="#4d6b2a" stroke-width="1.4" fill="none"/>${[[228, 42], [233, 50], [236, 58]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="1.8" fill="#6c8f3a" transform="rotate(40 ${x} ${y})"/>`).join("")}`}
+      <path d="M182 40 L218 40 L262 250 L138 250Z" fill="${u(p, "feixe")}"/>
+      ${m.has("rachadura") ? "" : `<path d="M340 96 L348 106 L342 114 L350 124" stroke="#140e0a" stroke-width="1.6" fill="none"/>`}
+      <g><rect x="38" y="104" width="4" height="30" fill="#4a2c14" transform="rotate(-12 40 118)"/>${m.has("tocha") ? `<ellipse cx="38" cy="102" rx="4" ry="2" fill="#2a1a10"/>` : `<path d="M38 104 Q30 92 36 82 Q37 90 41 86 Q44 94 46 90 Q48 100 38 104Z" fill="${u(p, "fogo")}"/><circle cx="38" cy="94" r="26" fill="#ffb03a" opacity=".16"/>`}</g>
+      <path d="M0 200 Q200 186 400 200 L400 280 L0 280Z" fill="${u(p, "chao")}" filter="${u(p, "grao")}"/>
+      ${m.has("pedra") ? "" : `<g filter="${u(p, "sombra")}"><path d="M36 268 L42 250 L60 246 L74 254 L76 268Z" fill="#6f6157"/><path d="M42 250 L60 246 L66 252 L50 256Z" fill="#9a8a7d"/></g>`}
+      ${m.has("leao") ? "" : leao(p, 330, 166, 0.85, { flip: true, dorme: true })}
+      ${m.has("brilho") ? "" : `<g opacity=".9">${estrela(166, 176, 6)}${estrela(234, 168, 4)}${estrela(150, 196, 3)}</g>`}
+      ${leao(p, 110, 236, 1.05, { juba: m.has("juba") ? "#e0a040" : "#7a4518" })}
+      ${leao(p, 300, 238, 1.05, { flip: true, cauda: !m.has("cauda"), dorme: m.has("olho") })}
+      ${pessoa(p, { x: 200, y: 244, s: 1.15, tunica: m.has("daniel") ? "#a8322a" : "#e8e0d0", manto: "#3d5fa8", veu: "#c9b48f", barba: true, bracos: "frente" })}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`;
+  },
+};
+
+// ---------- 8. Jonas e o grande peixe ----------
+const JONAS: Cena = {
+  id: "jonas",
+  titulo: "Jonas e o grande peixe",
+  emoji: "🐋",
+  difs: [
+    { id: "sol", x: 70, y: 46, r: 24, tam: "g", nome: "o sol" },
+    { id: "nuvem", x: 196, y: 38, r: 26, tam: "g", nome: "a nuvem" },
+    { id: "gaivota", x: 260, y: 56, r: 12, tam: "p", nome: "uma gaivota" },
+    { id: "vela", x: 40, y: 104, r: 14, tam: "p", nome: "a vela do barco" },
+    { id: "cupula", x: 352, y: 100, r: 13, tam: "p", nome: "a cúpula de Nínive" },
+    { id: "esguicho", x: 130, y: 118, r: 18, tam: "g", nome: "o esguicho do peixe" },
+    { id: "olho", x: 182, y: 170, r: 10, tam: "p", nome: "o olho do peixe" },
+    { id: "barbatana", x: 128, y: 206, r: 14, tam: "p", nome: "a barbatana" },
+    { id: "jonas", x: 302, y: 222, r: 18, tam: "g", nome: "a roupa de Jonas" },
+    { id: "estrela", x: 250, y: 262, r: 12, tam: "p", nome: "a estrela-do-mar" },
+    { id: "concha", x: 358, y: 266, r: 11, tam: "p", nome: "a concha" },
+    { id: "palmeira", x: 372, y: 178, r: 22, tam: "g", nome: "a palmeira" },
+  ],
+  svg: (m, p) => `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa0d4"/><stop offset="1" stop-color="#f1dcb2"/></linearGradient>
+        <linearGradient id="${p}mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8db8"/><stop offset="1" stop-color="#1a4a6e"/></linearGradient>
+        <linearGradient id="${p}areia" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8cf98"/><stop offset="1" stop-color="#c9a76c"/></linearGradient>
+        <linearGradient id="${p}peixe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f6f8f"/><stop offset="1" stop-color="#2a3f56"/></linearGradient>
+        <radialGradient id="${p}sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd06a" stop-opacity="0"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
+      ${m.has("sol") ? "" : `<circle cx="70" cy="46" r="32" fill="${u(p, "sol")}"/><circle cx="70" cy="46" r="13" fill="#fff6d0"/>`}
+      ${m.has("nuvem") ? "" : nuvem(196, 40, 0.9)}${nuvem(320, 30, 0.6)}
+      ${passaro(232, 48)}${m.has("gaivota") ? "" : passaro(260, 56, 0.9)}
+      <path d="M300 116 Q340 96 400 104 L400 126 L300 126Z" fill="#b59f7a"/>
+      <g filter="${u(p, "grao")}"><rect x="318" y="100" width="22" height="18" fill="#d8c39b"/><rect x="342" y="104" width="22" height="14" fill="#cbb48a"/><rect x="366" y="98" width="18" height="20" fill="#e2d1ad"/>
+        <path d="M344 104 A8 8 0 0 1 360 104Z" fill="${m.has("cupula") ? "#a9adb3" : "#c9922a"}"/></g>
+      <rect y="120" width="${VW}" height="110" fill="${u(p, "mar")}"/>
+      ${[132, 150, 172, 196, 218].map((y, i) => `<path d="M${-10 + i * 13} ${y} q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.2"/>`).join("")}
+      <g><path d="M28 118 L56 118 L52 124 L32 124Z" fill="#5a341a"/><rect x="41" y="94" width="1.6" height="24" fill="#3a2010"/>${m.has("vela") ? "" : `<path d="M42.6 96 L56 112 L42.6 112Z" fill="#f1ebe0"/>`}</g>
+      ${m.has("esguicho") ? "" : `<g fill="#e9f6ff" opacity=".9"><path d="M134 146 Q128 128 120 116 Q132 124 134 112 Q138 124 148 116 Q140 128 136 146Z"/><circle cx="118" cy="112" r="3"/><circle cx="150" cy="112" r="3"/><circle cx="134" cy="104" r="3"/></g>`}
+      <g filter="${u(p, "sombra")}">
+        <path d="M60 176 Q70 140 140 146 Q196 150 204 178 Q196 204 140 206 Q84 208 60 176Z" fill="${u(p, "peixe")}"/>
+        <path d="M70 186 Q120 206 196 188 Q170 204 130 204 Q90 202 70 186Z" fill="#c9d6de"/>
+        ${[0, 1, 2, 3, 4].map((i) => `<path d="M${120 + i * 12} 192 v10" stroke="rgba(60,80,100,.5)" stroke-width="1"/>`).join("")}
+        <path d="M62 176 Q36 156 28 146 Q34 172 30 200 Q40 188 62 180Z" fill="#3f5c78"/>
+        ${m.has("barbatana") ? "" : `<path d="M118 196 Q122 214 138 220 Q132 204 132 194Z" fill="#3f5c78"/>`}
+        <circle cx="182" cy="170" r="3.6" fill="#fff"/><circle cx="183" cy="170" r="2" fill="${m.has("olho") ? "#c4221b" : "#111"}"/>
+        <path d="M196 184 Q186 188 176 186" stroke="#1d2d3e" stroke-width="1.4" fill="none"/>
+      </g>
+      <path d="M220 236 Q290 210 400 214 L400 280 L200 280Z" fill="${u(p, "areia")}" filter="${u(p, "grao")}"/>
+      <path d="M210 238 Q290 214 400 218" stroke="rgba(255,255,255,.6)" stroke-width="2" fill="none"/>
+      ${m.has("palmeira") ? "" : palmeira(374, 236, 0.85)}
+      ${m.has("estrela") ? "" : `<path transform="translate(250 262) rotate(12)" d="M0 -8 L2.4 -2.4 L8 -2 L3.6 1.8 L5 8 L0 4.6 L-5 8 L-3.6 1.8 L-8 -2 L-2.4 -2.4Z" fill="#f08b2d"/>`}
+      ${m.has("concha") ? "" : `<path d="M352 270 Q358 258 364 270Z" fill="#f4d0c4"/><path d="M355 270 L358 262 L361 270" stroke="#c99a8a" stroke-width=".8" fill="none"/>`}
+      ${pessoa(p, { x: 302, y: 244, s: 1.1, tunica: m.has("jonas") ? "#3d8a5a" : "#b8a07a", manto: "#6a4a2a", cabelo: "#3a2416", barba: true, bracos: "cima" })}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`,
+};
+
+// ---------- 9. Travessia do Mar Vermelho ----------
+const MARVERMELHO: Cena = {
+  id: "marvermelho",
+  titulo: "Travessia do Mar Vermelho",
+  emoji: "🌊",
+  difs: [
+    { id: "sol", x: 200, y: 26, r: 18, tam: "g", nome: "o sol" },
+    { id: "passaro", x: 160, y: 46, r: 12, tam: "p", nome: "um passarinho" },
+    { id: "coluna", x: 236, y: 92, r: 20, tam: "g", nome: "a coluna de nuvem" },
+    { id: "pessoa", x: 214, y: 138, r: 11, tam: "p", nome: "uma pessoa lá atrás" },
+    { id: "peixe", x: 56, y: 120, r: 14, tam: "p", nome: "um peixe na parede de água" },
+    { id: "tartaruga", x: 340, y: 160, r: 15, tam: "p", nome: "a tartaruga" },
+    { id: "espuma", x: 320, y: 36, r: 22, tam: "g", nome: "a espuma da onda" },
+    { id: "cajado", x: 220, y: 155, r: 18, tam: "g", nome: "o cajado de Moisés" },
+    { id: "moises", x: 200, y: 222, r: 18, tam: "g", nome: "o manto de Moisés" },
+    { id: "concha", x: 120, y: 262, r: 11, tam: "p", nome: "a concha" },
+    { id: "carangueijo", x: 286, y: 258, r: 12, tam: "p", nome: "o caranguejo" },
+    { id: "rocha", x: 152, y: 208, r: 14, tam: "g", nome: "a pedra no caminho" },
+  ],
+  svg: (m, p) => {
+    const peixeEm = (x: number, y: number, cor: string, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse rx="8" ry="4" fill="${cor}"/><path d="M7 0 L13 -4 L13 4Z" fill="${cor}"/><circle cx="-4" cy="-1" r="1" fill="#111"/></g>`;
+    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa5d6"/><stop offset="1" stop-color="#f1e1bd"/></linearGradient>
+        <linearGradient id="${p}agua" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f3d66"/><stop offset=".75" stop-color="#2a76ad"/><stop offset="1" stop-color="#7fc3e6"/></linearGradient>
+        <linearGradient id="${p}aguaD" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#0f3d66"/><stop offset=".75" stop-color="#2a76ad"/><stop offset="1" stop-color="#7fc3e6"/></linearGradient>
+        <linearGradient id="${p}chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8bd88"/><stop offset="1" stop-color="#a88a5a"/></linearGradient>
+        <radialGradient id="${p}sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd06a" stop-opacity="0"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
+      ${m.has("sol") ? "" : `<circle cx="200" cy="26" r="24" fill="${u(p, "sol")}"/><circle cx="200" cy="26" r="9" fill="#fff6d0"/>`}
+      ${passaro(180, 40)}${m.has("passaro") ? "" : passaro(160, 46, 0.85)}
+      <path d="M180 130 L220 130 L330 280 L70 280Z" fill="${u(p, "chao")}" filter="${u(p, "grao")}"/>
+      ${m.has("coluna") ? "" : `<g filter="${u(p, "suave")}" opacity=".85"><path d="M228 128 Q220 100 230 70 Q240 50 236 40 Q250 60 244 80 Q240 104 244 128Z" fill="#f4f1ea"/></g>`}
+      <path d="M0 0 L0 280 L76 280 L176 132 L170 40 Q120 30 80 40 Q40 20 0 30Z" fill="${u(p, "agua")}"/>
+      <path d="M400 0 L400 280 L324 280 L224 132 L230 40 Q280 30 320 40 Q360 20 400 30Z" fill="${u(p, "aguaD")}"/>
+      <path d="M0 30 Q40 20 80 40 Q120 30 170 40" stroke="#e9f8ff" stroke-width="5" fill="none"/>
+      <path d="M230 40 Q280 30 320 40 Q360 20 400 30" stroke="${m.has("espuma") ? "#2a76ad" : "#e9f8ff"}" stroke-width="5" fill="none"/>
+      ${[[30, 70], [100, 60], [300, 70], [370, 50]].map(([x, y]) => `<path d="M${x} ${y} q8 -6 16 0" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/>`).join("")}
+      ${m.has("peixe") ? "" : peixeEm(56, 120, "#f28c38")}${peixeEm(110, 180, "#f2cf3a", 0.9)}${peixeEm(300, 110, "#e2463d")}${peixeEm(350, 230, "#8b56c2", 0.9)}
+      ${m.has("tartaruga") ? "" : `<g transform="translate(340 160)"><ellipse rx="11" ry="7" fill="#5a7a3a"/><path d="M-6 -3 h12 M-6 3 h12 M0 -7 v14" stroke="#3a5422" stroke-width="1"/><ellipse cx="-13" cy="0" rx="4" ry="3" fill="#7a9a5a"/><ellipse cx="-6" cy="8" rx="3" ry="2" fill="#7a9a5a"/><ellipse cx="6" cy="8" rx="3" ry="2" fill="#7a9a5a"/></g>`}
+      ${[[192, 148, "#a8322a"], [214, 146, "#3d6fa8"], [204, 158, "#7a3a8a"]].filter(([x]) => !(m.has("pessoa") && x === 214)).map(([x, y, c]) => pessoa(p, { x: x as number, y: y as number, s: 0.34, tunica: c as string, manto: "#e2c78f", veu: "#efe3c8" })).join("")}
+      ${m.has("rocha") ? "" : `<g filter="${u(p, "sombra")}"><path d="M138 216 L142 204 L156 200 L164 206 L166 216Z" fill="#8a7863"/></g>`}
+      ${m.has("concha") ? "" : `<path d="M114 266 Q120 254 126 266Z" fill="#f4d0c4"/>`}
+      ${m.has("carangueijo") ? "" : `<g transform="translate(286 260)"><ellipse rx="6" ry="4" fill="#d9481e"/><path d="M-6 -1 l-5 -4 M6 -1 l5 -4 M-4 3 l-4 3 M4 3 l4 3" stroke="#d9481e" stroke-width="1.6"/></g>`}
+      ${pessoa(p, { x: 200, y: 252, s: 1.25, tunica: "#e8e0d0", manto: m.has("moises") ? "#2f7a4a" : "#a8322a", veu: "#c9b48f", barba: true, cabelo: "#d9d6cf", bracos: "cima", segura: m.has("cajado") ? "" : `<path d="M13 -54 L18 -98" stroke="#6b4426" stroke-width="2.4" stroke-linecap="round"/>` })}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`;
+  },
+};
+
+// ---------- 10. Zaqueu na figueira ----------
+const ZAQUEU: Cena = {
+  id: "zaqueu",
+  titulo: "Zaqueu na figueira",
+  emoji: "🌳",
+  difs: [
+    { id: "sol", x: 360, y: 36, r: 22, tam: "g", nome: "o sol" },
+    { id: "nuvem", x: 250, y: 40, r: 26, tam: "g", nome: "a nuvem" },
+    { id: "passaro", x: 300, y: 70, r: 12, tam: "p", nome: "um passarinho" },
+    { id: "figos", x: 92, y: 96, r: 12, tam: "p", nome: "um figo" },
+    { id: "zaqueu", x: 138, y: 100, r: 16, tam: "g", nome: "a roupa de Zaqueu" },
+    { id: "bolsa", x: 168, y: 124, r: 11, tam: "p", nome: "a bolsa de moedas" },
+    { id: "manto", x: 210, y: 215, r: 18, tam: "g", nome: "o manto de Jesus" },
+    { id: "pessoa", x: 330, y: 222, r: 18, tam: "g", nome: "uma pessoa da multidão" },
+    { id: "veu", x: 288, y: 198, r: 12, tam: "p", nome: "a cor do véu" },
+    { id: "porta", x: 346, y: 158, r: 15, tam: "g", nome: "a porta da casa" },
+    { id: "janela", x: 300, y: 128, r: 11, tam: "p", nome: "a janela" },
+    { id: "palmeira", x: 30, y: 170, r: 22, tam: "g", nome: "a palmeira" },
+  ],
+  svg: (m, p) => {
+    const figos = [[82, 92], [92, 96], [108, 86], [150, 84], [170, 96]].filter(([x]) => !(m.has("figos") && x === 92)).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#6b3b5f"/>`).join("");
+    return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
+      ${defsBase(p, `
+        <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ea2d6"/><stop offset="1" stop-color="#eadcbc"/></linearGradient>
+        <linearGradient id="${p}chao" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4b680"/><stop offset="1" stop-color="#a7864f"/></linearGradient>
+        <linearGradient id="${p}pedra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e3cfa8"/><stop offset="1" stop-color="#b99d72"/></linearGradient>
+        <radialGradient id="${p}copa" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#7f9a4a"/><stop offset="1" stop-color="#3f5a26"/></radialGradient>
+        <radialGradient id="${p}sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd06a" stop-opacity="0"/></radialGradient>`)}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
+      ${m.has("sol") ? "" : `<circle cx="360" cy="36" r="30" fill="${u(p, "sol")}"/><circle cx="360" cy="36" r="12" fill="#fff6d0"/>`}
+      ${m.has("nuvem") ? "" : nuvem(250, 42, 0.85)}${passaro(278, 62)}${m.has("passaro") ? "" : passaro(300, 70, 0.85)}
+      <path d="M0 170 Q100 150 200 160 Q300 150 400 164 L400 280 L0 280Z" fill="${u(p, "chao")}" filter="${u(p, "grao")}"/>
+      <g filter="${u(p, "grao")}">
+        <rect x="270" y="104" width="120" height="70" fill="${u(p, "pedra")}"/>
+        ${[114, 124, 134, 144, 154, 164].map((y) => `<path d="M270 ${y} h120" stroke="rgba(70,48,24,.2)" stroke-width=".7"/>`).join("")}
+        <rect x="270" y="100" width="120" height="5" fill="#cdb48a"/>
+        <rect x="292" y="120" width="16" height="16" rx="2" fill="#2e2015"/>${m.has("janela") ? `<rect x="292" y="120" width="16" height="16" rx="2" fill="#3d6fa8"/>` : ""}
+        <path d="M334 174 L334 146 Q346 132 358 146 L358 174Z" fill="${m.has("porta") ? "#2c5c8c" : "#5a341a"}"/>
+      </g>
+      ${m.has("palmeira") ? "" : palmeira(30, 230, 0.95)}
+      <g filter="${u(p, "sombra")}">
+        <path d="M112 236 Q116 190 108 150 L124 150 Q126 190 132 236Z" fill="#6b4a2e"/>
+        <path d="M114 160 Q90 140 76 120 M120 156 Q150 136 170 118 M116 150 Q118 120 128 104" stroke="#6b4a2e" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <ellipse cx="120" cy="92" rx="72" ry="40" fill="${u(p, "copa")}" filter="${u(p, "grao")}"/>
+        <ellipse cx="80" cy="104" rx="30" ry="18" fill="#58743a"/><ellipse cx="168" cy="102" rx="30" ry="18" fill="#4f6c33"/><ellipse cx="124" cy="68" rx="34" ry="18" fill="#6f8a42"/>
+        ${figos}
+      </g>
+      <path d="M118 120 Q140 118 160 116" stroke="#6b4a2e" stroke-width="6" stroke-linecap="round"/>
+      ${pessoa(p, { x: 138, y: 118, s: 0.62, tunica: m.has("zaqueu") ? "#2f7a4a" : "#c9a24a", manto: "#7a3a2a", cabelo: "#2a1a10", barba: true, bracos: "abertos" })}
+      ${m.has("bolsa") ? "" : `<g><path d="M168 116 V120" stroke="#4a2c14" stroke-width="1"/><path d="M162 128 Q162 120 168 120 Q174 120 174 128 Q168 132 162 128Z" fill="#8a5a2a"/><circle cx="168" cy="125" r="1.6" fill="#e0a94a"/></g>`}
+      ${pessoa(p, { x: 210, y: 244, s: 1.15, tunica: "#f1ebe0", manto: m.has("manto") ? "#2f5f9a" : "#9b2c2c", cabelo: "#4a2e1a", barba: true, bracos: "cima" })}
+      ${pessoa(p, { x: 288, y: 246, s: 1.05, tunica: "#3d6fa8", manto: "#e2c78f", veu: m.has("veu") ? "#a8322a" : "#efe3c8", bracos: "baixo" })}
+      ${m.has("pessoa") ? "" : pessoa(p, { x: 330, y: 250, s: 1.1, tunica: "#7a5a3a", manto: "#4a6a3a", cabelo: "#2a1a10", barba: true, bracos: "frente" })}
+      <rect width="${VW}" height="${VH}" fill="${u(p, "vinheta")}"/>
+    </svg>`;
+  },
+};
+
+export const CENAS: Cena[] = [ARCA, RUAS, GALILEIA, JERICO, BELEM, DAVI, DANIEL, JONAS, MARVERMELHO, ZAQUEU];
