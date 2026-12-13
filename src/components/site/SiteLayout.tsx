@@ -1,3 +1,4 @@
+import { stopGameMusic } from "@/lib/gameMusic";
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   BookMarked,
@@ -30,7 +31,7 @@ import {
   Trophy,
   Gamepad2,
 } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useSiteSettings } from "@/lib/content";
 import { useInstall } from "@/components/InstallApp";
 import { PushToggle } from "@/components/PushNotifications";
@@ -496,6 +497,11 @@ export function SiteLayout({ children }: { children?: ReactNode }) {
   const wide = useRouterState({ select: (s) => s.location.pathname === "/" });
   // nas telas dos jogos o menu de baixo some, para a tela ficar inteira
   const inGame = useRouterState({ select: (s) => s.location.pathname.startsWith("/jogo-") });
+  const pathNow = useRouterState({ select: (s) => s.location.pathname.replace(/\/$/, "") });
+  useEffect(() => {
+    const inGames = pathNow.startsWith("/jogo") || pathNow === "/quiz" || pathNow === "/ranking-jogos";
+    if (!inGames) stopGameMusic();
+  }, [pathNow]);
   const style = { "--player-h": current ? "88px" : "0px" } as CSSProperties;
   return (
     <div style={style} className="min-h-screen bg-[var(--bg)] text-[var(--text)]">

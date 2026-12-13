@@ -3,6 +3,7 @@ import { ArrowLeft, Eye, Play, RotateCcw, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { GameMenu } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -41,6 +42,7 @@ function bell() {
 
 function Mimica() {
   const [phase, setPhase] = useState<Phase>("tema");
+  const pausedRef = useRef(false);
   const [theme, setTheme] = useState<MimicaTheme | null>(null);
   const [n, setN] = useState(3);
   const [names, setNames] = useState<string[]>(["", "", "", "", "", ""]);
@@ -98,8 +100,12 @@ function Mimica() {
     if (phase !== "tempo") return;
     setLeft(secs);
     sfx("start");
-    const t0 = Date.now();
+    let t0 = Date.now();
+    let lastTick = t0;
     const id = setInterval(() => {
+      const nowT = Date.now();
+      if (pausedRef.current) t0 += nowT - lastTick;
+      lastTick = nowT;
       const l = Math.max(0, secs - Math.floor((Date.now() - t0) / 1000));
       setLeft((p) => {
         if (l !== p && l > 0) sfx(l <= 5 ? "beepHi" : "tick");
@@ -148,6 +154,7 @@ function Mimica() {
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <MuteButton />
+        <GameMenu title="Mímica Bíblica" howTo="Só quem está na vez vê a palavra secreta. Faça mímica, sem falar, antes de o tempo acabar. Quem acertar ganha 1 ponto. Depois leia o estudo da Bíblia sobre a palavra e passe o celular para o próximo." onPause={() => { pausedRef.current = true; }} onResume={() => { pausedRef.current = false; }} />
         {phase !== "tema" && phase !== "jogadores" && phase !== "fim" && phase !== "estudo" && (
           <button type="button" onClick={() => setPhase("fim")} className="inline-flex items-center gap-1 text-xs font-bold text-[var(--text-muted)]"><X size={14} /> Encerrar</button>
         )}

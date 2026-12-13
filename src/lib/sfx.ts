@@ -59,6 +59,9 @@ let musNext = 0;
 let musStep = 0;
 let musTempo = 150;
 let musBus: GainNode | null = null;
+let musOverride = false;
+/** Quando uma música do site está tocando, a música sintética de fundo fica quieta. */
+export function setMusicOverride(v: boolean): void { musOverride = v; }
 const ROOTS = [110, 87.31, 130.81, 98];
 const THIRD = [1.1892, 1.2599, 1.2599, 1.2599];
 const ARP = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 2, 3];
@@ -86,7 +89,7 @@ function musSchedule(): void {
     const root = ROOTS[chord]!;
     const t = musNext;
     const len = 60 / musTempo / 4;
-    if (!sfxMuted()) {
+    if (!sfxMuted() && !musOverride) {
       if (step % 4 === 0) {
         const o = ctx.createOscillator();
         const g = ctx.createGain();

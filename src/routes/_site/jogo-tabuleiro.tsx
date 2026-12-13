@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx, type SfxKind } from "@/lib/sfx";
+import { GameMenu } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { montarTabuleiro, type SomTab } from "@/lib/tabuleiro/jogo";
 
@@ -42,6 +43,7 @@ function Tabuleiro() {
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <h1 className="text-base font-black">Tabuleiro de Jerusalém</h1>
         <MuteButton />
+        <GameMenu title="Tabuleiro de Jerusalém" howTo="Jogue o dado e ande pelas casas do tabuleiro. Cada casa traz uma surpresa. Chegue primeiro em Jerusalém para vencer." />
       </div>
       <div ref={area} className="mt-3" />
     </div>

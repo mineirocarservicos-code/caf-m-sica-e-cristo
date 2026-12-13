@@ -9,6 +9,7 @@ import { ShareButton, type SharePayload } from "./ShareSheet";
 import { ChallengeButton } from "./ChallengeButton";
 import { makeQuizCard } from "@/lib/quizCard";
 import { BrandMark } from "./Decor";
+import { GameMenu } from "@/components/site/GameMenu";
 import { setSfxMuted, sfx, sfxMuted } from "@/lib/sfx";
 
 const TOTAL = 10;
@@ -215,7 +216,8 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
   const [left, setLeft] = useState(SECONDS);
   const [muted, setMuted] = useState(false);
   useEffect(() => { setMuted(sfxMuted()); }, []);
-  const running = questions.length > 0 && !feedback && !check.isPending && !result && !submit.isPending;
+  const [paused, setPaused] = useState(false);
+  const running = !paused && questions.length > 0 && !feedback && !check.isPending && !result && !submit.isPending;
   useEffect(() => { setLeft(SECONDS); }, [step, questions.length]);
   useEffect(() => {
     if (!running) return;
@@ -268,6 +270,7 @@ export function QuizRunner({ api, index = 0, onClose, onAgain }: { api: RunnerAp
         {!result && questions.length > 0 && (
           <div className="absolute right-4 top-3 z-10 flex items-center gap-2">
             <button type="button" aria-label={muted ? "Ligar sons" : "Silenciar"} onClick={() => { const m = !muted; setMuted(m); setSfxMuted(m); }} className="rounded-full bg-black/20 px-2 py-1 text-base">{muted ? "🔇" : "🔊"}</button>
+            {typeof window !== "undefined" && window.location.pathname.startsWith("/quiz") && <GameMenu title="Jogo da Sabedoria" howTo="Responda as perguntas da Bíblia antes de o tempo (10 segundos) acabar. Cada acerto vale pontos e entra no ranking." onPause={() => setPaused(true)} onResume={() => setPaused(false)} />}
             <span className={`flex h-14 min-w-[3.5rem] items-center justify-center rounded-full border-4 px-2 text-3xl font-black tabular-nums ${left <= 3 ? "animate-pulse border-red-400 text-red-300" : "border-[var(--brand)] text-[var(--text)]"}`}>{left}</span>
           </div>
         )}

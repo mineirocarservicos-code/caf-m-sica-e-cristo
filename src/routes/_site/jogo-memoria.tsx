@@ -3,6 +3,7 @@ import { ArrowLeft, Shuffle, Play, RotateCcw, Users } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { sfx } from "@/lib/sfx";
+import { GameMenu } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeMemoryCard } from "@/lib/memoryCard";
@@ -217,6 +218,7 @@ function Memoria() {
       <div className="flex items-center justify-between">
         <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>
         <MuteButton />
+        <GameMenu title="Jogo da Memória" howTo="Vire duas cartas por vez. Se forem iguais, você fica com o par e joga de novo. Se forem diferentes, elas viram de volta e passa a vez. Ganha quem juntar mais pares." />
         {phase !== "tema" && (
           <button type="button" onClick={() => { setPhase("tema"); setLock(false); }} className="text-xs font-bold text-[var(--text-muted)] underline-offset-4 hover:underline">Trocar tema</button>
         )}

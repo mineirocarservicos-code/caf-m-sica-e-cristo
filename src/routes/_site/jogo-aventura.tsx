@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { pageMeta } from "@/lib/ssr";
 import { encaixarNaTela, encaixeAutomatico } from "@/lib/encaixe";
 import { setMusicTempo, sfx, startMusic, stopMusic } from "@/lib/sfx";
+import { MusicPicker } from "@/components/site/GameMenu";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
@@ -1282,9 +1283,11 @@ function Aventura() {
             </div>
           )}
           {phase === "pause" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/70 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 overflow-y-auto bg-black/70 p-6 text-center backdrop-blur-sm" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
               <h2 className="text-3xl font-black text-white">Pausado</h2>
               <button type="button" onClick={(e) => { e.stopPropagation(); resume(); }} className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[var(--brand)] px-10 text-base font-extrabold text-[var(--brand-ink)] shadow-lg"><Play size={18} /> Continuar</button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); sfx("click"); setInfoOpen(true); }} className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-white/15 px-6 text-sm font-bold text-white"><Info size={16} /> Como jogar</button>
+              <MusicPicker compact />
               <Link to="/jogos" onClick={() => stopMusic()} className="text-sm font-bold text-white/80 underline">Sair do jogo</Link>
             </div>
           )}
