@@ -43,25 +43,48 @@ const BUSCA_TEMA = {
   recomeço: "sunrise road", esperança: "sun rays clouds", força: "mountain peak", oração: "praying hands silhouette",
   amor: "sunset heart sky", consolo: "rain drops window", cura: "sun rays forest", gratidão: "golden field sunset",
 };
+// Fotos: Pixabay (se houver PIXABAY_KEY) ou Openverse só com fotos livres (CC0 e domínio público,
+// sem precisar de crédito nem de chave).
+async function candidatos(q) {
+  if (process.env.PIXABAY_KEY) {
+    const u = `https://pixabay.com/api/?key=${encodeURIComponent(process.env.PIXABAY_KEY)}&q=${encodeURIComponent(q)}` +
+      `&image_type=photo&orientation=vertical&safesearch=true&per_page=60&order=popular`;
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(`Pixabay ${r.status}`);
+    return ((await r.json()).hits ?? [])
+      .filter((h) => h.imageHeight > h.imageWidth)
+      .map((h) => ({ url: h.largeImageURL, fonte: h.pageURL }));
+  }
+  const u = `https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm&aspect_ratio=tall` +
+    `&size=large&mature=false&page_size=40`;
+  const r = await fetch(u, { headers: { "user-agent": "cafemusicaecristo-bot/1.0 (https://cafemusicaecristo.com.br)" } });
+  if (!r.ok) throw new Error(`Openverse ${r.status}`);
+  return ((await r.json()).results ?? [])
+    .filter((h) => (h.height ?? 0) > (h.width ?? 0) && (h.width ?? 0) >= 700)
+    .map((h) => ({ url: h.url, fonte: `${h.foreign_landing_url} (${h.license})` }));
+}
+
 async function buscarFoto(turno, tema, dia) {
   const termos = [...BUSCAS[turno]];
   if (BUSCA_TEMA[tema]) termos.unshift(BUSCA_TEMA[tema]);
   const q = termos[dia % termos.length];
-  const u = `https://pixabay.com/api/?key=${encodeURIComponent(process.env.PIXABAY_KEY)}&q=${encodeURIComponent(q)}` +
-    `&image_type=photo&orientation=vertical&safesearch=true&per_page=60&order=popular`;
-  const r = await fetch(u);
-  if (!r.ok) throw new Error(`Pixabay ${r.status}`);
-  const hits = ((await r.json()).hits ?? []).filter((h) => h.imageHeight > h.imageWidth);
+  const hits = await candidatos(q);
   if (!hits.length) throw new Error(`nenhuma foto para "${q}"`);
-  const h = hits[(dia * 7) % hits.length];
-  const img = await fetch(h.largeImageURL);
-  if (!img.ok) throw new Error(`foto ${img.status}`);
   const arq = path.join(WORK, "foto.jpg");
-  fs.writeFileSync(arq, Buffer.from(await img.arrayBuffer()));
+  let h = null;
+  for (let i = 0; i < Math.min(6, hits.length) && !h; i++) {
+    const c = hits[(dia * 7 + i) % hits.length];
+    const img = await fetch(c.url).catch(() => null);
+    const ct = img?.headers.get("content-type") ?? "";
+    if (!img?.ok || !ct.startsWith("image/")) continue;
+    fs.writeFileSync(arq, Buffer.from(await img.arrayBuffer()));
+    h = c;
+  }
+  if (!h) throw new Error("não consegui baixar a foto");
   const logo = await fetch(`${BASE}/icons/icon-512.png`);
   if (!logo.ok) throw new Error(`logo ${logo.status}`);
   fs.writeFileSync(path.join(WORK, "logo.png"), Buffer.from(await logo.arrayBuffer()));
-  console.log(`Foto: "${q}" · Pixabay ${h.pageURL}`);
+  console.log(`Foto: "${q}" · ${h.fonte}`);
   return arq;
 }
 
@@ -131,10 +154,10 @@ if (item.tipo === "frase") {
 }
 const footer = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
 await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: "cafe", footer });
-// FUNDO=foto: foto do Pixabay (chave no secret PIXABAY_KEY) com zoom lento e o texto por cima.
+// FUNDO=foto: foto livre (Openverse ou Pixabay) com zoom lento e o texto por cima.
 // Sem chave ou sem foto, volta para o fundo escuro com a xícara (o de sempre).
 let foto = null;
-if ((process.env.FUNDO || "") === "foto" && process.env.PIXABAY_KEY) {
+if ((process.env.FUNDO || "") === "foto") {
   try {
     foto = await buscarFoto(turno, item.tema, dia);
   } catch (e) {
