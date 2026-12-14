@@ -59,12 +59,23 @@ export function GameFrame({ children, scale = true }: { children: ReactNode; sca
       const s = Math.max(0.3, Math.min(2.2, vh / h0, vw / w0));
       el.style.zoom = String(Math.round(s * 1000) / 1000);
     };
-    fit();
-    const id = window.setInterval(fit, 250);
-    window.addEventListener("resize", fit);
+    // só refaz a conta quando o tamanho visível do jogo mudou (evita travar a cada 250 ms)
+    let ultimaAltura = -1, ultimoVw = -1, ultimoVh = -1;
+    const fitSeMudou = () => {
+      if (document.hidden) return;
+      const h = Math.round(el.getBoundingClientRect().height);
+      if (h === ultimaAltura && window.innerWidth === ultimoVw && window.innerHeight === ultimoVh) return;
+      fit();
+      ultimaAltura = Math.round(el.getBoundingClientRect().height);
+      ultimoVw = window.innerWidth;
+      ultimoVh = window.innerHeight;
+    };
+    fitSeMudou();
+    const id = window.setInterval(fitSeMudou, 400);
+    window.addEventListener("resize", fitSeMudou);
     return () => {
       window.clearInterval(id);
-      window.removeEventListener("resize", fit);
+      window.removeEventListener("resize", fitSeMudou);
       document.body.style.overflow = prevOverflow;
       el.style.zoom = "";
       el.style.width = "";

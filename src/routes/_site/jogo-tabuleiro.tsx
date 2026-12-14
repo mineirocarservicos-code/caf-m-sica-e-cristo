@@ -44,7 +44,7 @@ function Tabuleiro() {
     area.current?.querySelector(".tb")?.classList.toggle("tb-full", full);
   }, [full]);
   return (
-    <GameFrame>
+    <GameFrame scale={false}>
     <div className={`mx-auto max-w-md ${full ? "px-2 py-1" : "px-4 py-4"}`}>
       <div className={`flex items-center ${full ? "justify-end gap-2" : "justify-between"}`}>
         {!full && <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>}

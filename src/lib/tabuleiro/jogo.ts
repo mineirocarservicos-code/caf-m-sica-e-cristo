@@ -122,6 +122,7 @@ const CSS = `
 .tb-mesa svg{display:block;width:100%;height:100%}
 .tb-mesa .tb-camada{position:absolute;inset:0}
 .tb.tb-full{display:flex;flex-direction:column}
+.tb.tb-full .tb-mesa{width:min(100%,calc((100svh - 78px) * ${W} / ${H}));margin:0 auto;border-radius:16px;box-shadow:none}
 .tb.tb-full .tb-painel{order:-1;margin:0 0 6px;gap:8px}
 .tb.tb-full .tb-vez{padding:4px 8px;gap:8px;border-radius:12px}
 .tb.tb-full .tb-vez-cor{width:20px;height:20px;border-width:2px}
@@ -152,7 +153,7 @@ const CSS = `
 .tb-sombra-dado{position:absolute}
 @keyframes tb-gira{0%{transform:rotate(0) scale(1)}25%{transform:rotate(12deg) scale(1.05)}50%{transform:rotate(0) scale(1)}75%{transform:rotate(-12deg) scale(1.05)}100%{transform:rotate(0) scale(1)}}
 @keyframes tb-pula{0%{transform:scale(1.25)}60%{transform:scale(.95)}100%{transform:scale(1)}}
-.tb-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px}
+.tb-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.82);display:flex;align-items:center;justify-content:center;padding:16px}
 .tb-ouvir{position:sticky;top:0;float:right;margin:-6px -6px 0 6px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 .tb-card{width:100%;max-width:380px;max-height:88svh;overflow-y:auto;border-radius:26px;background:linear-gradient(170deg,#3a2716,#1d1309);border:1px solid rgba(224,169,74,.45);box-shadow:0 30px 60px rgba(0,0,0,.6);padding:20px;text-align:center;animation:tb-entra .28s ease-out}
 @keyframes tb-entra{from{transform:translateY(18px) scale(.96);opacity:0}}
@@ -706,7 +707,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       dado.classList.remove("chama");
       cubo.classList.add("rolando");
       atualizarPainel();
-      timerDado = setTimeout(pararDado, 2200 + Math.random() * 1300);
+      timerDado = setTimeout(pararDado, 1500 + Math.random() * 1500);
     } else if (estado === "rolando") {
       pararDado();
     }
@@ -748,10 +749,10 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     await chegou(j, true);
   }
 
-  // resolve a casa onde o peão parou; perguntas só valem depois do dado
-  async function chegou(j: Jogador, peloDado: boolean, deNovo = false) {
+  // resolve a casa onde o peão parou; caiu numa casa "?" (pelo dado ou por uma carta que mexeu no peão): tem pergunta
+  async function chegou(j: Jogador, _peloDado: boolean, deNovo = false) {
     if (j.pos >= FINAL) return vitoria(j);
-    if (peloDado && ehPergunta(j.pos)) return pergunta(j);
+    if (!deNovo && ehPergunta(j.pos)) return pergunta(j);
     if (deNovo) {
       estado = "esperando";
       atualizarPainel();

@@ -41,7 +41,7 @@ const CSS = `
 @keyframes se-pisca{0%,100%{opacity:.2}50%{opacity:1}}
 .se-multa{position:absolute;z-index:3;font:900 16px Inter,system-ui,sans-serif;color:#ff6b5a;text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;animation:se-sobe .9s ease-out forwards}
 @keyframes se-sobe{from{opacity:1;transform:translate(-50%,-50%)}to{opacity:0;transform:translate(-50%,-160%)}}
-.se-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.74);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:14px}
+.se-fundo{position:fixed;inset:0;z-index:60;background:rgba(10,6,3,.84);display:flex;align-items:center;justify-content:center;padding:14px}
 .se-ouvir{position:sticky;top:0;float:right;margin:-6px -6px 0 6px;z-index:2;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 .se-card{width:100%;max-width:400px;max-height:90svh;overflow-y:auto;border-radius:26px;background:linear-gradient(170deg,#3a2716,#1d1309);border:1px solid rgba(224,169,74,.45);box-shadow:0 30px 60px rgba(0,0,0,.6);padding:18px;text-align:center;animation:se-entra .28s ease-out}
 @keyframes se-entra{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
