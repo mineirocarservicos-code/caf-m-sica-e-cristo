@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 BASE = os.environ.get("SITE_URL", "https://cafemusicaecristo.com.br")
 VERTICAL = os.environ.get("FORMATO", "") == "vertical"
 W, H = (1080, 1920) if VERTICAL else (1920, 1080)
-CLIPE = 60  # segundos do trecho na versão vertical (Shorts/TikTok)
+CLIPE = float(os.environ.get("CLIPE", "179"))  # segundos da versão vertical (Shorts aceita até 3 min)
 WORK = os.path.abspath("work/yt")
 os.makedirs(WORK, exist_ok=True)
 os.makedirs("previa", exist_ok=True)
@@ -184,7 +184,7 @@ def fazer(song, logo, previa):
     inicio_audio = 0.0
     refrao = cues[len(cues) // 3]["text"] if cues else song["title"]
     if VERTICAL and cues:
-        # trecho de 60 s começando um pouco antes do refrão (a linha que mais se repete)
+        # trecho de até 3 min começando um pouco antes do refrão (a linha que mais se repete)
         norm = lambda t: re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", t.lower())).strip()  # noqa: E731
         conta = {}
         for c in cues:
