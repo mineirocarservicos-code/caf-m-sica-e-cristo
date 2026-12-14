@@ -1,0 +1,33 @@
+name: Vídeos das músicas (situação)
+
+# Disparado pelo Claude: lista ou marca quais vídeos das músicas já foram agendados no Metricool.
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "listar ou marcar"
+        required: true
+        default: "listar"
+      dados:
+        description: 'JSON [{"slug":"...","status":"agendado","agendadoPara":"..."}]'
+        required: false
+        default: "[]"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Situação
+        env:
+          ACAO: ${{ inputs.acao }}
+          DADOS: ${{ inputs.dados }}
+        run: node scripts/youtube-letra/status.mjs
