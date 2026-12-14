@@ -4,6 +4,21 @@ import { PERGUNTAS as PERGUNTAS_BASE, type PerguntaTab } from "./perguntas";
 import { PERGUNTAS_MAIS } from "./perguntasMais";
 
 const PERGUNTAS: PerguntaTab[] = [...PERGUNTAS_BASE, ...PERGUNTAS_MAIS];
+
+// guarda no aparelho as perguntas que já saíram: só repetem depois que o banco inteiro for usado
+const CHAVE_VISTAS = "cmc-tb-vistas";
+function lerVistas(): Set<string> {
+  try { return new Set<string>(JSON.parse(localStorage.getItem(CHAVE_VISTAS) ?? "[]")); } catch { return new Set(); }
+}
+function gravarVistas(v: Set<string>) {
+  try { localStorage.setItem(CHAVE_VISTAS, JSON.stringify([...v])); } catch { /* sem armazenamento */ }
+}
+function novoBaralhoPerguntas(): PerguntaTab[] {
+  let vistas = lerVistas();
+  let livres = PERGUNTAS.filter((q) => !vistas.has(q.p));
+  if (livres.length < 8) { vistas = new Set(); gravarVistas(vistas); livres = [...PERGUNTAS]; }
+  return livres;
+}
 import { botaoOuvir, pararFala, textoDoCartao } from "../falar";
 
 export type SomTab = "dado" | "parar" | "passo" | "certo" | "errado" | "premio" | "prenda" | "vitoria" | "clique";
@@ -502,7 +517,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   let estado: "config" | "esperando" | "rolando" | "ocupado" | "fim" = "config";
   let face = 1;
   let giro = 0;
-  let baralho = embaralhar(PERGUNTAS);
+  let baralho = embaralhar(novoBaralhoPerguntas());
   let modal: HTMLElement | null = null;
   let vivo = true;
 
@@ -642,7 +657,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       som("clique");
       jogadores = CORES.slice(0, qtd).map((k, i) => ({ nome: (nomes[i] ?? "").trim() || `Jogador ${i + 1}`, cor: k.cor, escura: k.escura, pos: 0, preso: false, tentativas: 0, deserto: 0 }));
       atual = 0;
-      baralho = embaralhar(PERGUNTAS);
+      baralho = embaralhar(novoBaralhoPerguntas());
       fechar();
       estado = "esperando";
       desenharPeoes();
@@ -773,8 +788,11 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   }
 
   function pergunta(j: Jogador) {
-    if (!baralho.length) baralho = embaralhar(PERGUNTAS);
+    if (!baralho.length) baralho = embaralhar(novoBaralhoPerguntas());
     const q = baralho.pop() as PerguntaTab;
+    const vistas = lerVistas();
+    vistas.add(q.p);
+    gravarVistas(vistas);
     const certa = q.o[0];
     const opcoes = embaralhar([...q.o]);
     const c = el("div");
