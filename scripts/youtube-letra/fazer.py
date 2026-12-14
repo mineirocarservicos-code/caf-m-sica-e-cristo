@@ -290,7 +290,7 @@ def fazer(song, logo, previa):
         print("não marquei no painel:", e)
     print(f"ok {song['title']}: {dur:.0f}s, {mb:.1f} MB, {len(cues)} linhas → {publico}")
     return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url,
-            "titulo": f"{song['title'].upper()} - ADORAÇÃO GOSPEL - Dani"[:100], "descricao": descricao(song),
+            "titulo": f"{song['title'].upper()} | ADORAÇÃO GOSPEL | dani - Café, Música e Cristo"[:100], "descricao": descricao(song),
             "refrao": refrao, "formato": "vertical" if VERTICAL else "16:9", "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
 
 
