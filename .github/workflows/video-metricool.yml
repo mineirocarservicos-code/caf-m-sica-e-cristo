@@ -9,6 +9,10 @@ on:
         description: "Slug da música (vazio = sorteia uma)"
         required: false
         default: ""
+      item:
+        description: "Item fixo do banco, ex.: manha:5 ou noite:12 (vazio = pelo dia)"
+        required: false
+        default: ""
       turno:
         description: "manha, tarde ou noite (vazio = pela hora)"
         required: false
@@ -35,7 +39,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: video-metricool
+  group: video-metricool-${{ inputs.item }}
   cancel-in-progress: false
 
 env:
@@ -56,6 +60,7 @@ jobs:
         env:
           SONG: ${{ inputs.song }}
           TURNO: ${{ inputs.turno }}
+          ITEM: ${{ inputs.item }}
           CHECAR: ${{ inputs.checar }}
           FUNDO: ${{ inputs.fundo }}
           ESTILO: ${{ inputs.estilo }}

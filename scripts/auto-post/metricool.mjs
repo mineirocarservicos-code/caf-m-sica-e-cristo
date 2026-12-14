@@ -111,7 +111,7 @@ fs.rmSync(WORK, { recursive: true, force: true });
 fs.mkdirSync(WORK, { recursive: true });
 
 const now = brtNow();
-const slot = `metricool-${now.key}-${now.hm}`;
+const slot = `metricool-${now.key}-${now.hm}${process.env.ITEM ? "-" + process.env.ITEM.replace(":", "") : ""}`;
 const banco = JSON.parse(fs.readFileSync(new URL("./conteudo.json", import.meta.url), "utf8"));
 // turnos: manha (6h, versículo/frase), tarde (12h, frase/versículo), noite (20h, música com letra)
 const hora = Number(now.hm.slice(0, 2));
@@ -120,8 +120,11 @@ if (!["manha", "tarde", "noite"].includes(turno)) throw new Error(`turno inváli
 const [yy, mm, dd] = now.key.split("-").map(Number);
 const dia = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
 // a tarde usa a lista da manhã, com outro item que o das 6h (metade da lista à frente)
-const lista = banco[turno === "noite" ? "noite" : "manha"];
-const pos = (dia + (turno === "tarde" ? Math.floor(lista.length / 2) : 0)) % lista.length;
+// ITEM="manha:5" ou "noite:12" escolhe um item fixo do banco (para fazer vários vídeos no mesmo dia)
+const itemFixo = (process.env.ITEM || "").trim().match(/^(manha|noite):(\d+)$/);
+const lista = banco[itemFixo ? itemFixo[1] : turno === "noite" ? "noite" : "manha"];
+const pos = itemFixo ? Number(itemFixo[2]) % lista.length
+  : (dia + (turno === "tarde" ? Math.floor(lista.length / 2) : 0)) % lista.length;
 const item = lista[pos];
 // feed organizado: todos os posts do mesmo dia com o mesmo fundo, alternando dia escuro e dia claro
 const estilo = (process.env.ESTILO || "").trim() || (dia % 2 === 0 ? "cafe" : "clean");
