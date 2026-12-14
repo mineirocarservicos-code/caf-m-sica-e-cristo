@@ -108,7 +108,7 @@ const STUDIO_CSS = `
 .studio .st-bar{position:relative;height:56px;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);touch-action:none;cursor:pointer;overflow:hidden;background-image:repeating-linear-gradient(90deg,var(--edge) 0 2px,transparent 2px 8px)}
 .studio .st-win{position:absolute;top:0;bottom:0;min-width:34px;border-radius:10px;background:color-mix(in oklab,var(--brand) 55%,transparent);border:2px solid var(--brand);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--brand-ink);pointer-events:none}
 .studio .st-win b{background:var(--brand);padding:1px 6px;border-radius:6px}
-.studio .st-cues{height:176px;overflow-y:auto;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);padding:6px;scrollbar-width:none}
+.studio .st-cues{position:relative;height:176px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;border-radius:12px;background:var(--surface-3);border:1px solid var(--edge);padding:6px;scrollbar-width:none}
 .studio .st-cue{display:block;width:100%;text-align:left;border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.3;color:var(--text-muted);background:transparent;border:0;cursor:pointer}
 .studio .st-cue[data-in]{color:var(--text);background:color-mix(in oklab,var(--brand) 16%,transparent)}
 .studio .st-cue[data-now]{color:var(--text);font-weight:800}
@@ -152,6 +152,7 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
   const hasLyrics = cues.length > 0;
   const [now, setNow] = useState(0);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const userScrollAt = useRef(0);
   const total = dur || track?.duration || 0;
   const win = Math.min(QUOTE_SECONDS, total || QUOTE_SECONDS);
   const maxStart = Math.max(0, total - win);
@@ -198,6 +199,8 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
   useEffect(() => {
     if (playingCue < 0) return;
     const el = listRef.current?.querySelector<HTMLElement>(`[data-cue="${playingCue}"]`);
+    // enquanto o dedo está rolando a letra, a rolagem automática não mexe (senão a lista "foge" do dedo)
+    if (Date.now() - userScrollAt.current < 3500) return;
     if (el && listRef.current) listRef.current.scrollTo({ top: el.offsetTop - listRef.current.clientHeight / 2 + el.clientHeight / 2, behavior: "smooth" });
   }, [playingCue]);
 
@@ -239,7 +242,14 @@ function BackgroundMusic({ value, onChange }: { value: MusicChoice; onChange: (v
           {hasLyrics ? (
             <div>
               <p className="st-label" style={{ marginBottom: 6 }}>Role a letra e toque onde quer começar</p>
-              <div ref={listRef} className="st-cues">
+              <div
+                ref={listRef}
+                className="st-cues"
+                onTouchStart={() => { userScrollAt.current = Date.now(); }}
+                onTouchMove={() => { userScrollAt.current = Date.now(); }}
+                onWheel={() => { userScrollAt.current = Date.now(); }}
+                onTouchEnd={() => { userScrollAt.current = Date.now(); }}
+              >
                 {cues.map((c, i) => (
                   <button
                     key={`${c.t}-${i}`}
