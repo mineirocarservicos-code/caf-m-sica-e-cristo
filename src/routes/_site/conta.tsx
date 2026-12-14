@@ -1,3 +1,4 @@
+import { WaitOverlay } from "@/components/site/WaitOverlay";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2, ShoppingBag } from "lucide-react";
 import { downloadBlob } from "@/lib/verseImage";
@@ -491,6 +492,7 @@ function MemberCard() {
           className="btn btn-outline justify-center gap-2"
         >
           <Download size={16} /> Baixar PNG
+          <WaitOverlay open={busy} title="Gerando a sua imagem…" />
         </button>
       </div>
       <ShareSheet

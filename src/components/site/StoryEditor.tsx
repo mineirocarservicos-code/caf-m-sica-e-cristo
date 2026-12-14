@@ -6,6 +6,7 @@ import { getSongBySlug } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { downloadBlob } from "@/lib/verseImage";
 import { fileUrl } from "@/lib/db";
+import { WaitOverlay } from "@/components/site/WaitOverlay";
 import { cutStoryClip, warmStoryIndex } from "@/lib/storyCut";
 import {
   CLIP_SECONDS,
@@ -474,6 +475,7 @@ export function StoryEditor({
           Vídeo de {Math.round(clipLen)} segundos. O link da música vai na legenda e fica clicável no Status.
         </p>
       </div>
+      <WaitOverlay open={phase === "working"} title="Gerando o seu vídeo…" progress={progress} />
     </div>
   );
 }

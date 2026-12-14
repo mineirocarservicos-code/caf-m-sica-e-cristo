@@ -1,6 +1,7 @@
+import { WaitOverlay } from "@/components/site/WaitOverlay";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, ChevronRight, Download, Headphones, Loader2, Trophy } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Download, Headphones, Trophy } from "lucide-react";
 import { useState } from "react";
 import { adminGetSong, toTrack } from "@/lib/api";
 import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
@@ -75,7 +76,8 @@ function VersiculoDoDia() {
               }}
               className={iconBtn}
             >
-              {downloading ? <Loader2 size={20} className="animate-spin" /> : <Download size={20} />}
+              <Download size={20} />
+              <WaitOverlay open={downloading} title="Gerando a sua imagem…" />
             </button>
           )}
         </div>

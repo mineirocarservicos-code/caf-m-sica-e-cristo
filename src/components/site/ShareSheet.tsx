@@ -2,6 +2,7 @@ import { Check, Download, Link2, Loader2, MessageCircle, Share2, Smartphone, X }
 import { useEffect, useState, type ReactNode } from "react";
 import { downloadBlob } from "@/lib/verseImage";
 import type { SongStoryData } from "@/lib/songStory";
+import { WaitOverlay } from "@/components/site/WaitOverlay";
 import { Portal } from "@/components/Portal";
 import { StoryEditor } from "./StoryEditor";
 
@@ -38,6 +39,7 @@ export function ShareSheet({
   const [copied, setCopied] = useState(false);
   const [canNative, setCanNative] = useState(false);
   const [pre, setPre] = useState<Blob | null>(null);
+  const [making, setMaking] = useState(false);
 
   useEffect(() => {
     setCanNative(typeof navigator !== "undefined" && !!navigator.share);
@@ -82,7 +84,15 @@ export function ShareSheet({
     try {
       const nav = navigator as Nav;
       if (payload.getImage) {
-        const blob = pre ?? (await payload.getImage());
+        let blob = pre;
+        if (!blob) {
+          setMaking(true);
+          try {
+            blob = await payload.getImage();
+          } finally {
+            setMaking(false);
+          }
+        }
         const file = new File([blob], payload.imageName ?? "cafe-musica-e-cristo.png", { type: "image/png" });
         if (nav.canShare?.({ files: [file] })) {
           await nav.share({ files: [file], text: message });
@@ -124,7 +134,16 @@ export function ShareSheet({
     setBusy("download");
     try {
       await navigator.clipboard.writeText(message).catch(() => undefined);
-      downloadBlob(await payload.getImage(), payload.imageName ?? "cafe-musica-e-cristo.png");
+      let blob = pre;
+      if (!blob) {
+        setMaking(true);
+        try {
+          blob = await payload.getImage();
+        } finally {
+          setMaking(false);
+        }
+      }
+      downloadBlob(blob, payload.imageName ?? "cafe-musica-e-cristo.png");
     } finally {
       setBusy(null);
     }
@@ -166,6 +185,7 @@ export function ShareSheet({
 
   return (
     <Portal>
+    <WaitOverlay open={making} title="Gerando a sua imagem…" />
     <div
       className="theme-dark fixed inset-0 z-[120] flex items-end justify-center sm:items-center"
       onClick={(e) => e.stopPropagation()}

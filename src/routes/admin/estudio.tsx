@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles, X } from "lucide-react";
 import { Portal } from "@/components/Portal";
+import { CupWait } from "@/components/site/WaitOverlay";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cacheGet, cacheSet, loadBlob, saveBlob, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
@@ -666,37 +667,13 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
         aria-label="Gerando o seu vídeo"
         style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(12,8,5,.97)", color: "var(--text, #f5ece0)", overflowY: "auto", overscrollBehavior: "contain", "--edge": "oklch(1 0 0 / 11%)", "--muted-ink": "var(--text-muted)" } as CSSProperties}
       >
-        <style>{STUDIO_CSS}{CUP_CSS}</style>
+        <style>{STUDIO_CSS}</style>
         {!working && (
           <button type="button" onClick={onClose} aria-label="Fechar" className="btn-mini" style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}>
             <X size={20} />
           </button>
         )}
-        {working && (
-          <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
-            <p className="mb-3 text-lg font-extrabold" style={{ color: "var(--brand)" }}>É rapidinho, é o tempo de tomar um gole ☕</p>
-            <div className="st-cup" aria-hidden="true">
-              <svg viewBox="0 0 120 120" width="150" height="150">
-                <path className="st-steam s1" d="M44 40 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
-                <path className="st-steam s2" d="M60 42 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
-                <path className="st-steam s3" d="M76 40 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
-                <path d="M26 52 h60 v26 a24 24 0 0 1 -24 24 h-12 a24 24 0 0 1 -24 -24z" fill="#e9d9bf" />
-                <path d="M86 58 h6 a12 12 0 0 1 0 24 h-8" fill="none" stroke="#e9d9bf" strokeWidth="7" strokeLinecap="round" />
-                <path d="M26 56 h60" stroke="#6b4423" strokeWidth="8" />
-                <ellipse cx="56" cy="108" rx="40" ry="5" fill="#000" opacity=".25" />
-              </svg>
-            </div>
-            <p className="mt-6 text-xl font-extrabold">Gerando o seu vídeo…</p>
-            <p className="mt-1 max-w-xs text-sm text-[var(--text-muted)]">Pegue um cafezinho ☕ e espere só um pouquinho. Não feche esta tela.</p>
-            <div className="mt-6 h-3 w-full max-w-xs overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,.12)" }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-              <div style={{ width: `${Math.max(4, pct)}%`, height: "100%", background: "var(--brand)", borderRadius: 999, transition: "width .3s ease" }} />
-            </div>
-            <p className="mt-2 text-sm font-bold tabular-nums">{pct}%</p>
-            <button type="button" onClick={onClose} className="mt-8 text-sm text-[var(--text-muted)] underline">
-              Cancelar
-            </button>
-          </div>
-        )}
+        {working && <CupWait progress={st.progress} onCancel={onClose} />}
         {st.failed && (
           <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
             <p className="text-lg font-extrabold">Não consegui gerar agora</p>
@@ -715,13 +692,6 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
   );
 }
 
-const CUP_CSS = `
-.st-cup{animation:st-bob 2.4s ease-in-out infinite}
-.st-steam{opacity:0;stroke-dasharray:60;animation:st-steam 2.2s ease-in-out infinite}
-.st-steam.s2{animation-delay:.5s}.st-steam.s3{animation-delay:1s}
-@keyframes st-steam{0%{opacity:0;stroke-dashoffset:60;transform:translateY(8px)}35%{opacity:.9}100%{opacity:0;stroke-dashoffset:0;transform:translateY(-10px)}}
-@keyframes st-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
-`;
 
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
 type ResultCache = { scene: QuotePreparedInput; prepared: QuotePrepared | null; video: Blob | null; fallback: Blob | null };
