@@ -173,3 +173,98 @@ export async function makeChallengeCard(o: { kind: "devocional" | "quiz"; url: s
   ctx.fillText(o.url.replace(/^https?:\/\//, "").replace(/\/.*$/, ""), W / 2, 1275);
   return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))), "image/png"));
 }
+
+/** Cartão do devocional do dia: chama a pessoa para estudar a Palavra e fazer o quiz. */
+export async function makeDevotionalCard(o: { title: string; verse: string; reference: string; dateLabel: string; url: string }): Promise<Blob> {
+  const W = 1080;
+  const H = 1350;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  const serif = '"Fraunces", Georgia, "Times New Roman", serif';
+  const sans = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+  try { await document.fonts?.load(`700 80px ${serif}`); } catch { /* fonte reserva */ }
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#4a3120");
+  bg.addColorStop(0.55, "#1d140d");
+  bg.addColorStop(1, "#0d0905");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  const glow = ctx.createRadialGradient(W / 2, 380, 20, W / 2, 380, 700);
+  glow.addColorStop(0, "rgba(224,169,74,.35)");
+  glow.addColorStop(1, "rgba(224,169,74,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  const wrap = (text: string, font: string, max: number, maxLines: number) => {
+    ctx.font = font;
+    const words = text.split(/\s+/);
+    const lines: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      const t = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(t).width > max && cur) {
+        lines.push(cur);
+        cur = w;
+      } else cur = t;
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      const cut = lines.slice(0, maxLines);
+      cut[maxLines - 1] = `${cut[maxLines - 1]!.replace(/[ ,.;:]+$/, "")}…`;
+      return cut;
+    }
+    return lines;
+  };
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `700 28px ${sans}`;
+  ctx.fillText("CAFÉ, MÚSICA E CRISTO", W / 2, 88);
+  ctx.font = "120px serif";
+  ctx.fillText("☕", W / 2, 230);
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `800 36px ${sans}`;
+  ctx.fillText("HORA DO ESTUDO · DEVOCIONAL DO DIA", W / 2, 305);
+  ctx.fillStyle = "#b8ab94";
+  ctx.font = `600 30px ${sans}`;
+  ctx.fillText(o.dateLabel, W / 2, 352);
+
+  let y = 440;
+  ctx.fillStyle = "#f7efe0";
+  const tl = wrap(o.title, `800 76px ${serif}`, W - 160, 3);
+  ctx.font = `800 76px ${serif}`;
+  tl.forEach((l) => {
+    ctx.fillText(l, W / 2, y);
+    y += 88;
+  });
+  y += 20;
+  ctx.fillStyle = "rgba(255,255,255,.07)";
+  const vl = wrap(`“${o.verse}”`, `italic 500 38px ${serif}`, W - 280, 5);
+  const boxH = vl.length * 54 + 100;
+  ctx.beginPath();
+  ctx.roundRect(100, y, W - 200, boxH, 36);
+  ctx.fill();
+  ctx.fillStyle = "#e6d9bf";
+  ctx.font = `italic 500 38px ${serif}`;
+  vl.forEach((l, i) => ctx.fillText(l, W / 2, y + 62 + i * 54));
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `800 34px ${sans}`;
+  ctx.fillText(o.reference, W / 2, y + 62 + vl.length * 54 + 14);
+
+  ctx.fillStyle = "#f2ebdd";
+  ctx.font = `600 44px ${serif}`;
+  ctx.fillText("Estude a Palavra e faça o quiz no final", W / 2, 1090);
+  ctx.fillStyle = "#7d9a32";
+  ctx.beginPath();
+  ctx.roundRect(130, 1125, W - 260, 100, 50);
+  ctx.fill();
+  ctx.fillStyle = "#fff8ea";
+  ctx.font = `800 40px ${sans}`;
+  ctx.fillText("Fazer o devocional, é grátis  →", W / 2, 1190);
+  ctx.fillStyle = "#9ab944";
+  ctx.font = `700 36px ${sans}`;
+  ctx.fillText(o.url.replace(/^https?:\/\//, "").replace(/\/.*$/, ""), W / 2, 1285);
+  return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))), "image/png"));
+}

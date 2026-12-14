@@ -1,4 +1,5 @@
-import { verseShareText } from "@/lib/shareText";
+import { devotionalShareText, verseShareText } from "@/lib/shareText";
+import { makeDevotionalCard } from "@/lib/gameCard";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Headphones, Music2 } from "lucide-react";
@@ -58,6 +59,21 @@ export function useVerseShare(data: DailyVerse | undefined, ref?: string): Share
         background: fileUrl("covers", data.coverPath),
         siteUrl: settings.site_url || null,
       }),
+  };
+}
+
+/** Dados para compartilhar o devocional do dia: arte convidando a estudar e fazer o quiz. */
+export function useDevotionalShare(data: DailyVerse | undefined): SharePayload | null {
+  const settings = useSiteSettings();
+  if (!data) return null;
+  const origin = (settings.site_url || (typeof window !== "undefined" ? window.location.origin : "")).replace(/\/$/, "");
+  const url = `${origin}/devocional-do-dia?quiz=1`;
+  return {
+    title: `Devocional do dia — ${data.title}`,
+    text: devotionalShareText(),
+    url,
+    imageName: `devocional-do-dia-${data.dateKey}.png`,
+    getImage: () => makeDevotionalCard({ title: data.title, verse: verseText(data.verses), reference: data.verseRef, dateLabel: dateLabel(data.dateKey), url }),
   };
 }
 

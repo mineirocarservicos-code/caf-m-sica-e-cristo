@@ -10,7 +10,7 @@ import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
 import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
 import { HeroBanner } from "@/components/site/HeroBanner";
-import { DailyVerseCard, dateLabel, useDailyVerse, useVerseShare } from "@/components/site/DailyVerseCard";
+import { DailyVerseCard, dateLabel, useDailyVerse, useDevotionalShare } from "@/components/site/DailyVerseCard";
 import { ShareButton } from "@/components/site/ShareSheet";
 import { BrandMark } from "@/components/site/Decor";
 import { ErrorState, SongListSkeleton } from "@/components/site/States";
@@ -237,7 +237,7 @@ function MiniLink({ to, icon, label }: { to: "/lancamentos" | "/playlists" | "/p
 /** Palavra do dia: ambiente areia, versículo em cartão de destaque. */
 function WordOfToday() {
   const { data, isLoading } = useDailyVerse();
-  const payload = useVerseShare(data);
+  const payload = useDevotionalShare(data);
   const bg = data ? fileUrl("covers", data.coverPath) : null;
   const intro = data ? data.message.split(/\n{2,}/)[0] ?? "" : "";
   return (

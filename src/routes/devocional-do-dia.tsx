@@ -6,7 +6,8 @@ import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
 import { dayIndex, verseText } from "@/lib/dailyVerse";
 import { DEVOTIONALS } from "@/lib/devotionalData";
 import { DailyQuiz } from "@/components/site/DailyQuiz";
-import { dateLabel, useDailyVerse } from "@/components/site/DailyVerseCard";
+import { ShareButton } from "@/components/site/ShareSheet";
+import { dateLabel, useDailyVerse, useDevotionalShare } from "@/components/site/DailyVerseCard";
 
 // Devocional do dia: estudo completo + quiz. O tema é fixo e igual para todos (a missão do dia).
 export const Route = createFileRoute("/devocional-do-dia")({
@@ -40,6 +41,7 @@ function DevocionalDoDia() {
   const { quiz } = Route.useSearch();
   const [intro, setIntro] = useState(quiz === 1);
   const { data, isLoading, isError } = useDailyVerse();
+  const sharePayload = useDevotionalShare(data);
   const books = useQuery({ queryKey: ["bible-books"], queryFn: loadBooks });
   const back = () => {
     if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
@@ -57,9 +59,12 @@ function DevocionalDoDia() {
           <ArrowLeft size={22} />
         </button>
         <p className="text-sm font-bold tracking-wide text-[var(--text-muted)]">Devocional do dia</p>
-        <Link to="/sabedoria" aria-label="Ranking Sabedoria" title="Ranking Sabedoria" className={iconBtn}>
-          <Trophy size={20} />
-        </Link>
+        <div className="flex items-center">
+          {sharePayload && <ShareButton payload={sharePayload} size={20} className={iconBtn} />}
+          <Link to="/sabedoria" aria-label="Ranking Sabedoria" title="Ranking Sabedoria" className={iconBtn}>
+            <Trophy size={20} />
+          </Link>
+        </div>
       </header>
 
       {isError ? (
