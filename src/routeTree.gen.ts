@@ -52,6 +52,7 @@ import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiAdminAgendarRouteImport } from './routes/api/admin-agendar'
 import { Route as ApiAdminAlertasRouteImport } from './routes/api/admin-alertas'
 import { Route as ApiAdminPostagemRouteImport } from './routes/api/admin-postagem'
+import { Route as ApiAdminYoutubeRouteImport } from './routes/api/admin-youtube'
 import { Route as ApiAssinarRouteImport } from './routes/api/assinar'
 import { Route as ApiBancoRouteImport } from './routes/api/banco'
 import { Route as ApiBancoAutoRouteImport } from './routes/api/banco-auto'
@@ -303,6 +304,11 @@ const ApiAdminPostagemRoute = ApiAdminPostagemRouteImport.update({
   path: '/api/admin-postagem',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminYoutubeRoute = ApiAdminYoutubeRouteImport.update({
+  id: '/api/admin-youtube',
+  path: '/api/admin-youtube',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAssinarRoute = ApiAssinarRouteImport.update({
   id: '/api/assinar',
   path: '/api/assinar',
@@ -526,6 +532,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/admin-youtube': typeof ApiAdminYoutubeRoute
   '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -604,6 +611,7 @@ export interface FileRoutesByTo {
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/admin-youtube': typeof ApiAdminYoutubeRoute
   '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -686,6 +694,7 @@ export interface FileRoutesById {
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
   '/api/admin-alertas': typeof ApiAdminAlertasRoute
   '/api/admin-postagem': typeof ApiAdminPostagemRoute
+  '/api/admin-youtube': typeof ApiAdminYoutubeRoute
   '/api/assinar': typeof ApiAssinarRoute
   '/api/banco': typeof ApiBancoRoute
   '/api/banco-auto': typeof ApiBancoAutoRoute
@@ -769,6 +778,7 @@ export interface FileRouteTypes {
     | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/admin-youtube'
     | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
@@ -847,6 +857,7 @@ export interface FileRouteTypes {
     | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/admin-youtube'
     | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
@@ -928,6 +939,7 @@ export interface FileRouteTypes {
     | '/api/admin-agendar'
     | '/api/admin-alertas'
     | '/api/admin-postagem'
+    | '/api/admin-youtube'
     | '/api/assinar'
     | '/api/banco'
     | '/api/banco-auto'
@@ -980,6 +992,7 @@ export interface RootRouteChildren {
   ApiAdminAgendarRoute: typeof ApiAdminAgendarRoute
   ApiAdminAlertasRoute: typeof ApiAdminAlertasRoute
   ApiAdminPostagemRoute: typeof ApiAdminPostagemRoute
+  ApiAdminYoutubeRoute: typeof ApiAdminYoutubeRoute
   ApiAssinarRoute: typeof ApiAssinarRoute
   ApiBancoRoute: typeof ApiBancoRoute
   ApiBancoAutoRoute: typeof ApiBancoAutoRoute
@@ -1300,6 +1313,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin-postagem'
       fullPath: '/api/admin-postagem'
       preLoaderRoute: typeof ApiAdminPostagemRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-youtube': {
+      id: '/api/admin-youtube'
+      path: '/api/admin-youtube'
+      fullPath: '/api/admin-youtube'
+      preLoaderRoute: typeof ApiAdminYoutubeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/assinar': {
@@ -1687,6 +1707,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminAgendarRoute: ApiAdminAgendarRoute,
   ApiAdminAlertasRoute: ApiAdminAlertasRoute,
   ApiAdminPostagemRoute: ApiAdminPostagemRoute,
+  ApiAdminYoutubeRoute: ApiAdminYoutubeRoute,
   ApiAssinarRoute: ApiAssinarRoute,
   ApiBancoRoute: ApiBancoRoute,
   ApiBancoAutoRoute: ApiBancoAutoRoute,

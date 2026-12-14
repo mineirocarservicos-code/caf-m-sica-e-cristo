@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Star } from "lucide-react";
+import { Plus, Star, Youtube } from "lucide-react";
 import { useEffect, useState } from "react";
 import { adminListSongs, formatTime, saveOrder, type Song } from "@/lib/api";
-import { fileUrl } from "@/lib/db";
+import { db, fileUrl } from "@/lib/db";
 import { Cover } from "@/components/site/Cover";
 import { ReorderList } from "@/components/admin/ReorderList";
 import { AdminModal } from "@/components/admin/AdminModal";
@@ -17,6 +17,7 @@ function AdminSongs() {
   const [creating, setCreating] = useState(false);
   const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({ queryKey: ["admin-songs"], queryFn: adminListSongs });
+  const yt = useQuery({ queryKey: ["admin-youtube"], queryFn: youtubeStatus });
   const [featured, setFeatured] = useState<Song[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -128,6 +129,7 @@ function AdminSongs() {
                     <span className="tabular-nums text-[var(--muted-ink)]">
                       {s.audio_path ? formatTime(s.duration_seconds) : "sem áudio"}
                     </span>
+                    <YoutubeBadge info={yt.data?.[s.slug]} />
                   </div>
                 </Link>
               </li>
@@ -136,5 +138,48 @@ function AdminSongs() {
         )}
       </section>
     </div>
+  );
+}
+
+type YoutubeInfo = { status: "feito" | "agendado" | "publicado"; video?: string; agendadoPara?: string };
+
+async function youtubeStatus(): Promise<Record<string, YoutubeInfo>> {
+  const { data } = await db().auth.getSession();
+  const res = await fetch("/api/admin-youtube", { headers: { authorization: `Bearer ${data.session?.access_token ?? ""}` } });
+  if (!res.ok) return {};
+  return ((await res.json()) as { videos?: Record<string, YoutubeInfo> }).videos ?? {};
+}
+
+/** Mostra se a música já tem vídeo do YouTube e um botão para ver o vídeo. */
+function YoutubeBadge({ info }: { info?: YoutubeInfo }) {
+  if (!info) {
+    return <span className="rounded-full bg-gray-100 px-2 py-0.5 font-semibold text-gray-500">sem YouTube</span>;
+  }
+  const quando = info.agendadoPara?.match(/^\d{4}-(\d{2})-(\d{2})/);
+  const texto =
+    info.status === "publicado"
+      ? "no YouTube"
+      : info.status === "agendado"
+        ? `YouTube ${quando ? `${quando[2]}/${quando[1]}` : "agendado"}`
+        : "vídeo pronto";
+  return (
+    <span className="flex max-w-[150px] flex-wrap items-center justify-end gap-1">
+      <span className="flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 font-semibold text-red-700">
+        <Youtube size={12} /> {texto}
+      </span>
+      {info.video && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            window.open(info.video, "_blank", "noopener");
+          }}
+          className="rounded-full bg-[var(--sand)] px-2 py-0.5 font-semibold underline"
+        >
+          Ver vídeo
+        </button>
+      )}
+    </span>
   );
 }

@@ -89,7 +89,7 @@ def camada(titulo, atual, proxima, tipo):
         for l in linhas:
             texto_sombra(img, (W / 2, y + 64), l, f1, CREME + (255,))
             y += 128
-        texto_sombra(img, (W / 2, y + 48), "Escrita por Dani Martins", fonte("semi", 50), LARANJA + (255,))
+        texto_sombra(img, (W / 2, y + 34), "escrita por dani", fonte("reg", 36), LARANJA + (255,))
     elif tipo == "linha":
         f1 = fonte("bold", 92)
         linhas = quebra(d, atual, f1, 1500)
@@ -170,12 +170,8 @@ def fazer(song, logo, previa):
         if fim <= c["t"]:
             continue
         prox = cues[i + 1]["text"] if i + 1 < len(cues) else ""
-        # intervalo longo sem canto: a linha fica 8 s e depois só o fundo, até voltar a cantar
-        if fim - c["t"] > 11:
-            segs.append(("linha", c["text"], prox, c["t"], c["t"] + 8))
-            segs.append(("vazio", "", "", c["t"] + 8, fim))
-        else:
-            segs.append(("linha", c["text"], prox, c["t"], fim))
+        # a última frase cantada fica na tela até a próxima, mesmo no intervalo
+        segs.append(("linha", c["text"], prox, c["t"], fim))
     lista = []
     cache = {}
     for tipo, atual, prox, ini, fim in segs:
@@ -229,6 +225,10 @@ def fazer(song, logo, previa):
                 capa_url = f"{BASE}/f/audio/auto/{slot}-capa.jpg"
     except Exception as e:  # noqa: BLE001
         print("capa não enviada:", e)
+    try:
+        api({"action": "youtube-marcar", "slug": slug, "status": "feito", "video": publico, "capa": capa_url})
+    except Exception as e:  # noqa: BLE001
+        print("não marquei no painel:", e)
     print(f"ok {song['title']}: {dur:.0f}s, {mb:.1f} MB, {len(cues)} linhas → {publico}")
     return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url, "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
 

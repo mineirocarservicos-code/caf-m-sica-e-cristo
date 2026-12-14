@@ -50,6 +50,15 @@ export const Route = createFileRoute("/api/postagem-auto")({
             case "done":
               await m.finish(String(b.slot), true, { ...(b.mediaId ? { mediaId: b.mediaId } : {}), ...(b.kind ? { kind: b.kind } : {}) }, origin);
               return json({ ok: true });
+            case "youtube-marcar": {
+              const y = await import("@/lib/youtube.server");
+              const x = b as unknown as { slug?: string; status?: string; video?: string; capa?: string; agendadoPara?: string; metricoolId?: string };
+              await y.marcarYoutube(String(x.slug ?? ""), {
+                status: x.status as never,
+                video: x.video, capa: x.capa, agendadoPara: x.agendadoPara, metricoolId: x.metricoolId,
+              });
+              return json({ ok: true });
+            }
             case "comentarios": {
               // comentários do Instagram ainda sem resposta da conta
               return json({ comentarios: await m.comentariosPendentes() });
