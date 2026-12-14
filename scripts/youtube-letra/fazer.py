@@ -124,6 +124,13 @@ def capa_youtube(titulo, arq):
     for tam in range(96, 40, -4):
         f = ImageFont.truetype(fonte_capa, tam) if fonte_capa else fonte("bold", tam)
         linhas = quebra(d, texto, f, 440)
+        # linhas equilibradas: "ESCUTO / A VOZ" em vez de "ESCUTO A / VOZ"
+        palavras = texto.split()
+        if len(linhas) == 2 and len(palavras) >= 2:
+            melhor = min(range(1, len(palavras)), key=lambda k: abs(d.textlength(" ".join(palavras[:k]), font=f) - d.textlength(" ".join(palavras[k:]), font=f)))
+            a, b = " ".join(palavras[:melhor]), " ".join(palavras[melhor:])
+            if max(d.textlength(a, font=f), d.textlength(b, font=f)) <= 440:
+                linhas = [a, b]
         lh = tam * 1.08
         if len(linhas) * lh <= 430 and all(d.textlength(l, font=f) <= 440 for l in linhas):
             break
