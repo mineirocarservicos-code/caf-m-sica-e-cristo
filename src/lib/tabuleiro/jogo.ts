@@ -1,6 +1,9 @@
 // Tabuleiro de Jerusalém: jogo de percurso com dado, perguntas da Bíblia, prêmios e prendas.
 // Feito em DOM + SVG puro (sem dependências) para rodar leve no celular.
-import { PERGUNTAS, type PerguntaTab } from "./perguntas";
+import { PERGUNTAS as PERGUNTAS_BASE, type PerguntaTab } from "./perguntas";
+import { PERGUNTAS_MAIS } from "./perguntasMais";
+
+const PERGUNTAS: PerguntaTab[] = [...PERGUNTAS_BASE, ...PERGUNTAS_MAIS];
 import { botaoOuvir, pararFala, textoDoCartao } from "../falar";
 
 export type SomTab = "dado" | "parar" | "passo" | "certo" | "errado" | "premio" | "prenda" | "vitoria" | "clique";
@@ -679,6 +682,23 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
   }
 
   // ---------- dado ----------
+  // o dado para sozinho depois de alguns segundos (e nunca repete o número anterior)
+  let timerDado: ReturnType<typeof setTimeout> | null = null;
+  let ultimoDado = 0;
+  function pararDado() {
+    if (timerDado) { clearTimeout(timerDado); timerDado = null; }
+    if (estado !== "rolando" || !vivo) return;
+    let n = 1 + Math.floor(Math.random() * 6);
+    while (n === ultimoDado) n = 1 + Math.floor(Math.random() * 6);
+    ultimoDado = n;
+    cubo.classList.remove("rolando");
+    void cubo.offsetWidth;
+    mostrarFace(n);
+    som("parar");
+    estado = "ocupado";
+    atualizarPainel();
+    void jogar(n);
+  }
   dado.onclick = () => {
     if (estado === "esperando") {
       estado = "rolando";
@@ -686,15 +706,9 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       dado.classList.remove("chama");
       cubo.classList.add("rolando");
       atualizarPainel();
+      timerDado = setTimeout(pararDado, 2200 + Math.random() * 1300);
     } else if (estado === "rolando") {
-      const n = 1 + Math.floor(Math.random() * 6);
-      cubo.classList.remove("rolando");
-      void cubo.offsetWidth;
-      mostrarFace(n);
-      som("parar");
-      estado = "ocupado";
-      atualizarPainel();
-      void jogar(n);
+      pararDado();
     }
   };
   info.onclick = () => {
@@ -835,6 +849,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
 
   return () => {
     vivo = false;
+    if (timerDado) clearTimeout(timerDado);
     window.clearInterval(giro);
     timers.forEach((t) => window.clearTimeout(t));
     tb.remove();
