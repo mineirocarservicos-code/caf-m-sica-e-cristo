@@ -432,7 +432,7 @@ const BELEM: Cena = {
     { id: "feno", x: 134, y: 230, r: 13, tam: "p", nome: "o fardo de feno" },
   ],
   svg: (m, p) => {
-    const ceu = [[20, 20], [64, 28], [110, 14], [150, 40], [196, 18], [240, 30], [350, 22], [380, 60], [130, 70], [90, 50], [220, 64], [370, 100]].map(([x, y], i) => (m.has("estrelinha") && x === 64) ? "" : x === 64 ? `<path d="M${x} ${y - 6} L${x + 1.8} ${y - 1.8} L${x + 6} ${y} L${x + 1.8} ${y + 1.8} L${x} ${y + 6} L${x - 1.8} ${y + 1.8} L${x - 6} ${y} L${x - 1.8} ${y - 1.8}Z" fill="#fff6d0"/>` : `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join("");
+    const ceu = ([[20, 20], [64, 28], [110, 14], [150, 40], [196, 18], [240, 30], [350, 22], [380, 60], [130, 70], [90, 50], [220, 64], [370, 100]] as [number, number][]).map(([x, y], i) => (m.has("estrelinha") && x === 64) ? "" : x === 64 ? `<path d="M${x} ${y - 6} L${x + 1.8} ${y - 1.8} L${x + 6} ${y} L${x + 1.8} ${y + 1.8} L${x} ${y + 6} L${x - 1.8} ${y + 1.8} L${x - 6} ${y} L${x - 1.8} ${y - 1.8}Z" fill="#fff6d0"/>` : `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join("");
     return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
       ${defsBase(p, `
         <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c2a"/><stop offset=".7" stop-color="#26346a"/><stop offset="1" stop-color="#4b4f78"/></linearGradient>
