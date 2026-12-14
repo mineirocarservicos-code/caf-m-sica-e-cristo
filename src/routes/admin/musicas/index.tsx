@@ -141,7 +141,7 @@ function AdminSongs() {
   );
 }
 
-type YoutubeInfo = { status: "feito" | "agendado" | "publicado"; video?: string; agendadoPara?: string };
+type YoutubeInfo = { status: "feito" | "agendado" | "publicado"; video?: string | undefined; agendadoPara?: string | undefined };
 
 async function youtubeStatus(): Promise<Record<string, YoutubeInfo>> {
   const { data } = await db().auth.getSession();
@@ -151,7 +151,7 @@ async function youtubeStatus(): Promise<Record<string, YoutubeInfo>> {
 }
 
 /** Mostra se a música já tem vídeo do YouTube e um botão para ver o vídeo. */
-function YoutubeBadge({ info }: { info?: YoutubeInfo }) {
+function YoutubeBadge({ info }: { info?: YoutubeInfo | undefined }) {
   if (!info) {
     return <span className="rounded-full bg-gray-100 px-2 py-0.5 font-semibold text-gray-500">sem YouTube</span>;
   }

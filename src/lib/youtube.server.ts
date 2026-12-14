@@ -4,11 +4,11 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 // JSON no armazenamento do site (sem tabela nova no banco). Chave = slug da música.
 export type YoutubeInfo = {
   status: "feito" | "agendado" | "publicado";
-  video?: string;
-  capa?: string;
-  agendadoPara?: string;
-  metricoolId?: string;
-  at?: string;
+  video?: string | undefined;
+  capa?: string | undefined;
+  agendadoPara?: string | undefined;
+  metricoolId?: string | undefined;
+  at?: string | undefined;
 };
 
 const ARQ = "auto/youtube-status.json";
