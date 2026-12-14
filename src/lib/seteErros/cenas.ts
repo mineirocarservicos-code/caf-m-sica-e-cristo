@@ -249,13 +249,13 @@ const GALILEIA: Cena = {
   titulo: "Jesus no mar da Galileia",
   emoji: "⛵",
   difs: [
-    { id: "sol", x: 300, y: 118, r: 22, tam: "g", nome: "o tamanho do sol" },
+    { id: "sol", x: 302, y: 96, r: 26, tam: "g", nome: "o tamanho do sol" },
     { id: "estrela", x: 60, y: 30, r: 14, tam: "p", nome: "a estrela" },
     { id: "vela", x: 266, y: 104, r: 20, tam: "g", nome: "a faixa da vela" },
     { id: "bandeira", x: 249, y: 48, r: 12, tam: "p", nome: "a bandeirinha" },
     { id: "pescador", x: 268, y: 140, r: 13, tam: "p", nome: "o chapéu do pescador" },
     { id: "peixes", x: 205, y: 172, r: 16, tam: "p", nome: "um peixe na rede" },
-    { id: "remo", x: 296, y: 162, r: 16, tam: "g", nome: "o remo" },
+    { id: "remo", x: 305, y: 173, r: 22, tam: "g", nome: "o remo" },
     { id: "manto", x: 92, y: 214, r: 18, tam: "g", nome: "a cor do manto de Jesus" },
     { id: "fogo", x: 158, y: 246, r: 16, tam: "g", nome: "a fogueira" },
     { id: "gaivota", x: 150, y: 62, r: 14, tam: "p", nome: "uma gaivota" },
@@ -324,7 +324,7 @@ const JERICO: Cena = {
     { id: "arca", x: 215, y: 194, r: 16, tam: "p", nome: "as asas dos querubins" },
     { id: "janela", x: 180, y: 102, r: 13, tam: "p", nome: "uma janelinha" },
     { id: "passaro", x: 60, y: 60, r: 13, tam: "p", nome: "um passarinho" },
-    { id: "sentinela", x: 330, y: 74, r: 14, tam: "p", nome: "o guarda na torre" },
+    { id: "sentinela", x: 331, y: 50, r: 16, tam: "p", nome: "o guarda na torre" },
     { id: "rachadura", x: 150, y: 140, r: 14, tam: "p", nome: "a rachadura do muro" },
     { id: "veu", x: 292, y: 197, r: 14, tam: "g", nome: "a cor do véu do sacerdote" },
     { id: "pedra", x: 40, y: 262, r: 16, tam: "g", nome: "a pedra" },
@@ -405,7 +405,7 @@ function leao(p: string, x: number, y: number, s: number, o: { flip?: boolean; j
     ${o.cauda === false ? "" : `<ellipse cx="-40" cy="-31" rx="3.4" ry="4.4" fill="${juba}"/>`}
     <circle cx="22" cy="-22" r="13" fill="${juba}"/>
     <circle cx="25" cy="-21" r="8.4" fill="#d39a52"/>
-    ${o.dorme ? `<path d="M22 -24 q2 1.6 4 0 M28.5 -24 q2 1.6 4 0" stroke="#2a1608" stroke-width="1.1" fill="none"/>` : `<circle cx="24" cy="-24" r="1.4" fill="#2a1608"/><circle cx="30" cy="-24" r="1.4" fill="#2a1608"/>`}
+    ${o.dorme ? `<path d="M21 -24 q3 2.6 6 0 M27.5 -24 q3 2.6 6 0" stroke="#2a1608" stroke-width="1.6" fill="none" stroke-linecap="round"/>` : `<circle cx="24" cy="-24" r="2.6" fill="#fff6d8"/><circle cx="24.4" cy="-24" r="1.6" fill="#2a1608"/><circle cx="30.5" cy="-24" r="2.6" fill="#fff6d8"/><circle cx="30.9" cy="-24" r="1.6" fill="#2a1608"/>`}
     <path d="M26 -19 l2.4 2 l2.4 -2Z" fill="#3a1e0c"/><path d="M28.4 -17 v2" stroke="#3a1e0c" stroke-width=".8"/></g>`;
 }
 function estrela(x: number, y: number, r: number, cor = "#fff8e0"): string {
@@ -432,7 +432,7 @@ const BELEM: Cena = {
     { id: "feno", x: 134, y: 230, r: 13, tam: "p", nome: "o fardo de feno" },
   ],
   svg: (m, p) => {
-    const ceu = [[20, 20], [64, 28], [110, 14], [150, 40], [196, 18], [240, 30], [350, 22], [380, 60], [130, 70], [90, 50], [220, 64], [370, 100]].filter(([x]) => !(m.has("estrelinha") && x === 64)).map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join("");
+    const ceu = [[20, 20], [64, 28], [110, 14], [150, 40], [196, 18], [240, 30], [350, 22], [380, 60], [130, 70], [90, 50], [220, 64], [370, 100]].map(([x, y], i) => (m.has("estrelinha") && x === 64) ? "" : x === 64 ? `<path d="M${x} ${y - 6} L${x + 1.8} ${y - 1.8} L${x + 6} ${y} L${x + 1.8} ${y + 1.8} L${x} ${y + 6} L${x - 1.8} ${y + 1.8} L${x - 6} ${y} L${x - 1.8} ${y - 1.8}Z" fill="#fff6d0"/>` : `<circle cx="${x}" cy="${y}" r="${i % 3 ? 0.9 : 1.4}" fill="#fff"/>`).join("");
     return `<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">
       ${defsBase(p, `
         <linearGradient id="${p}ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070c2a"/><stop offset=".7" stop-color="#26346a"/><stop offset="1" stop-color="#4b4f78"/></linearGradient>
@@ -595,7 +595,7 @@ const JONAS: Cena = {
     { id: "vela", x: 40, y: 104, r: 14, tam: "p", nome: "a vela do barco" },
     { id: "cupula", x: 352, y: 100, r: 13, tam: "p", nome: "a cúpula de Nínive" },
     { id: "esguicho", x: 130, y: 118, r: 18, tam: "g", nome: "o esguicho do peixe" },
-    { id: "olho", x: 182, y: 170, r: 10, tam: "p", nome: "o olho do peixe" },
+    { id: "olho", x: 182, y: 170, r: 11, tam: "p", nome: "o olho do peixe" },
     { id: "barbatana", x: 128, y: 206, r: 14, tam: "p", nome: "a barbatana" },
     { id: "jonas", x: 302, y: 222, r: 18, tam: "g", nome: "a roupa de Jonas" },
     { id: "estrela", x: 250, y: 262, r: 12, tam: "p", nome: "a estrela-do-mar" },
@@ -626,7 +626,7 @@ const JONAS: Cena = {
         ${[0, 1, 2, 3, 4].map((i) => `<path d="M${120 + i * 12} 192 v10" stroke="rgba(60,80,100,.5)" stroke-width="1"/>`).join("")}
         <path d="M62 176 Q36 156 28 146 Q34 172 30 200 Q40 188 62 180Z" fill="#3f5c78"/>
         ${m.has("barbatana") ? "" : `<path d="M118 196 Q122 214 138 220 Q132 204 132 194Z" fill="#3f5c78"/>`}
-        <circle cx="182" cy="170" r="3.6" fill="#fff"/><circle cx="183" cy="170" r="2" fill="${m.has("olho") ? "#c4221b" : "#111"}"/>
+        <circle cx="182" cy="170" r="5.4" fill="#fff"/><circle cx="183" cy="170" r="3.4" fill="${m.has("olho") ? "#d4181b" : "#111"}"/>
         <path d="M196 184 Q186 188 176 186" stroke="#1d2d3e" stroke-width="1.4" fill="none"/>
       </g>
       <path d="M220 236 Q290 210 400 214 L400 280 L200 280Z" fill="${u(p, "areia")}" filter="${u(p, "grao")}"/>
@@ -646,8 +646,8 @@ const MARVERMELHO: Cena = {
   emoji: "🌊",
   difs: [
     { id: "sol", x: 200, y: 26, r: 18, tam: "g", nome: "o sol" },
-    { id: "passaro", x: 160, y: 46, r: 12, tam: "p", nome: "um passarinho" },
-    { id: "coluna", x: 236, y: 92, r: 20, tam: "g", nome: "a coluna de nuvem" },
+    { id: "passaro", x: 190, y: 56, r: 12, tam: "p", nome: "um passarinho" },
+    { id: "coluna", x: 209, y: 86, r: 24, tam: "g", nome: "a coluna de nuvem" },
     { id: "pessoa", x: 214, y: 138, r: 11, tam: "p", nome: "uma pessoa lá atrás" },
     { id: "peixe", x: 56, y: 120, r: 14, tam: "p", nome: "um peixe na parede de água" },
     { id: "tartaruga", x: 340, y: 160, r: 15, tam: "p", nome: "a tartaruga" },
@@ -669,9 +669,9 @@ const MARVERMELHO: Cena = {
         <radialGradient id="${p}sol" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe6"/><stop offset=".45" stop-color="#ffe08a"/><stop offset="1" stop-color="#ffd06a" stop-opacity="0"/></radialGradient>`)}
       <rect width="${VW}" height="${VH}" fill="${u(p, "ceu")}"/>
       ${m.has("sol") ? "" : `<circle cx="200" cy="26" r="24" fill="${u(p, "sol")}"/><circle cx="200" cy="26" r="9" fill="#fff6d0"/>`}
-      ${passaro(180, 40)}${m.has("passaro") ? "" : passaro(160, 46, 0.85)}
+      ${passaro(180, 40)}${m.has("passaro") ? "" : passaro(190, 56, 0.85)}
       <path d="M180 130 L220 130 L330 280 L70 280Z" fill="${u(p, "chao")}" filter="${u(p, "grao")}"/>
-      ${m.has("coluna") ? "" : `<g filter="${u(p, "suave")}" opacity=".85"><path d="M228 128 Q220 100 230 70 Q240 50 236 40 Q250 60 244 80 Q240 104 244 128Z" fill="#f4f1ea"/></g>`}
+      ${m.has("coluna") ? "" : `<g filter="${u(p, "suave")}" opacity=".85"><path d="M200 128 Q192 100 202 70 Q212 50 208 40 Q222 60 216 80 Q212 104 216 128Z" fill="#f4f1ea"/></g>`}
       <path d="M0 0 L0 280 L76 280 L176 132 L170 40 Q120 30 80 40 Q40 20 0 30Z" fill="${u(p, "agua")}"/>
       <path d="M400 0 L400 280 L324 280 L224 132 L230 40 Q280 30 320 40 Q360 20 400 30Z" fill="${u(p, "aguaD")}"/>
       <path d="M0 30 Q40 20 80 40 Q120 30 170 40" stroke="#e9f8ff" stroke-width="5" fill="none"/>
