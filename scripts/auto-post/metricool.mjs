@@ -122,16 +122,20 @@ const dia = Math.floor(Date.UTC(yy, mm - 1, dd) / 86400000);
 // a tarde usa a lista da manhã, com outro item que o das 6h (metade da lista à frente)
 // ITEM="manha:5" ou "noite:12" escolhe um item fixo do banco (para fazer vários vídeos no mesmo dia)
 const itemFixo = (process.env.ITEM || "").trim().match(/^(manha|noite):(\d+)$/);
+// FEED EM FAIXAS DE 3: cada dia é de um tipo só, girando música (disco) → fundo preto → fundo claro.
+// 15/12/2026 = dia de música. Assim cada linha do Instagram fica com 3 posts iguais.
+const CICLO = ["musica", "cafe", "clean"][(((dia - Date.UTC(2026, 11, 15) / 86400000) % 3) + 3) % 3];
 const lista = banco[itemFixo ? itemFixo[1] : turno === "noite" ? "noite" : "manha"];
 const pos = itemFixo ? Number(itemFixo[2]) % lista.length
   : (dia + (turno === "tarde" ? Math.floor(lista.length / 2) : 0)) % lista.length;
 const item = lista[pos];
 // feed organizado: todos os posts do mesmo dia com o mesmo fundo, alternando dia escuro e dia claro
-const estilo = (process.env.ESTILO || "").trim() || (dia % 2 === 0 ? "cafe" : "clean");
+const estilo = (process.env.ESTILO || "").trim() || (CICLO === "clean" ? "clean" : "cafe");
 console.log(`Turno: ${turno} · item ${pos + 1} de ${lista.length} · fundo ${estilo === "cafe" ? "escuro" : "claro"}`);
 // MODO: "versiculo" (versículo/frase com trecho de música) ou "musica" (letra da música passando na tela).
 // Padrão: manhã = versículo, noite = música.
-const musica = ((process.env.MODO || "").trim() || (turno === "noite" ? "musica" : "versiculo")) === "musica";
+const musica = ((process.env.MODO || "").trim() || (CICLO === "musica" ? "musica" : "versiculo")) === "musica";
+const turnoIdx = ["manha", "tarde", "noite"].indexOf(turno);
 
 // 1) música: uma das músicas publicadas no site (pode fixar pelo slug em SONG)
 const listaMusicas = await (await fetch(`${BASE}/api/status-videos?todas=1`)).json();
@@ -143,8 +147,9 @@ if (musica) {
   // só músicas com a letra sincronizada; gira uma por dia, em ordem
   const comLetra = songs.filter((s) => Array.isArray(s.cues) && s.cues.length >= 8).sort((a, b) => a.slug.localeCompare(b.slug));
   if (!comLetra.length) throw new Error("Nenhuma música com letra sincronizada");
-  song = comLetra.find((s) => s.slug === want) ?? comLetra[dia % comLetra.length];
-  SECONDS = 45;
+  // 3 músicas diferentes no dia de música (6h, 12h e 20h)
+  song = comLetra.find((s) => s.slug === want) ?? comLetra[(dia * 3 + turnoIdx) % comLetra.length];
+  SECONDS = 179; // música inteira (Reels e TikTok aceitam até 3 min); se for maior, corta em 2:59
 } else {
   song = songs.find((s) => s.slug === want) ?? songs[Math.floor(Math.random() * songs.length)];
 }
@@ -170,8 +175,9 @@ if (musica) {
   }
   const alvo = melhor ?? cues[Math.floor(cues.length / 3)];
   refrao = alvo.text;
-  start = Math.max(0, alvo.t - 1.5);
-  if (dur > 0 && start + SECONDS > dur) start = Math.max(0, dur - SECONDS - 1);
+  // música toda desde o começo; só se passar de 3 min é que corta no fim
+  start = 0;
+  if (dur > 0 && dur < SECONDS) SECONDS = Math.floor(dur);
   start = Math.round(start * 100) / 100;
 }
 console.log(`Música: ${song.title} (a partir de ${start}s)`);
