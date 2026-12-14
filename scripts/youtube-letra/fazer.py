@@ -68,63 +68,71 @@ def quebra(draw, texto, f, largura):
     return linhas
 
 
-def fundo(logo):
-    img = Image.new("RGB", (W, H), BG)
-    # brilho quente bem suave no centro (luz de palco)
-    glow = Image.new("RGB", (W, H), BG)
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse((W * 0.18, H * 0.12, W * 0.82, H * 0.88), fill=(48, 30, 18))
-    glow = glow.filter(ImageFilter.GaussianBlur(220))
-    img = Image.blend(img, glow, 0.9)
-    d = ImageDraw.Draw(img)
-    # selo do projeto em cima, no centro
-    fs = fonte("bold", 30)
-    selo = "CAFÉ, MÚSICA E CRISTO"
-    sw = d.textlength(selo, font=fs) + 64
-    x0 = (W - sw) / 2
-    d.rounded_rectangle((x0, 64, x0 + sw, 64 + 62), radius=20, fill=LARANJA)
-    d.text((W / 2, 64 + 31), selo, font=fs, fill=(26, 15, 8), anchor="mm")
-    # xícara/disco (ícone do site) e endereço no rodapé
-    if logo is not None:
-        lg = logo.resize((84, 84))
-        img.paste(lg, (int(W / 2 - 230), H - 120), lg)
-    d.text((int(W / 2 - 130), H - 78), "cafemusicaecristo.com.br", font=fonte("semi", 32), fill=CINZA, anchor="lm")
-    return img
+def texto_sombra(img, xy, texto, f, cor, anchor="mm"):
+    """Texto com sombra suave, para ler bem em cima do vídeo."""
+    sombra = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sombra).text((xy[0], xy[1] + 3), texto, font=f, fill=(0, 0, 0, 200), anchor=anchor)
+    sombra = sombra.filter(ImageFilter.GaussianBlur(6))
+    img.alpha_composite(sombra)
+    ImageDraw.Draw(img).text(xy, texto, font=f, fill=cor, anchor=anchor)
 
 
-def quadro(base, titulo, atual, proxima, tipo):
-    img = base.copy()
+def camada(titulo, atual, proxima, tipo):
+    """Camada transparente (PNG) que vai por cima do vídeo de fundo do Daniel.
+    O fundo já tem o logo em cima e o "Ouça também" embaixo; aqui vai só a letra e o site."""
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if tipo == "capa":
         f1 = fonte("bold", 110)
-        linhas = quebra(d, titulo, f1, 1500)
-        y = H / 2 - (len(linhas) * 130) / 2 - 30
+        linhas = quebra(d, titulo, f1, 1400)
+        y = H / 2 - (len(linhas) * 128) / 2 - 40
         for l in linhas:
-            d.text((W / 2, y + 65), l, font=f1, fill=CREME, anchor="mm")
-            y += 130
-        d.text((W / 2, y + 50), "Dani Martins", font=fonte("semi", 52), fill=LARANJA, anchor="mm")
-        return img
-    f1 = fonte("bold", 92)
-    linhas = quebra(d, atual, f1, 1600)
-    if len(linhas) > 2:
-        f1 = fonte("bold", 72)
-        linhas = quebra(d, atual, f1, 1650)
-    lh = int(f1.size * 1.22)
-    bloco = len(linhas) * lh
-    y = H / 2 - bloco / 2 - 40
-    for l in linhas:
-        d.text((W / 2, y + lh / 2), l, font=f1, fill=CREME, anchor="mm")
-        y += lh
-    if proxima:
-        f2 = fonte("reg", 48)
-        prox = quebra(d, proxima, f2, 1500)[:2]
-        y += 34
-        for l in prox:
-            d.text((W / 2, y + 30), l, font=f2, fill=CINZA, anchor="mm")
-            y += 60
-    # nome da música no canto de baixo
-    d.text((W - 70, H - 78), f"{titulo} · Dani Martins", font=fonte("semi", 30), fill=CINZA, anchor="rm")
+            texto_sombra(img, (W / 2, y + 64), l, f1, CREME + (255,))
+            y += 128
+        texto_sombra(img, (W / 2, y + 48), "Escrita por Dani Martins", fonte("semi", 50), LARANJA + (255,))
+    elif tipo == "linha":
+        f1 = fonte("bold", 92)
+        linhas = quebra(d, atual, f1, 1500)
+        if len(linhas) > 2:
+            f1 = fonte("bold", 72)
+            linhas = quebra(d, atual, f1, 1550)
+        lh = int(f1.size * 1.22)
+        y = H / 2 - len(linhas) * lh / 2 - 30
+        for l in linhas:
+            texto_sombra(img, (W / 2, y + lh / 2), l, f1, CREME + (255,))
+            y += lh
+        if proxima:
+            f2 = fonte("reg", 48)
+            y += 30
+            for l in quebra(d, proxima, f2, 1400)[:2]:
+                texto_sombra(img, (W / 2, y + 30), l, f2, (190, 182, 170, 235))
+                y += 60
+    # site sempre embaixo, no centro
+    texto_sombra(img, (W / 2, H - 70), "www.cafemusicaecristo.com.br", fonte("semi", 38), CREME + (230,))
     return img
+
+
+def capa_youtube(titulo, arq):
+    """Capa do YouTube (1280x720): modelo do Daniel com o nome da música no quadro da direita."""
+    img = Image.open("scripts/youtube-letra/capa-modelo.png").convert("RGB")
+    d = ImageDraw.Draw(img)
+    fonte_capa = None
+    for c in ["work/fonts/anton.woff", "work/fonts/Anton-Regular.ttf"]:
+        if os.path.exists(c):
+            fonte_capa = c
+    texto = titulo.upper()
+    for tam in range(96, 40, -4):
+        f = ImageFont.truetype(fonte_capa, tam) if fonte_capa else fonte("bold", tam)
+        linhas = quebra(d, texto, f, 440)
+        lh = tam * 1.08
+        if len(linhas) * lh <= 430 and all(d.textlength(l, font=f) <= 440 for l in linhas):
+            break
+    cx, cy = 948, 360
+    y = cy - len(linhas) * lh / 2
+    for l in linhas:
+        d.text((cx, y + lh / 2), l, font=f, fill=(10, 10, 10), anchor="mm")
+        y += lh
+    img.save(arq, quality=92)
 
 
 def duracao(arq):
@@ -147,8 +155,7 @@ def fazer(song, logo, previa):
         [{"t": float(c["t"]), "text": str(c["text"]).strip()} for c in song["cues"] if str(c.get("text", "")).strip()],
         key=lambda c: c["t"],
     )
-    base = fundo(logo)
-    segs = []  # (imagem, inicio, fim)
+    segs = []  # (tipo, linha, proxima, inicio, fim)
     primeiro = cues[0]["t"] if cues else dur
     segs.append(("capa", "", "", 0.0, max(primeiro, 0.1)))
     for i, c in enumerate(cues):
@@ -156,36 +163,46 @@ def fazer(song, logo, previa):
         if fim <= c["t"]:
             continue
         prox = cues[i + 1]["text"] if i + 1 < len(cues) else ""
-        # instrumental longo: depois de 9 s sem letra nova, volta para a capa
-        if fim - c["t"] > 12:
-            segs.append(("linha", c["text"], prox, c["t"], c["t"] + 9))
-            segs.append(("capa", "", "", c["t"] + 9, fim))
+        # intervalo longo sem canto: a linha fica 8 s e depois só o fundo, até voltar a cantar
+        if fim - c["t"] > 11:
+            segs.append(("linha", c["text"], prox, c["t"], c["t"] + 8))
+            segs.append(("vazio", "", "", c["t"] + 8, fim))
         else:
             segs.append(("linha", c["text"], prox, c["t"], fim))
     lista = []
     cache = {}
-    for n, (tipo, atual, prox, ini, fim) in enumerate(segs):
+    for tipo, atual, prox, ini, fim in segs:
         chave = (tipo, atual, prox)
         if chave not in cache:
             arq = os.path.join(pasta, f"q{len(cache):04d}.png")
-            quadro(base, song["title"], atual, prox, tipo).save(arq)
+            camada(song["title"], atual, prox, tipo).save(arq)
             cache[chave] = arq
         lista.append((cache[chave], max(0.04, fim - ini)))
-    if previa:
-        exemplos = [cache[k] for k in list(cache)[:1]] + [cache[k] for k in list(cache)[len(cache) // 2: len(cache) // 2 + 1]]
-        for k, a in enumerate(exemplos):
-            Image.open(a).convert("RGB").resize((960, 540)).save(f"previa/{slug}-{k}.jpg", quality=85)
     concat = os.path.join(pasta, "lista.txt")
     with open(concat, "w") as f:
         for arq, d in lista:
             f.write(f"file '{arq}'\nduration {d:.3f}\n")
         f.write(f"file '{lista[-1][0]}'\n")
     out = os.path.join(pasta, "video.mp4")
+    fundo_mp4 = os.path.abspath("scripts/youtube-letra/fundo.mp4")
     subprocess.check_call([
-        "ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", concat, "-i", mp3,
-        "-map", "0:v", "-map", "1:a", "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "medium",
-        "-tune", "stillimage", "-crf", "24", "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out,
+        "ffmpeg", "-v", "error", "-y",
+        "-stream_loop", "-1", "-i", fundo_mp4,
+        "-f", "concat", "-safe", "0", "-i", concat,
+        "-i", mp3,
+        "-filter_complex",
+        "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]",
+        "-map", "[v]", "-map", "2:a", "-t", f"{dur:.2f}",
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "1300k", "-bufsize", "2600k",
+        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out,
     ])
+    if previa:
+        for k, t in enumerate([max(1, primeiro / 2), cues[len(cues) // 2]["t"] + 0.5 if cues else 30]):
+            subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "scale=960:-1", f"previa/{slug}-{k}.jpg"])
+    capa = os.path.join(pasta, "capa.jpg")
+    capa_youtube(song["title"], capa)
+    if previa:
+        Image.open(capa).resize((640, 360)).save(f"previa/{slug}-capa.jpg", quality=85)
     mb = os.path.getsize(out) / 1e6
     slot = f"youtube-{slug}"
     url = api({"action": "upload", "slot": slot})["url"]
@@ -197,8 +214,16 @@ def fazer(song, logo, previa):
     chk = requests.get(publico, headers={"Range": "bytes=0-1023"}, timeout=60)
     if not chk.ok:
         raise RuntimeError(f"link público não abriu ({chk.status_code})")
+    capa_url = ""
+    try:
+        cu = api({"action": "upload", "slot": f"{slot}-capa", "ext": "jpg"})["url"]
+        with open(capa, "rb") as f:
+            if requests.put(cu, data=f, headers={"content-type": "image/jpeg", "x-upsert": "true"}, timeout=120).ok:
+                capa_url = f"{BASE}/f/audio/auto/{slot}-capa.jpg"
+    except Exception as e:  # noqa: BLE001
+        print("capa não enviada:", e)
     print(f"ok {song['title']}: {dur:.0f}s, {mb:.1f} MB, {len(cues)} linhas → {publico}")
-    return {"slug": slug, "title": song["title"], "video": publico, "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
+    return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url, "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
 
 
 def main():

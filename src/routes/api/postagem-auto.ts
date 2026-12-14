@@ -37,7 +37,7 @@ export const Route = createFileRoute("/api/postagem-auto")({
             case "claim":
               return json({ job: await m.claim(origin) });
             case "upload":
-              return json({ url: await m.uploadUrl(String(b.slot)) });
+              return json({ url: await m.uploadUrl(String(b.slot), String((b as { ext?: string }).ext ?? "mp4")) });
             case "start":
               return json({ container: await m.igStart(String(b.slot), String(b.caption ?? "")) });
             case "status":

@@ -239,8 +239,10 @@ async function refreshTokenIfNeeded(cfg: AutoConfig) {
   }
 }
 
-export async function uploadUrl(slot: string) {
-  const path = `auto/${slot}.mp4`;
+export async function uploadUrl(slot: string, ext = "mp4") {
+  const tipo = ["mp4", "jpg", "png"].includes(ext) ? ext : "mp4";
+  if (!/^[A-Za-z0-9:_-]{3,80}$/.test(slot)) throw new Error("Nome inválido.");
+  const path = `auto/${slot}.${tipo}`;
   const r = await supabaseAdmin.storage.from("audio").createSignedUploadUrl(path, { upsert: true });
   if (r.error) throw new Error(r.error.message);
   return r.data.signedUrl;
