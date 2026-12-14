@@ -1,0 +1,34 @@
+name: Comentários do Instagram
+
+# Disparado pelo Claude (tarefa de hora em hora): lista os comentários sem resposta e publica as
+# respostas que o Claude escreveu.
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: "listar ou responder"
+        required: true
+        default: "listar"
+      dados:
+        description: 'JSON [{"id":"...","mensagem":"..."}] (só para responder)'
+        required: false
+        default: "[]"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  comentarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comentários
+        env:
+          ACAO: ${{ inputs.acao }}
+          DADOS: ${{ inputs.dados }}
+        run: node scripts/auto-post/comentarios.mjs

@@ -50,6 +50,14 @@ export const Route = createFileRoute("/api/postagem-auto")({
             case "done":
               await m.finish(String(b.slot), true, { ...(b.mediaId ? { mediaId: b.mediaId } : {}), ...(b.kind ? { kind: b.kind } : {}) }, origin);
               return json({ ok: true });
+            case "comentarios": {
+              // comentários do Instagram ainda sem resposta da conta
+              return json({ comentarios: await m.comentariosPendentes() });
+            }
+            case "responder": {
+              const x = b as unknown as { id?: string; mensagem?: string };
+              return json({ ok: true, id: await m.responderComentario(String(x.id ?? ""), String(x.mensagem ?? "")) });
+            }
             case "fila": {
               // pedidos do Estúdio esperando o Claude agendar no Metricool
               const f = await import("@/lib/fila.server");

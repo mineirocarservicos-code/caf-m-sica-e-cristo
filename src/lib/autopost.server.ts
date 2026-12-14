@@ -331,3 +331,55 @@ export async function recentLog() {
     .limit(10);
   return (data ?? []) as { slot: string; status: string; attempts: number; error: string | null; kind: string | null; updated_at: string }[];
 }
+
+// ---------------------------------------------------------------- comentários do Instagram
+// O Claude (tarefa de hora em hora, pelo GitHub) lê os comentários novos e responde cada um.
+// Usa a mesma chave do Instagram conectada no Estúdio (Automático > conectar Instagram).
+
+export type Comentario = {
+  id: string;
+  texto: string;
+  usuario: string;
+  quando: string;
+  post: { id: string; legenda: string; link: string };
+};
+
+export async function comentariosPendentes(maxPosts = 12): Promise<Comentario[]> {
+  const cfg = await getConfig();
+  if (!cfg.igToken || !cfg.igUserId) throw new Error("Instagram não conectado.");
+  await refreshTokenIfNeeded(cfg);
+  const token = (await getConfig()).igToken;
+  const eu = (cfg.igUsername || "").toLowerCase();
+  const media = await ig(`/${cfg.igUserId}/media?fields=id,caption,permalink,timestamp,comments_count&limit=${maxPosts}`, token);
+  const lista = (media["data"] as { id: string; caption?: string; permalink?: string; comments_count?: number }[] | undefined) ?? [];
+  const out: Comentario[] = [];
+  for (const m of lista) {
+    if (!m.comments_count) continue;
+    const c = await ig(`/${m.id}/comments?fields=id,text,username,timestamp,replies{username}&limit=50`, token);
+    const coms = (c["data"] as { id: string; text?: string; username?: string; timestamp?: string; replies?: { data?: { username?: string }[] } }[] | undefined) ?? [];
+    for (const x of coms) {
+      const quem = (x.username || "").toLowerCase();
+      if (!x.text || (eu && quem === eu)) continue;
+      // já respondido pela conta? pula
+      if ((x.replies?.data ?? []).some((r) => (r.username || "").toLowerCase() === eu)) continue;
+      out.push({
+        id: x.id,
+        texto: x.text.slice(0, 1000),
+        usuario: x.username || "",
+        quando: x.timestamp || "",
+        post: { id: m.id, legenda: (m.caption || "").slice(0, 300), link: m.permalink || "" },
+      });
+    }
+  }
+  return out;
+}
+
+export async function responderComentario(id: string, mensagem: string) {
+  const cfg = await getConfig();
+  if (!cfg.igToken) throw new Error("Instagram não conectado.");
+  if (!/^\d+$/.test(id)) throw new Error("Comentário inválido.");
+  const texto = mensagem.trim().slice(0, 900);
+  if (!texto) throw new Error("Resposta vazia.");
+  const r = await ig(`/${id}/replies`, cfg.igToken, { method: "POST", body: { message: texto } });
+  return String(r["id"] ?? "");
+}
