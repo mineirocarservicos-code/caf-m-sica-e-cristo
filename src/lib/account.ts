@@ -438,3 +438,29 @@ export function rememberInviteCode(code: string) {
     /* sem armazenamento */
   }
 }
+
+export type PurchasedProduct = { id: string; slug: string; name: string; image_paths: string[] };
+
+/** Produtos do Recomendo que a pessoa já pagou por Pix (o download fica na página de cada produto). */
+export function useMyPurchases() {
+  const { session } = useAuth();
+  const uid = session?.user.id;
+  return useQuery({
+    queryKey: ["my-purchases", uid],
+    enabled: !!uid,
+    queryFn: async (): Promise<PurchasedProduct[]> => {
+      const { data: orders } = await db()
+        .from("product_orders")
+        .select("product_id, paid_at")
+        .eq("user_id", uid!)
+        .eq("status", "paid")
+        .order("paid_at", { ascending: false })
+        .limit(200);
+      const ids = [...new Set(((orders ?? []) as { product_id: string }[]).map((o) => o.product_id))];
+      if (!ids.length) return [];
+      const { data } = await db().from("products").select("id, slug, name, image_paths").in("id", ids);
+      const rows = (data ?? []) as PurchasedProduct[];
+      return ids.map((id) => rows.find((r) => r.id === id)).filter((r): r is PurchasedProduct => !!r);
+    },
+  });
+}

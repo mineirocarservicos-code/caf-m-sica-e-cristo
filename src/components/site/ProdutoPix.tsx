@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Download, Loader2, QrCode } from "lucide-react";
 import { useAuth } from "@/lib/authContext";
 import { formatPrice } from "@/lib/content";
@@ -6,6 +7,7 @@ import { formatPrice } from "@/lib/content";
 /** Compra de um produto digital por Pix: gera o QR Code, espera o pagamento e libera o download. */
 export function ProdutoPix({ productId, priceCents }: { productId: string; priceCents: number }) {
   const { session, openAuth } = useAuth();
+  const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pix, setPix] = useState<{ code: string; qr: string | null } | null>(null);
@@ -28,13 +30,14 @@ export function ProdutoPix({ productId, priceCents }: { productId: string; price
         setPaid(true);
         setUrl(d.url ?? null);
         setPix(null);
+        void qc.invalidateQueries({ queryKey: ["my-purchases"] });
         return true;
       }
     } catch {
       /* tenta de novo */
     }
     return false;
-  }, [token, productId]);
+  }, [token, productId, qc]);
 
   // quem já comprou vê o botão de baixar na hora
   useEffect(() => {

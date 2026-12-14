@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2 } from "lucide-react";
+import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2, ShoppingBag } from "lucide-react";
 import { downloadBlob } from "@/lib/verseImage";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AuthForm } from "@/components/site/AuthModals";
 import { useQuery } from "@tanstack/react-query";
-import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useReadingHistory } from "@/lib/account";
+import { INVITE_MESSAGES, getMyInvite, redeemInvite, resizePhoto, saveProfile, setNewPassword, useMyFavorites, useMyPurchases, useReadingHistory } from "@/lib/account";
 import { renderMemberCard } from "@/lib/memberCard";
 import { ShareSheet } from "@/components/site/ShareSheet";
 import { STATES, useAuth } from "@/lib/authContext";
@@ -114,6 +114,7 @@ function Conta() {
 
       {profile && <MemberCard />}
 
+      <Purchases />
       <Favorites />
       <MyPlaylists />
 
@@ -341,6 +342,35 @@ function ProfileForm({ onSaved }: { onSaved: () => Promise<void> }) {
         {busy && <Loader2 size={16} className="animate-spin" />} Salvar perfil
       </button>
     </form>
+  );
+}
+
+function Purchases() {
+  const q = useMyPurchases();
+  return (
+    <section className="mt-10">
+      <h2 className="flex items-center gap-2 text-lg font-extrabold">
+        <ShoppingBag size={18} className="text-[var(--brand)]" /> Meus produtos comprados
+      </h2>
+      {q.isLoading ? (
+        <p className="mt-2 text-sm text-[var(--text-muted)]">Carregando…</p>
+      ) : !q.data?.length ? (
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Livros e ebooks que você comprar por Pix no <Link to="/recomendo" className="underline">Recomendo</Link> ficam salvos aqui, para baixar quando quiser.
+        </p>
+      ) : (
+        <ul className="mt-2 divide-y divide-[var(--stroke)]">
+          {q.data.map((p) => (
+            <li key={p.id}>
+              <Link to="/recomendo/$slug" params={{ slug: p.slug }} className="flex items-center justify-between gap-3 py-3 font-medium hover:text-[var(--brand)]">
+                <span>{p.name}</span>
+                <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[var(--brand)]"><Download size={16} /> Baixar</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

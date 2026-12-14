@@ -5,6 +5,8 @@ import { useState } from "react";
 import { formatPrice, listCategories, listRows } from "@/lib/content";
 import { fileUrl } from "@/lib/db";
 import { pageMeta, safe } from "@/lib/ssr";
+import { useAuth } from "@/lib/authContext";
+import { useMyPurchases } from "@/lib/account";
 import { Cover } from "@/components/site/Cover";
 import { Chip, ComingSoon } from "@/components/site/ContentBits";
 import { CardGridSkeleton, ErrorState } from "@/components/site/States";
@@ -32,6 +34,9 @@ function Recomendo() {
   });
   const cats = useQuery({ queryKey: ["categories", "product"], queryFn: () => listCategories("product") });
   const [cat, setCat] = useState<string | null>(null);
+  const { session } = useAuth();
+  const mine = useMyPurchases();
+  const boughtIds = new Set((mine.data ?? []).map((m) => m.id));
 
   if (products.isError && !products.data) {
     return (
@@ -52,7 +57,7 @@ function Recomendo() {
     return <ComingSoon icon={ShoppingBag} title="Recomendo" text="Livros, ebooks e produtos digitais que eu recomendo. Em breve." />;
   }
   const usedCats = (cats.data ?? []).filter((c) => all.some((p) => p["category_id"] === c.id));
-  const shown = cat ? all.filter((p) => p["category_id"] === cat) : all;
+  const shown = cat === "__meus" ? all.filter((p) => boughtIds.has(p.id)) : cat ? all.filter((p) => p["category_id"] === cat) : all;
 
   return (
     <div className="px-4 py-8 sm:px-8">
@@ -60,17 +65,28 @@ function Recomendo() {
       <h1 className="page-title mt-1">Livros, ebooks e produtos digitais</h1>
       <p className="mt-2 text-[var(--text-muted)]">O que eu uso, indico e crio. Alguns eu vendo direto aqui, com download na hora; outros são indicações de parceiros.</p>
 
-      {usedCats.length > 0 && (
+      {(usedCats.length > 0 || session) && (
         <div className="scrollbar-none mt-6 flex gap-2 overflow-x-auto" role="tablist" aria-label="Categorias">
           <Chip active={!cat} onClick={() => setCat(null)}>
             Tudo
           </Chip>
+          {session && (
+            <Chip active={cat === "__meus"} onClick={() => setCat("__meus")}>
+              Meus comprados{boughtIds.size ? ` (${boughtIds.size})` : ""}
+            </Chip>
+          )}
           {usedCats.map((c) => (
             <Chip key={c.id} active={cat === c.id} onClick={() => setCat(c.id)}>
               {c.name}
             </Chip>
           ))}
         </div>
+      )}
+
+      {cat === "__meus" && shown.length === 0 && (
+        <p className="mt-6 rounded-xl bg-[var(--surface-2)] p-4 text-sm text-[var(--text-muted)]">
+          Você ainda não comprou nenhum produto por Pix. Quando comprar, ele aparece aqui para baixar de novo quando quiser.
+        </p>
       )}
 
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
@@ -92,6 +108,11 @@ function Recomendo() {
                     alt={String(p["name"])}
                     className="aspect-square w-full rounded-lg"
                   />
+                  {boughtIds.has(p.id) && (
+                    <span className="absolute right-2 top-2 rounded-full bg-green-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                      ✓ Comprado
+                    </span>
+                  )}
                   {soldOut && (
                     <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white">
                       Esgotado
