@@ -19,7 +19,7 @@ const CORES = [
   { nome: "Amarelo", cor: "#f2b705", escura: "#9a7300" },
 ];
 
-type Jogador = { nome: string; cor: string; escura: string; pos: number; preso: boolean; deserto: number };
+type Jogador = { nome: string; cor: string; escura: string; pos: number; preso: boolean; tentativas: number; deserto: number };
 type Carta = { tipo: "premio" | "prenda"; emoji: string; titulo: string; texto: string; efeito: Efeito };
 type Efeito =
   | { k: "andar"; n: number }
@@ -39,7 +39,7 @@ const PRENDAS: Carta[] = [
   { tipo: "prenda", emoji: "↩️", titulo: "Volte 2 casas", texto: "Errou o caminho, volte um pouquinho.", efeito: { k: "voltar", n: 2 } },
   { tipo: "prenda", emoji: "🌪️", titulo: "Volte 3 casas", texto: "Uma tempestade de areia te empurrou para trás.", efeito: { k: "voltar", n: 3 } },
   { tipo: "prenda", emoji: "🏁", titulo: "Volte para o início", texto: "Recomece a jornada desde a saída.", efeito: { k: "inicio" } },
-  { tipo: "prenda", emoji: "🧱", titulo: "Preso na muralha de Jericó", texto: "Você só sai de lá quando tirar 6 no dado.", efeito: { k: "preso" } },
+  { tipo: "prenda", emoji: "🧱", titulo: "Preso na muralha de Jericó", texto: "Você só sai de lá quando tirar 6 no dado. Tem 3 tentativas: se não tirar, volta para o início.", efeito: { k: "preso" } },
   { tipo: "prenda", emoji: "🏜️", titulo: "Fique no deserto", texto: "Você fica 2 rodadas sem jogar, no deserto.", efeito: { k: "deserto" } },
 ];
 // "Volte para o início" sai menos vezes que as outras prendas
@@ -564,7 +564,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     vezNome.textContent = j.nome;
     vezDica.textContent =
       estado === "rolando" ? "Toque no dado para parar" :
-      estado === "esperando" ? (j.preso ? "Preso: precisa tirar 6" : "Toque no dado para rolar") : "…";
+      estado === "esperando" ? (j.preso ? `Preso: precisa tirar 6 (tentativa ${j.tentativas + 1} de 3)` : "Toque no dado para rolar") : "…";
     // enquanto o peão anda, o dado fica bem visível mostrando o número que saiu (só não aceita toque)
     dado.classList.toggle("bloq", !(estado === "esperando" || estado === "rolando" || estado === "ocupado"));
     dado.classList.toggle("fixo", estado === "ocupado");
@@ -640,7 +640,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     const comecar = el("button", "tb-btn", "▶ Começar");
     comecar.onclick = () => {
       som("clique");
-      jogadores = CORES.slice(0, qtd).map((k, i) => ({ nome: (nomes[i] ?? "").trim() || `Jogador ${i + 1}`, cor: k.cor, escura: k.escura, pos: 0, preso: false, deserto: 0 }));
+      jogadores = CORES.slice(0, qtd).map((k, i) => ({ nome: (nomes[i] ?? "").trim() || `Jogador ${i + 1}`, cor: k.cor, escura: k.escura, pos: 0, preso: false, tentativas: 0, deserto: 0 }));
       atual = 0;
       baralho = embaralhar(PERGUNTAS);
       fechar();
@@ -671,7 +671,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
       <div class="tb-h3">Errou: carta de prenda</div>
       <div class="tb-lista">
         <div><span>↩️</span><span>Volte 2 ou 3 casas, ou volte para o início.</span></div>
-        <div><span>🧱</span><span><b>Muralha de Jericó:</b> seu peão fica preso e só sai quando você tirar <b>6</b>. Tirou 6, sai e anda 6 casas.</span></div>
+        <div><span>🧱</span><span><b>Muralha de Jericó:</b> seu peão fica preso e só sai quando você tirar <b>6</b>. Tirou 6, sai e anda 6 casas. São <b>3 tentativas</b>: se não tirar 6, volta para o início.</span></div>
         <div><span>🏜️</span><span><b>Deserto:</b> fica 2 rodadas sem jogar e depois volta para a mesma casa.</span></div>
       </div>
       <div class="tb-h3">Chegada</div>
@@ -737,10 +737,21 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     await esperar(800);
     if (j.preso) {
       if (n !== 6) {
-        await aviso("🧱", "Ainda na muralha", `${j.nome} tirou ${n}. Só sai da muralha de Jericó tirando 6.`);
+        j.tentativas += 1;
+        if (j.tentativas >= 3) {
+          // 3 tentativas sem tirar 6: volta para o início do jogo
+          j.preso = false;
+          j.tentativas = 0;
+          j.pos = 0;
+          desenharPeoes();
+          await aviso("↩️", "Voltou para o início", `${j.nome} tirou ${n} e não conseguiu o 6 em 3 tentativas. Volta para o começo da estrada.`);
+          return proximo();
+        }
+        await aviso("🧱", "Ainda na muralha", `${j.nome} tirou ${n}. Só sai da muralha de Jericó tirando 6. Tentativa ${j.tentativas} de 3.`);
         return proximo();
       }
       j.preso = false;
+      j.tentativas = 0;
       som("premio");
       desenharPeoes();
       await aviso("🎉", "Saiu da muralha!", `${j.nome} tirou 6, saiu da muralha de Jericó e vai andar 6 casas.`);
@@ -806,7 +817,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     if (e.k === "denovo") return chegou(j, false, true);
     if (e.k === "voltar") { await andar(j, -Math.min(e.n, j.pos)); return chegou(j, false); }
     if (e.k === "inicio") { j.pos = 0; desenharPeoes(); await esperar(400); return proximo(); }
-    if (e.k === "preso") { j.preso = true; desenharPeoes(); await esperar(400); return proximo(); }
+    if (e.k === "preso") { j.preso = true; j.tentativas = 0; desenharPeoes(); await esperar(400); return proximo(); }
     j.deserto = 2; desenharPeoes(); await esperar(400); return proximo();
   }
 
