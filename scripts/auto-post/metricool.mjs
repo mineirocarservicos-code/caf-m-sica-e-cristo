@@ -245,6 +245,7 @@ console.log(musica ? `Música com letra: ${song.title} (${frames} quadros)` : `V
 
 // 3) MP4 vertical com o trecho da música
 const out = path.join(WORK, "video.mp4");
+const CTA_FINAL = path.resolve("scripts/cta/final-720x1280.png");
 if (foto) {
   // tom da foto: amanhecer (quente) de manhã, noturno (frio) à noite; escurecida para o texto aparecer
   const tom = turno === "manha"
@@ -258,7 +259,9 @@ if (foto) {
     `[1:v]format=rgba[txt]`,
     `[2:v]scale=110:-1,format=rgba[logo]`,
     `[bg][txt]overlay=0:0[v1]`,
-    `[v1][logo]overlay=118:H-h-128,format=yuv420p[v]`,
+    `[v1][logo]overlay=118:H-h-128[v2]`,
+    // chamada para seguir: tela final nos últimos 4 segundos
+    `[4:v]format=rgba[fim];[v2][fim]overlay=0:0:enable='gte(t,${SECONDS - 4})',format=yuv420p[v]`,
   ].join(";");
   execFileSync("ffmpeg", [
     "-v", "error", "-y",
@@ -266,6 +269,7 @@ if (foto) {
     "-loop", "1", "-framerate", String(FPS), "-i", path.join(WORK, "texto.png"),
     "-i", path.join(WORK, "logo.png"),
     "-ss", String(start), "-t", String(SECONDS), "-i", mp3,
+    "-loop", "1", "-i", CTA_FINAL,
     "-filter_complex", filtro, "-map", "[v]", "-map", "3:a",
     "-t", String(SECONDS),
     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", String(FPS),
@@ -276,7 +280,10 @@ if (foto) {
 } else execFileSync("ffmpeg", [
   "-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(WORK, "f%04d.jpg"),
   "-ss", String(start), "-t", String(SECONDS), "-i", mp3,
-  "-t", String(SECONDS), "-map", "0:v", "-map", "1:a",
+  "-loop", "1", "-i", CTA_FINAL,
+  // chamada para seguir: tela final nos últimos 4 segundos
+  "-filter_complex", `[2:v]format=rgba[fim];[0:v][fim]overlay=0:0:enable='gte(t,${SECONDS - 4})',format=yuv420p[v]`,
+  "-t", String(SECONDS), "-map", "[v]", "-map", "1:a",
   "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-r", String(FPS),
   "-c:a", "aac", "-b:a", "128k", "-ar", "44100",
   "-af", `afade=t=in:d=0.6,afade=t=out:st=${SECONDS - 1.5}:d=1.5`,
@@ -306,10 +313,10 @@ const tags = [
 ];
 let legenda = [
   item.gancho,
+  "👉 Curtiu? Toca em SEGUIR e recebe uma palavra de Deus e um louvor todo dia, de graça. 🙏",
   item.tipo === "versiculo" ? `“${v.text}” (${v.ref})` : `“${v.text.replace(/\*/g, "")}” Base: ${v.ref}`,
   `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar.`,
   "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
-  "➕ Siga @cafemusicaecristo: todo dia uma palavra de Deus de manhã, uma pausa ao meio-dia e uma música à noite. Você não precisa passar o dia sozinho.",
   "📌 Salve para ler de novo e envie para alguém que precisa ouvir isso hoje.",
   `🎧 Música: ${song.title}, de Dani Martins`,
   [...new Set(tags)].join(" "),
@@ -327,11 +334,11 @@ if (musica) {
   ];
   legenda = [
     ganchos[dia % ganchos.length],
+    "👉 Curtiu? Toca em SEGUIR e recebe uma palavra de Deus e um louvor todo dia, de graça. 🙏",
     `🎶 “${refrao}”`,
     `Boa noite! Olá, graça e paz! 🙏☕ Essa é "${song.title}", uma das músicas autorais do Café, Música e Cristo. Se você está procurando um momento a sós com Deus, aqui tem música, leitura, devocional e área Kids, tudo num só lugar.`,
     `🎧 Ouça a música completa: ${song.url}`,
     "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
-    "➕ Siga @cafemusicaecristo: todo dia uma palavra de Deus de manhã, uma pausa ao meio-dia e uma música à noite.",
     "📌 Salve para ouvir de novo e envie para alguém que precisa dessa música hoje.",
     "#cafemusicaecristo #musicagospel #louvor #adoração #musicacristã #jesus #boanoite #worship #danimartins",
   ].join("\n\n");

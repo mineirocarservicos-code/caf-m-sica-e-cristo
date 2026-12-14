@@ -239,7 +239,10 @@ def fazer(song, logo, previa):
             "[f1]crop=300:300:1564:0,scale=390:390[logo];"
             "[f2]crop=490:120:40:905,scale=735:180[ouca];"
             "[b][logo]overlay=(W-w)/2:90[b1];[b1][ouca]overlay=(W-w)/2:1500[b2];"
-            "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto,format=yuv420p[v]"
+            "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto[b3];"
+            # chamada para seguir: botão "+ SEGUIR" algumas vezes no meio e a tela final nos últimos 6 s
+            f"[3:v]format=rgba[cta];[b3][cta]overlay=0:1215:enable='between(t,8,14)+between(t,{dur / 2 - 3:.2f},{dur / 2 + 3:.2f})'[b4];"
+            f"[4:v]format=rgba[fim];[b4][fim]overlay=0:0:enable='gte(t,{max(0, dur - 6):.2f})',format=yuv420p[v]"
         )
     else:
         filtro = "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]"
@@ -248,6 +251,8 @@ def fazer(song, logo, previa):
         "-stream_loop", "-1", "-i", fundo_mp4,
         "-f", "concat", "-safe", "0", "-i", concat,
         "-ss", f"{inicio_audio:.2f}", "-i", mp3,
+        *(["-loop", "1", "-i", os.path.abspath("scripts/cta/barra-1080.png"),
+            "-loop", "1", "-i", os.path.abspath("scripts/cta/final-1080x1920.png")] if VERTICAL else []),
         "-filter_complex", filtro,
         "-map", "[v]", "-map", "2:a", "-t", f"{dur:.2f}",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "1300k" if not VERTICAL else "2500k",
