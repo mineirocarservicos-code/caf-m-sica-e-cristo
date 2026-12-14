@@ -1,4 +1,4 @@
-import { songShareText, verseShareText } from "@/lib/shareText";
+import { phraseShareText, songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles, X } from "lucide-react";
@@ -512,7 +512,7 @@ function PhraseStudio() {
       style,
       footer,
       key: `frase-${Date.now()}`,
-      share: `☕ Café, Música e Cristo\n🎧 ${siteLink()}`,
+      share: `${phraseShareText()}\n${siteLink()}`,
       file: "frase",
       music: pickMusic(allSongs.data, mus),
     });

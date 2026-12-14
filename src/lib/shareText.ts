@@ -18,3 +18,13 @@ export function verseShareText(): string {
     "Leia o estudo aqui:"
   );
 }
+
+/** Texto que acompanha a frase (o link do site vai embaixo). */
+export function phraseShareText(): string {
+  return (
+    "Espero que esta frase toque o seu coração, alegre o seu dia ou mude a sua direção. " +
+    "E não esqueça: Jesus ama você. 🤍\n\n" +
+    "☕ Café, Música e Cristo\n\n" +
+    "Músicas, Bíblia online, versículos e muito mais aqui:"
+  );
+}
