@@ -142,6 +142,23 @@ def capa_youtube(titulo, arq):
     img.save(arq, quality=92)
 
 
+def descricao(song):
+    letra = re.sub(r"[ \t]+", " ", song.get("lyrics") or "").strip()
+    letra = re.sub(r"\n\s*\n+", "\n\n", letra)
+    t = song["title"]
+    partes = [
+        "Eu espero que essa música leve para você paz, esperança e que o amor de Jesus possa encontrar você. 🙏☕",
+        f"🎶 {t} (letra)",
+        letra,
+        "Música autoral escrita por Dani.",
+        "🎤 Quer gravar essa música? Faça contato pelo site: https://cafemusicaecristo.com.br",
+        "☕ Café, Música e Cristo: ouça mais músicas, leitura, livro, devocional, jogos e área Kids, tudo num só lugar e de graça.\n🌐 https://cafemusicaecristo.com.br\n"
+        + f"🎧 Ouça \"{t}\" no site: {song['url']}",
+        "#musicagospel #louvor #adoração #musicacristã #jesus #musicaautoral #cafemusicaecristo #danimartins",
+    ]
+    return "\n\n".join(p for p in partes if p)[:4900]
+
+
 def duracao(arq):
     out = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", arq])
     return float(out.decode().strip() or 0)
@@ -230,14 +247,23 @@ def fazer(song, logo, previa):
     except Exception as e:  # noqa: BLE001
         print("não marquei no painel:", e)
     print(f"ok {song['title']}: {dur:.0f}s, {mb:.1f} MB, {len(cues)} linhas → {publico}")
-    return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url, "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
+    return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url,
+            "titulo": f"{song['title']} - Dani Martins (Letra) | Café, Música e Cristo"[:100], "descricao": descricao(song), "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
 
 
 def main():
     lista = requests.get(f"{BASE}/api/status-videos?todas=1", timeout=60).json().get("songs", [])
     com_letra = [s for s in lista if s.get("audio") and isinstance(s.get("cues"), list) and len(s["cues"]) >= 8]
     pedido = os.environ.get("SLUGS", "").strip()
-    if pedido and pedido != "todas":
+    if pedido == "proxima":
+        # a próxima música (na ordem do site) que ainda não tem vídeo do YouTube
+        feitos_antes = api({"action": "youtube-status"}).get("videos", {})
+        escolhidas = [s for s in com_letra if s["slug"] not in feitos_antes][:1]
+        if not escolhidas:
+            print("Todas as músicas com letra já têm vídeo do YouTube.")
+            print("YT_JSON=[]")
+            return
+    elif pedido and pedido != "todas":
         quero = [x.strip() for x in pedido.split(",") if x.strip()]
         escolhidas = [s for s in com_letra if s["slug"] in quero]
     else:

@@ -50,6 +50,10 @@ export const Route = createFileRoute("/api/postagem-auto")({
             case "done":
               await m.finish(String(b.slot), true, { ...(b.mediaId ? { mediaId: b.mediaId } : {}), ...(b.kind ? { kind: b.kind } : {}) }, origin);
               return json({ ok: true });
+            case "youtube-status": {
+              const y = await import("@/lib/youtube.server");
+              return json({ videos: await y.lerYoutube() });
+            }
             case "youtube-marcar": {
               const y = await import("@/lib/youtube.server");
               const x = b as unknown as { slug?: string; status?: string; video?: string; capa?: string; agendadoPara?: string; metricoolId?: string };

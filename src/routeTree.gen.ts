@@ -61,9 +61,9 @@ import { Route as ApiJogosRankRouteImport } from './routes/api/jogos-rank'
 import { Route as ApiMpWebhookRouteImport } from './routes/api/mp-webhook'
 import { Route as ApiNovoCadastroRouteImport } from './routes/api/novo-cadastro'
 import { Route as ApiPixRouteImport } from './routes/api/pix'
-import { Route as ApiProdutoPixRouteImport } from './routes/api/produto-pix'
-import { Route as ApiProdutoAcessoRouteImport } from './routes/api/produto-acesso'
 import { Route as ApiPostagemAutoRouteImport } from './routes/api/postagem-auto'
+import { Route as ApiProdutoAcessoRouteImport } from './routes/api/produto-acesso'
+import { Route as ApiProdutoPixRouteImport } from './routes/api/produto-pix'
 import { Route as ApiPushRouteImport } from './routes/api/push'
 import { Route as ApiPushAdminRouteImport } from './routes/api/push-admin'
 import { Route as ApiPushCronRouteImport } from './routes/api/push-cron'
@@ -78,11 +78,11 @@ import { Route as SiteBlogSlugRouteImport } from './routes/_site/blog/$slug'
 import { Route as SiteCSlugRouteImport } from './routes/_site/c/$slug'
 import { Route as SiteDevocionalIndexRouteImport } from './routes/_site/devocional/index'
 import { Route as SiteDevocionalSlugRouteImport } from './routes/_site/devocional/$slug'
-import { Route as SiteRecomendoIndexRouteImport } from './routes/_site/recomendo/index'
-import { Route as SiteRecomendoSlugRouteImport } from './routes/_site/recomendo/$slug'
 import { Route as SiteMSlugRouteImport } from './routes/_site/m/$slug'
 import { Route as SitePSlugRouteImport } from './routes/_site/p/$slug'
 import { Route as SitePlaylistsIndexRouteImport } from './routes/_site/playlists/index'
+import { Route as SiteRecomendoIndexRouteImport } from './routes/_site/recomendo/index'
+import { Route as SiteRecomendoSlugRouteImport } from './routes/_site/recomendo/$slug'
 import { Route as AdminMusicasIndexRouteImport } from './routes/admin/musicas/index'
 import { Route as AdminMusicasIdRouteImport } from './routes/admin/musicas/$id'
 import { Route as AdminPlaylistsIndexRouteImport } from './routes/admin/playlists/index'
@@ -351,9 +351,9 @@ const ApiPixRoute = ApiPixRouteImport.update({
   path: '/api/pix',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiProdutoPixRoute = ApiProdutoPixRouteImport.update({
-  id: '/api/produto-pix',
-  path: '/api/produto-pix',
+const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
+  id: '/api/postagem-auto',
+  path: '/api/postagem-auto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProdutoAcessoRoute = ApiProdutoAcessoRouteImport.update({
@@ -361,9 +361,9 @@ const ApiProdutoAcessoRoute = ApiProdutoAcessoRouteImport.update({
   path: '/api/produto-acesso',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPostagemAutoRoute = ApiPostagemAutoRouteImport.update({
-  id: '/api/postagem-auto',
-  path: '/api/postagem-auto',
+const ApiProdutoPixRoute = ApiProdutoPixRouteImport.update({
+  id: '/api/produto-pix',
+  path: '/api/produto-pix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPushRoute = ApiPushRouteImport.update({
@@ -436,16 +436,6 @@ const SiteDevocionalSlugRoute = SiteDevocionalSlugRouteImport.update({
   path: '/devocional/$slug',
   getParentRoute: () => SiteRoute,
 } as any)
-const SiteRecomendoIndexRoute = SiteRecomendoIndexRouteImport.update({
-  id: '/recomendo/',
-  path: '/recomendo/',
-  getParentRoute: () => SiteRoute,
-} as any)
-const SiteRecomendoSlugRoute = SiteRecomendoSlugRouteImport.update({
-  id: '/recomendo/$slug',
-  path: '/recomendo/$slug',
-  getParentRoute: () => SiteRoute,
-} as any)
 const SiteMSlugRoute = SiteMSlugRouteImport.update({
   id: '/m/$slug',
   path: '/m/$slug',
@@ -459,6 +449,16 @@ const SitePSlugRoute = SitePSlugRouteImport.update({
 const SitePlaylistsIndexRoute = SitePlaylistsIndexRouteImport.update({
   id: '/playlists/',
   path: '/playlists/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteRecomendoIndexRoute = SiteRecomendoIndexRouteImport.update({
+  id: '/recomendo/',
+  path: '/recomendo/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteRecomendoSlugRoute = SiteRecomendoSlugRouteImport.update({
+  id: '/recomendo/$slug',
+  path: '/recomendo/$slug',
   getParentRoute: () => SiteRoute,
 } as any)
 const AdminMusicasIndexRoute = AdminMusicasIndexRouteImport.update({
@@ -553,9 +553,9 @@ export interface FileRoutesByFullPath {
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/pix': typeof ApiPixRoute
-  '/api/produto-pix': typeof ApiProdutoPixRoute
-  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
+  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
+  '/api/produto-pix': typeof ApiProdutoPixRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -568,16 +568,16 @@ export interface FileRoutesByFullPath {
   '/blog/$slug': typeof SiteBlogSlugRoute
   '/c/$slug': typeof SiteCSlugRoute
   '/devocional/$slug': typeof SiteDevocionalSlugRoute
-  '/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/m/$slug': typeof SiteMSlugRoute
   '/p/$slug': typeof SitePSlugRoute
+  '/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
   '/biblia/': typeof SiteBibliaIndexRoute
   '/blog/': typeof SiteBlogIndexRoute
   '/devocional/': typeof SiteDevocionalIndexRoute
-  '/recomendo/': typeof SiteRecomendoIndexRoute
   '/playlists/': typeof SitePlaylistsIndexRoute
+  '/recomendo/': typeof SiteRecomendoIndexRoute
   '/admin/musicas/': typeof AdminMusicasIndexRoute
   '/admin/playlists/': typeof AdminPlaylistsIndexRoute
   '/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
@@ -634,9 +634,9 @@ export interface FileRoutesByTo {
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/pix': typeof ApiPixRoute
-  '/api/produto-pix': typeof ApiProdutoPixRoute
-  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
+  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
+  '/api/produto-pix': typeof ApiProdutoPixRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -650,16 +650,16 @@ export interface FileRoutesByTo {
   '/blog/$slug': typeof SiteBlogSlugRoute
   '/c/$slug': typeof SiteCSlugRoute
   '/devocional/$slug': typeof SiteDevocionalSlugRoute
-  '/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/m/$slug': typeof SiteMSlugRoute
   '/p/$slug': typeof SitePSlugRoute
+  '/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
   '/biblia': typeof SiteBibliaIndexRoute
   '/blog': typeof SiteBlogIndexRoute
   '/devocional': typeof SiteDevocionalIndexRoute
-  '/recomendo': typeof SiteRecomendoIndexRoute
   '/playlists': typeof SitePlaylistsIndexRoute
+  '/recomendo': typeof SiteRecomendoIndexRoute
   '/admin/musicas': typeof AdminMusicasIndexRoute
   '/admin/playlists': typeof AdminPlaylistsIndexRoute
   '/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
@@ -719,9 +719,9 @@ export interface FileRoutesById {
   '/api/mp-webhook': typeof ApiMpWebhookRoute
   '/api/novo-cadastro': typeof ApiNovoCadastroRoute
   '/api/pix': typeof ApiPixRoute
-  '/api/produto-pix': typeof ApiProdutoPixRoute
-  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
   '/api/postagem-auto': typeof ApiPostagemAutoRoute
+  '/api/produto-acesso': typeof ApiProdutoAcessoRoute
+  '/api/produto-pix': typeof ApiProdutoPixRoute
   '/api/push': typeof ApiPushRoute
   '/api/push-admin': typeof ApiPushAdminRoute
   '/api/push-cron': typeof ApiPushCronRoute
@@ -735,16 +735,16 @@ export interface FileRoutesById {
   '/_site/blog/$slug': typeof SiteBlogSlugRoute
   '/_site/c/$slug': typeof SiteCSlugRoute
   '/_site/devocional/$slug': typeof SiteDevocionalSlugRoute
-  '/_site/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/_site/m/$slug': typeof SiteMSlugRoute
   '/_site/p/$slug': typeof SitePSlugRoute
+  '/_site/recomendo/$slug': typeof SiteRecomendoSlugRoute
   '/admin/musicas/$id': typeof AdminMusicasIdRoute
   '/admin/playlists/$id': typeof AdminPlaylistsIdRoute
   '/_site/biblia/': typeof SiteBibliaIndexRoute
   '/_site/blog/': typeof SiteBlogIndexRoute
   '/_site/devocional/': typeof SiteDevocionalIndexRoute
-  '/_site/recomendo/': typeof SiteRecomendoIndexRoute
   '/_site/playlists/': typeof SitePlaylistsIndexRoute
+  '/_site/recomendo/': typeof SiteRecomendoIndexRoute
   '/admin/musicas/': typeof AdminMusicasIndexRoute
   '/admin/playlists/': typeof AdminPlaylistsIndexRoute
   '/_site/biblia/$livro/$capitulo': typeof SiteBibliaLivroCapituloRoute
@@ -805,9 +805,9 @@ export interface FileRouteTypes {
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
     | '/api/pix'
-    | '/api/produto-pix'
-    | '/api/produto-acesso'
     | '/api/postagem-auto'
+    | '/api/produto-acesso'
+    | '/api/produto-pix'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -820,16 +820,16 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/c/$slug'
     | '/devocional/$slug'
-    | '/recomendo/$slug'
     | '/m/$slug'
     | '/p/$slug'
+    | '/recomendo/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
     | '/biblia/'
     | '/blog/'
     | '/devocional/'
-    | '/recomendo/'
     | '/playlists/'
+    | '/recomendo/'
     | '/admin/musicas/'
     | '/admin/playlists/'
     | '/biblia/$livro/$capitulo'
@@ -886,9 +886,9 @@ export interface FileRouteTypes {
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
     | '/api/pix'
-    | '/api/produto-pix'
-    | '/api/produto-acesso'
     | '/api/postagem-auto'
+    | '/api/produto-acesso'
+    | '/api/produto-pix'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -902,16 +902,16 @@ export interface FileRouteTypes {
     | '/blog/$slug'
     | '/c/$slug'
     | '/devocional/$slug'
-    | '/recomendo/$slug'
     | '/m/$slug'
     | '/p/$slug'
+    | '/recomendo/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
     | '/biblia'
     | '/blog'
     | '/devocional'
-    | '/recomendo'
     | '/playlists'
+    | '/recomendo'
     | '/admin/musicas'
     | '/admin/playlists'
     | '/biblia/$livro/$capitulo'
@@ -970,9 +970,9 @@ export interface FileRouteTypes {
     | '/api/mp-webhook'
     | '/api/novo-cadastro'
     | '/api/pix'
-    | '/api/produto-pix'
-    | '/api/produto-acesso'
     | '/api/postagem-auto'
+    | '/api/produto-acesso'
+    | '/api/produto-pix'
     | '/api/push'
     | '/api/push-admin'
     | '/api/push-cron'
@@ -986,16 +986,16 @@ export interface FileRouteTypes {
     | '/_site/blog/$slug'
     | '/_site/c/$slug'
     | '/_site/devocional/$slug'
-    | '/_site/recomendo/$slug'
     | '/_site/m/$slug'
     | '/_site/p/$slug'
+    | '/_site/recomendo/$slug'
     | '/admin/musicas/$id'
     | '/admin/playlists/$id'
     | '/_site/biblia/'
     | '/_site/blog/'
     | '/_site/devocional/'
-    | '/_site/recomendo/'
     | '/_site/playlists/'
+    | '/_site/recomendo/'
     | '/admin/musicas/'
     | '/admin/playlists/'
     | '/_site/biblia/$livro/$capitulo'
@@ -1025,9 +1025,9 @@ export interface RootRouteChildren {
   ApiMpWebhookRoute: typeof ApiMpWebhookRoute
   ApiNovoCadastroRoute: typeof ApiNovoCadastroRoute
   ApiPixRoute: typeof ApiPixRoute
-  ApiProdutoPixRoute: typeof ApiProdutoPixRoute
-  ApiProdutoAcessoRoute: typeof ApiProdutoAcessoRoute
   ApiPostagemAutoRoute: typeof ApiPostagemAutoRoute
+  ApiProdutoAcessoRoute: typeof ApiProdutoAcessoRoute
+  ApiProdutoPixRoute: typeof ApiProdutoPixRoute
   ApiPushRoute: typeof ApiPushRoute
   ApiPushAdminRoute: typeof ApiPushAdminRoute
   ApiPushCronRoute: typeof ApiPushCronRoute
@@ -1404,11 +1404,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPixRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/produto-pix': {
-      id: '/api/produto-pix'
-      path: '/api/produto-pix'
-      fullPath: '/api/produto-pix'
-      preLoaderRoute: typeof ApiProdutoPixRouteImport
+    '/api/postagem-auto': {
+      id: '/api/postagem-auto'
+      path: '/api/postagem-auto'
+      fullPath: '/api/postagem-auto'
+      preLoaderRoute: typeof ApiPostagemAutoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/produto-acesso': {
@@ -1418,11 +1418,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProdutoAcessoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/postagem-auto': {
-      id: '/api/postagem-auto'
-      path: '/api/postagem-auto'
-      fullPath: '/api/postagem-auto'
-      preLoaderRoute: typeof ApiPostagemAutoRouteImport
+    '/api/produto-pix': {
+      id: '/api/produto-pix'
+      path: '/api/produto-pix'
+      fullPath: '/api/produto-pix'
+      preLoaderRoute: typeof ApiProdutoPixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/push': {
@@ -1523,20 +1523,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteDevocionalSlugRouteImport
       parentRoute: typeof SiteRoute
     }
-    '/_site/recomendo/': {
-      id: '/_site/recomendo/'
-      path: '/recomendo'
-      fullPath: '/recomendo/'
-      preLoaderRoute: typeof SiteRecomendoIndexRouteImport
-      parentRoute: typeof SiteRoute
-    }
-    '/_site/recomendo/$slug': {
-      id: '/_site/recomendo/$slug'
-      path: '/recomendo/$slug'
-      fullPath: '/recomendo/$slug'
-      preLoaderRoute: typeof SiteRecomendoSlugRouteImport
-      parentRoute: typeof SiteRoute
-    }
     '/_site/m/$slug': {
       id: '/_site/m/$slug'
       path: '/m/$slug'
@@ -1556,6 +1542,20 @@ declare module '@tanstack/react-router' {
       path: '/playlists'
       fullPath: '/playlists/'
       preLoaderRoute: typeof SitePlaylistsIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/recomendo/': {
+      id: '/_site/recomendo/'
+      path: '/recomendo'
+      fullPath: '/recomendo/'
+      preLoaderRoute: typeof SiteRecomendoIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/recomendo/$slug': {
+      id: '/_site/recomendo/$slug'
+      path: '/recomendo/$slug'
+      fullPath: '/recomendo/$slug'
+      preLoaderRoute: typeof SiteRecomendoSlugRouteImport
       parentRoute: typeof SiteRoute
     }
     '/admin/musicas/': {
@@ -1643,14 +1643,14 @@ interface SiteRouteChildren {
   SiteBlogSlugRoute: typeof SiteBlogSlugRoute
   SiteCSlugRoute: typeof SiteCSlugRoute
   SiteDevocionalSlugRoute: typeof SiteDevocionalSlugRoute
-  SiteRecomendoSlugRoute: typeof SiteRecomendoSlugRoute
   SiteMSlugRoute: typeof SiteMSlugRoute
   SitePSlugRoute: typeof SitePSlugRoute
+  SiteRecomendoSlugRoute: typeof SiteRecomendoSlugRoute
   SiteBibliaIndexRoute: typeof SiteBibliaIndexRoute
   SiteBlogIndexRoute: typeof SiteBlogIndexRoute
   SiteDevocionalIndexRoute: typeof SiteDevocionalIndexRoute
-  SiteRecomendoIndexRoute: typeof SiteRecomendoIndexRoute
   SitePlaylistsIndexRoute: typeof SitePlaylistsIndexRoute
+  SiteRecomendoIndexRoute: typeof SiteRecomendoIndexRoute
   SiteBibliaLivroCapituloRoute: typeof SiteBibliaLivroCapituloRoute
   SiteBibliaLivroIndexRoute: typeof SiteBibliaLivroIndexRoute
 }
@@ -1681,14 +1681,14 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteBlogSlugRoute: SiteBlogSlugRoute,
   SiteCSlugRoute: SiteCSlugRoute,
   SiteDevocionalSlugRoute: SiteDevocionalSlugRoute,
-  SiteRecomendoSlugRoute: SiteRecomendoSlugRoute,
   SiteMSlugRoute: SiteMSlugRoute,
   SitePSlugRoute: SitePSlugRoute,
+  SiteRecomendoSlugRoute: SiteRecomendoSlugRoute,
   SiteBibliaIndexRoute: SiteBibliaIndexRoute,
   SiteBlogIndexRoute: SiteBlogIndexRoute,
   SiteDevocionalIndexRoute: SiteDevocionalIndexRoute,
-  SiteRecomendoIndexRoute: SiteRecomendoIndexRoute,
   SitePlaylistsIndexRoute: SitePlaylistsIndexRoute,
+  SiteRecomendoIndexRoute: SiteRecomendoIndexRoute,
   SiteBibliaLivroCapituloRoute: SiteBibliaLivroCapituloRoute,
   SiteBibliaLivroIndexRoute: SiteBibliaLivroIndexRoute,
 }
@@ -1756,9 +1756,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMpWebhookRoute: ApiMpWebhookRoute,
   ApiNovoCadastroRoute: ApiNovoCadastroRoute,
   ApiPixRoute: ApiPixRoute,
-  ApiProdutoPixRoute: ApiProdutoPixRoute,
-  ApiProdutoAcessoRoute: ApiProdutoAcessoRoute,
   ApiPostagemAutoRoute: ApiPostagemAutoRoute,
+  ApiProdutoAcessoRoute: ApiProdutoAcessoRoute,
+  ApiProdutoPixRoute: ApiProdutoPixRoute,
   ApiPushRoute: ApiPushRoute,
   ApiPushAdminRoute: ApiPushAdminRoute,
   ApiPushCronRoute: ApiPushCronRoute,
