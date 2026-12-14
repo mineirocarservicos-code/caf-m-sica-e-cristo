@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Music, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, ImagePlus, Loader2, Music, X } from "lucide-react";
 import { useState } from "react";
 import { adminListSongs, formatTime, readAudioDuration, uploadFile } from "@/lib/api";
 import { listCategories } from "@/lib/content";
@@ -277,6 +277,37 @@ export function FieldInput({ field, value, onChange, onExtra, folder }: Props) {
               />
             </label>
           </div>
+          {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+        </div>
+      );
+    }
+    case "file": {
+      const atual = value as string | null;
+      return (
+        <div>
+          {atual && <p className="mb-2 break-all text-xs text-[var(--muted-ink)]">Arquivo guardado: {atual.split("/").pop()}</p>}
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border-2 border-dashed border-[var(--line)] p-4 hover:border-[var(--coffee)]">
+            <FileText size={18} className="text-[var(--coffee)]" />
+            <span className="text-sm">{busy ? <Uploading /> : atual ? "Trocar arquivo" : "Escolher arquivo (PDF, ZIP, EPUB...)"}</span>
+            <input
+              type="file"
+              className="hidden"
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setBusy(true);
+                setError(null);
+                try {
+                  const path = await uploadFile("audio", "produtos-digitais", f, atual);
+                  onChange(path);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Falha no envio");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          </label>
           {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
         </div>
       );

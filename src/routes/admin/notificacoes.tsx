@@ -52,7 +52,7 @@ const LINKS = [
   { value: "/playlists", label: "Playlists" },
   { value: "/biblia", label: "Bíblia Online" },
   { value: "/devocional", label: "Devocional" },
-  { value: "/loja", label: "Loja" },
+  { value: "/recomendo", label: "Recomendo" },
 ];
 
 type ContentKind = "page" | "song" | "book" | "playlist";

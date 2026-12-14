@@ -135,7 +135,7 @@ function Livro() {
 
         {bookProduct ? (
           <Link
-            to="/loja/$slug"
+            to="/recomendo/$slug"
             params={{ slug: String(bookProduct["slug"]) }}
             className="group mt-10 flex items-center gap-4 rounded-2xl border border-[var(--on)]/10 p-5 transition hover:bg-[var(--on)]/5"
           >
@@ -145,7 +145,7 @@ function Livro() {
           </Link>
         ) : (
           <Link
-            to="/loja"
+            to="/recomendo"
             className="group mt-10 flex items-center gap-4 rounded-2xl border border-[var(--on)]/10 p-5 transition hover:bg-[var(--on)]/5"
           >
             <ShoppingBag size={20} className="shrink-0 text-[var(--brand)]" />

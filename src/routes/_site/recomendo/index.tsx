@@ -11,19 +11,19 @@ import { CardGridSkeleton, ErrorState } from "@/components/site/States";
 
 const loadProducts = () => listRows("products", { orderBy: "sort_order", ascending: true, publishedOnly: true });
 
-export const Route = createFileRoute("/_site/loja/")({
+export const Route = createFileRoute("/_site/recomendo/")({
   loader: async () => ({ products: await safe(loadProducts()) }),
   head: () => ({
     meta: pageMeta({
-      title: "Loja",
-      description: "O livro Café, Música e Cristo e produtos que levam a mensagem adiante.",
-      path: "/loja",
+      title: "Recomendo",
+      description: "Livros, ebooks e produtos digitais que eu recomendo, e os meus próprios materiais com entrega na hora.",
+      path: "/recomendo",
     }),
   }),
-  component: Loja,
+  component: Recomendo,
 });
 
-function Loja() {
+function Recomendo() {
   const initial = Route.useLoaderData();
   const products = useQuery({
     queryKey: ["public-rows", "products"],
@@ -36,7 +36,7 @@ function Loja() {
   if (products.isError && !products.data) {
     return (
       <div className="px-4 py-16 sm:px-8">
-        <ErrorState title="Não foi possível carregar a loja" onRetry={() => void products.refetch()} />
+        <ErrorState title="Não foi possível carregar o Recomendo" onRetry={() => void products.refetch()} />
       </div>
     );
   }
@@ -49,16 +49,16 @@ function Loja() {
   }
   const all = products.data;
   if (all.length === 0) {
-    return <ComingSoon icon={ShoppingBag} title="Loja" text="O livro Café, Música e Cristo, canecas e outros presentes." />;
+    return <ComingSoon icon={ShoppingBag} title="Recomendo" text="Livros, ebooks e produtos digitais que eu recomendo. Em breve." />;
   }
   const usedCats = (cats.data ?? []).filter((c) => all.some((p) => p["category_id"] === c.id));
   const shown = cat ? all.filter((p) => p["category_id"] === cat) : all;
 
   return (
     <div className="px-4 py-8 sm:px-8">
-      <p className="kicker">Loja</p>
-      <h1 className="page-title mt-1">Produtos</h1>
-      <p className="mt-2 text-[var(--text-muted)]">O livro e produtos que levam a mensagem adiante.</p>
+      <p className="kicker">Recomendo</p>
+      <h1 className="page-title mt-1">Livros, ebooks e produtos digitais</h1>
+      <p className="mt-2 text-[var(--text-muted)]">O que eu uso, indico e crio. Alguns eu vendo direto aqui, com download na hora; outros são indicações de parceiros.</p>
 
       {usedCats.length > 0 && (
         <div className="scrollbar-none mt-6 flex gap-2 overflow-x-auto" role="tablist" aria-label="Categorias">
@@ -82,7 +82,7 @@ function Loja() {
           return (
             <li key={p.id}>
               <Link
-                to="/loja/$slug"
+                to="/recomendo/$slug"
                 params={{ slug: String(p["slug"]) }}
                 className="group block rounded-xl bg-[var(--surface-2)] p-3 transition hover:bg-[var(--surface-3)]"
               >
@@ -99,7 +99,14 @@ function Loja() {
                   )}
                 </div>
                 <p className="mt-3 line-clamp-2 text-[15px] font-semibold leading-snug">{String(p["name"])}</p>
-                {price != null && <p className="mt-1 font-bold text-[var(--brand)]">{formatPrice(price)}</p>}
+                {p["sell_direct"] === true && price != null ? (
+                  <p className="mt-1 font-bold text-[var(--brand)]">{formatPrice(price)} <span className="text-[11px] font-semibold text-[var(--text-muted)]">· Pix, entrega na hora</span></p>
+                ) : (
+                  <>
+                    {price != null && <p className="mt-1 font-bold text-[var(--brand)]">{formatPrice(price)}</p>}
+                    <p className="mt-1 text-[11px] font-semibold text-[var(--text-muted)]">Indicação</p>
+                  </>
+                )}
                 <p className="mt-2 text-xs font-semibold text-[var(--text-muted)] group-hover:text-[var(--text)]">
                   Ver detalhes →
                 </p>
@@ -112,9 +119,8 @@ function Loja() {
       <div className="mt-10 flex gap-3 rounded-xl bg-[var(--surface-2)] p-4 text-sm">
         <Info size={18} className="mt-0.5 shrink-0 text-[var(--brand)]" />
         <p className="text-[var(--text-muted)]">
-          <b className="text-[var(--text)]">Como comprar: </b>
-          abra o produto e toque no botão de compra. Ele mostra por onde a compra é finalizada (por exemplo, WhatsApp),
-          onde você combina pagamento e entrega.
+          <b className="text-[var(--text)]">Como funciona: </b>
+          nos produtos com Pix, você paga dentro do site e o arquivo é liberado na hora na sua conta. Nas indicações, o botão leva ao site do parceiro. Alguns links são de afiliado: eu posso receber uma pequena comissão, sem custo a mais para você.
         </p>
       </div>
     </div>

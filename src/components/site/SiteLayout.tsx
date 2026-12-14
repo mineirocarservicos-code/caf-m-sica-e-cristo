@@ -41,7 +41,7 @@ import { shareSite } from "@/lib/shareSite";
 import { BrandMark, SoundBars } from "./Decor";
 
 // ---------------------------------------------------------------------------
-// Arquitetura de navegação: Música · Palavra · Conteúdo · Loja
+// Arquitetura de navegação: Música · Palavra · Conteúdo · Recomendo
 // ---------------------------------------------------------------------------
 
 type Path =
@@ -58,7 +58,7 @@ type Path =
   | "/podcast"
   | "/blog"
   | "/sobre"
-  | "/loja"
+  | "/recomendo"
   | "/planos"
   | "/criar"
   | "/sabedoria"
@@ -126,7 +126,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/blog", label: "Blog", icon: Newspaper },
       { to: "/sobre", label: "Sobre o projeto", icon: Info },
-      { to: "/loja", label: "Loja", icon: ShoppingBag },
+      { to: "/recomendo", label: "Recomendo", icon: ShoppingBag },
     ],
   },
 ];
@@ -445,7 +445,7 @@ export function SiteFooter() {
     { to: "/musicas", label: "Música" },
     { to: "/palavra", label: "Palavra" },
     { to: "/livros", label: "Livros" },
-    { to: "/loja", label: "Loja" },
+    { to: "/recomendo", label: "Recomendo" },
     { to: "/blog", label: "Blog" },
     { to: "/sobre", label: "O projeto" },
     { to: "/planos", label: "Planos" },

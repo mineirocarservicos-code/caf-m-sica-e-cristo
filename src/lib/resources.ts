@@ -13,6 +13,7 @@ export type FieldType =
   | "image"
   | "images"
   | "audio"
+  | "file"
   | "song"
   | "category"
   | "color"
@@ -110,7 +111,7 @@ export const RESOURCES: Record<string, Resource> = {
   produtos: {
     key: "produtos",
     table: "products",
-    title: "Produtos",
+    title: "Recomendo (produtos)",
     singular: "Produto",
     titleField: "name",
     slugFrom: "name",
@@ -121,7 +122,7 @@ export const RESOURCES: Record<string, Resource> = {
     sortColumn: "sort_order",
     hasPublish: true,
     folder: "products",
-    publicPath: (slug) => `/loja/${slug}`,
+    publicPath: (slug) => `/recomendo/${slug}`,
     fields: [
       { name: "name", label: "Nome do produto", type: "text", required: true, wide: true },
       { name: "price_cents", label: "Preço", type: "price", placeholder: "49,90" },
@@ -129,11 +130,13 @@ export const RESOURCES: Record<string, Resource> = {
       { name: "stock", label: "Estoque (opcional)", type: "number" },
       {
         name: "buy_url",
-        label: "Link de compra",
+        label: "Link de indicação ou afiliado",
         type: "url",
-        placeholder: "https://wa.me/55... ou link do Mercado Pago",
-        help: "Para onde o botão Comprar leva (WhatsApp, Mercado Pago, Shopee...).",
+        placeholder: "https://hotmart.com/... ou https://wa.me/55...",
+        help: "Produto de outra pessoa (afiliado) ou compra por WhatsApp: o botão leva para este link. Deixe vazio se for vender direto por Pix.",
       },
+      { name: "sell_direct", label: "Vender direto por Pix (entrega automática)", type: "boolean", help: "Marque, coloque o preço e envie o arquivo abaixo. Quem pagar o Pix baixa o arquivo na hora." },
+      { name: "file_path", label: "Arquivo para entregar depois do Pix", type: "file", wide: true, help: "PDF, ebook, ZIP... só aparece para quem pagou." },
       { name: "image_paths", label: "Fotos", type: "images", wide: true, help: "A primeira foto é a capa." },
       { name: "description", label: "Descrição", type: "longtext", wide: true },
     ],

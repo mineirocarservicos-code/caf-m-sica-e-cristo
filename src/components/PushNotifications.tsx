@@ -319,7 +319,7 @@ export function WelcomeInvite() {
   const { ready, gate } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [open, setOpen] = useState(false);
-  const skip = ["/admin", "/ler", "/conta", "/sobre", "/planos", "/loja"].some((p) => pathname.startsWith(p));
+  const skip = ["/admin", "/ler", "/conta", "/sobre", "/planos", "/recomendo"].some((p) => pathname.startsWith(p));
   useEffect(() => {
     if (!ready || skip || gate || snoozedUntil(WELCOME_SNOOZE)) return;
     const t = setTimeout(() => {

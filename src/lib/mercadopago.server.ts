@@ -124,16 +124,16 @@ export type MpPayment = {
   } | null;
 };
 
-/** Cria a cobrança Pix de R$ 9,90 e devolve o QR Code e o "copia e cola". */
-export async function createPixPayment(opts: { userId: string; email: string; origin: string }) {
+/** Cria uma cobrança Pix (valor em reais) e devolve o QR Code e o "copia e cola". */
+export async function createPixCharge(opts: { amount: number; description: string; reference: string; email: string; origin: string }) {
   const p = await mp<MpPayment>("/v1/payments", {
     method: "POST",
     headers: { "X-Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify({
-      transaction_amount: PRO_PRICE,
-      description: `Café, Música e Cristo Pro (${PRO_DAYS} dias)`,
+      transaction_amount: opts.amount,
+      description: opts.description,
       payment_method_id: "pix",
-      external_reference: opts.userId,
+      external_reference: opts.reference,
       notification_url: `${opts.origin}/api/mp-webhook`,
       date_of_expiration: new Date(Date.now() + 30 * 60 * 1000).toISOString().replace("Z", "-00:00"),
       payer: { email: opts.email },
@@ -144,12 +144,18 @@ export async function createPixPayment(opts: { userId: string; email: string; or
   return { id: String(p.id), code: t.qr_code, qr: t.qr_code_base64 ?? null, ticketUrl: t.ticket_url ?? null };
 }
 
+/** Cobrança do Pro (R$ 9,90, 30 dias). */
+export function createPixPayment(opts: { userId: string; email: string; origin: string }) {
+  return createPixCharge({ amount: PRO_PRICE, description: `Café, Música e Cristo Pro (${PRO_DAYS} dias)`, reference: opts.userId, email: opts.email, origin: opts.origin });
+}
+
 export function getPayment(id: string) {
   return mp<MpPayment>(`/v1/payments/${encodeURIComponent(id)}`);
 }
 
 /** Pagamento aprovado: soma 30 dias ao Pro (a partir de hoje, ou do fim do Pro atual se ainda estiver ativo). */
 export async function applyPayment(pay: MpPayment): Promise<{ userId: string | null; action: string }> {
+  if (pay.external_reference?.startsWith("prod:")) return applyProductPayment(pay);
   const userId = pay.external_reference ?? null;
   if (!userId) return { userId: null, action: "sem usuário" };
   if (pay.status !== "approved") return { userId, action: `status ${pay.status}` };
@@ -176,4 +182,23 @@ export async function applyPayment(pay: MpPayment): Promise<{ userId: string | n
     throw new Error(error.message);
   }
   return { userId, action: `pro até ${until.toISOString()}` };
+}
+
+/** Pix de produto aprovado: marca o pedido como pago (o arquivo é liberado na hora pelo site). */
+export async function applyProductPayment(pay: MpPayment): Promise<{ userId: string | null; action: string }> {
+  const orderId = (pay.external_reference ?? "").slice("prod:".length);
+  if (!orderId) return { userId: null, action: "sem pedido" };
+  if (pay.status !== "approved") return { userId: null, action: `status ${pay.status}` };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as unknown as { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { data, error } = await db
+    .from("product_orders")
+    .update({ status: "paid", paid_at: new Date().toISOString() })
+    .eq("id", orderId)
+    .eq("status", "pending")
+    .select("user_id")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const userId = (data as { user_id?: string } | null)?.user_id ?? null;
+  return { userId, action: userId ? "produto liberado" : "já aplicado" };
 }

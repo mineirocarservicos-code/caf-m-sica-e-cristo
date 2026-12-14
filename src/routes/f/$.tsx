@@ -19,6 +19,8 @@ export const Route = createFileRoute("/f/$")({
         const splat = (params as { _splat?: string })._splat ?? "";
         const [bucket, ...rest] = splat.split("/");
         const path = rest.map((p) => decodeURIComponent(p)).join("/");
+        // arquivos pagos (produtos do Recomendo) só saem pela área de compra, nunca por este endereço
+        if (path.startsWith("produtos-digitais/")) return new Response("Arquivo não encontrado", { status: 404 });
         if (!bucket || !BUCKETS.has(bucket) || !path || path.includes("..")) {
           return new Response("Arquivo não encontrado", { status: 404 });
         }

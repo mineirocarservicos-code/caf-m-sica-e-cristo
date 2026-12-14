@@ -143,9 +143,9 @@ const MENU: { group: string; items: MenuLink[] }[] = [
     ],
   },
   {
-    group: "Loja",
+    group: "Recomendo",
     items: [
-      { label: "Produtos", icon: ShoppingBag, resource: "produtos" },
+      { label: "Recomendo (produtos)", icon: ShoppingBag, resource: "produtos" },
       { label: "Categorias de produtos", icon: Tags, resource: "categorias-produto" },
     ],
   },

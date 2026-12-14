@@ -17,7 +17,7 @@ const STATIC = [
   "/podcast",
   "/blog",
   "/sobre",
-  "/loja",
+  "/recomendo",
 ];
 
 function url(loc: string, lastmod?: string | null) {
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/sitemap.xml")({
         const parts = await Promise.all([
           pick("songs", "/m/"),
           pick("playlists", "/p/"),
-          pick("products", "/loja/"),
+          pick("products", "/recomendo/"),
           pick("posts", "/blog/"),
           pick("devotionals", "/devocional/"),
         ]);

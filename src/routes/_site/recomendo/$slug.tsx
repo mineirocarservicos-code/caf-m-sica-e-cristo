@@ -8,22 +8,23 @@ import { buyChannel } from "@/lib/shop";
 import { pageMeta, safe } from "@/lib/ssr";
 import { Cover } from "@/components/site/Cover";
 import { Prose } from "@/components/site/ContentBits";
+import { ProdutoPix } from "@/components/site/ProdutoPix";
 import { ShareButton } from "@/components/site/ShareSheet";
 import { ErrorState, PageLoading } from "@/components/site/States";
 
-export const Route = createFileRoute("/_site/loja/$slug")({
+export const Route = createFileRoute("/_site/recomendo/$slug")({
   loader: async ({ params }) => ({ product: await safe(getRowBySlug("products", params.slug)) }),
   head: ({ loaderData, params }) => {
     const p = loaderData?.product;
     const images = ((p?.["image_paths"] as string[] | null) ?? []) as string[];
     return {
       meta: pageMeta({
-        title: p ? String(p["name"]) : "Loja",
+        title: p ? String(p["name"]) : "Recomendo",
         description: p
-          ? String(p["description"] ?? `${String(p["name"])} — loja Café, Música e Cristo.`)
-          : "Loja Café, Música e Cristo.",
+          ? String(p["description"] ?? `${String(p["name"])} — Recomendo, Café, Música e Cristo.`)
+          : "Recomendo, Café, Música e Cristo.",
         image: images[0] ? fileUrl("covers", images[0]) : null,
-        path: `/loja/${params.slug}`,
+        path: `/recomendo/${params.slug}`,
       }),
     };
   },
@@ -52,8 +53,8 @@ function Produto() {
     return (
       <div className="px-4 py-24 text-center">
         <h1 className="text-2xl font-extrabold">Produto não encontrado</h1>
-        <p className="mt-2 text-[var(--text-muted)]">Ele pode ter saído da loja.</p>
-        <Link to="/loja" className="btn btn-outline btn-sm mt-6">
+        <p className="mt-2 text-[var(--text-muted)]">Ele pode ter saído do Recomendo.</p>
+        <Link to="/recomendo" className="btn btn-outline btn-sm mt-6">
           Ver os produtos
         </Link>
       </div>
@@ -67,11 +68,12 @@ function Produto() {
   const soldOut = stock != null && stock <= 0;
   const buy = p["buy_url"] as string | null;
   const channel = buyChannel(buy);
+  const direct = p["sell_direct"] === true && p["file_path"] != null && price != null && price >= 100;
 
   return (
     <div className="px-4 py-6 sm:px-8">
-      <Link to="/loja" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text)]">
-        <ArrowLeft size={16} /> Loja
+      <Link to="/recomendo" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--text-muted)] hover:text-[var(--text)]">
+        <ArrowLeft size={16} /> Recomendo
       </Link>
       <div className="mt-4 grid gap-8 md:grid-cols-2">
         <div>
@@ -103,12 +105,18 @@ function Produto() {
             </p>
           )}
 
+          {direct && (
+            <div className="mt-6">
+              <ProdutoPix productId={p.id} priceCents={price ?? 0} />
+            </div>
+          )}
+
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            {buy && !soldOut && channel ? (
+            {!direct && buy && !soldOut && channel ? (
               <a href={buy} target="_blank" rel="noreferrer" className="btn btn-primary">
                 <ShoppingCart size={17} /> {channel.label}
               </a>
-            ) : soldOut ? (
+            ) : !direct && soldOut ? (
               <span className="btn btn-outline cursor-not-allowed opacity-60">
                 <PackageX size={17} /> Esgotado
               </span>
@@ -116,8 +124,8 @@ function Produto() {
             <ShareButton
               payload={{
                 title: name,
-                text: `☕ ${name} — loja Café, Música e Cristo`,
-                url: typeof window !== "undefined" ? window.location.href : `/loja/${slug}`,
+                text: `☕ ${name} — Recomendo, Café, Música e Cristo`,
+                url: typeof window !== "undefined" ? window.location.href : `/recomendo/${slug}`,
               }}
               size={17}
               className="icon-btn"
@@ -130,9 +138,11 @@ function Produto() {
             <div>
               <p className="font-bold text-[var(--text)]">Como comprar</p>
               <p className="mt-1 text-[var(--text-muted)]">
-                {buy && channel
-                  ? `${channel.hint} O pagamento e a entrega são combinados por lá.`
-                  : "A forma de compra deste produto ainda não foi informada."}
+                {direct
+                  ? "Pague por Pix aqui mesmo. Quando o pagamento for confirmado, o botão de baixar aparece nesta página e o arquivo fica salvo na sua conta."
+                  : buy && channel
+                    ? `${channel.hint} O pagamento e a entrega são feitos no site do parceiro. Pode ser um link de afiliado: eu posso receber uma comissão, sem custo a mais para você.`
+                    : "A forma de compra deste produto ainda não foi informada."}
               </p>
             </div>
           </div>
