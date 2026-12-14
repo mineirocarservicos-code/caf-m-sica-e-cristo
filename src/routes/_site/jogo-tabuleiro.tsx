@@ -45,7 +45,7 @@ function Tabuleiro() {
   }, [full]);
   return (
     <GameFrame scale={false}>
-    <div className={`mx-auto max-w-md ${full ? "px-2 py-1" : "px-4 py-4"}`}>
+    <div className={full ? "mx-auto w-full px-2 py-1" : "mx-auto max-w-md px-4 py-4"}>
       <div className={`flex items-center ${full ? "justify-end gap-2" : "justify-between"}`}>
         {!full && <Link to="/jogos" className="inline-flex items-center gap-1 text-sm font-bold text-[var(--text-muted)]"><ArrowLeft size={16} /> Jogos</Link>}
         {!full && <h1 className="text-base font-black">Tabuleiro de Jerusalém</h1>}

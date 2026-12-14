@@ -2,8 +2,9 @@
 // Feito em DOM + SVG puro (sem dependências) para rodar leve no celular.
 import { PERGUNTAS as PERGUNTAS_BASE, type PerguntaTab } from "./perguntas";
 import { PERGUNTAS_MAIS } from "./perguntasMais";
+import { PERGUNTAS_MAIS2 } from "./perguntasMais2";
 
-const PERGUNTAS: PerguntaTab[] = [...PERGUNTAS_BASE, ...PERGUNTAS_MAIS];
+const PERGUNTAS: PerguntaTab[] = [...PERGUNTAS_BASE, ...PERGUNTAS_MAIS, ...PERGUNTAS_MAIS2];
 
 // guarda no aparelho as perguntas que já saíram: só repetem depois que o banco inteiro for usado
 const CHAVE_VISTAS = "cmc-tb-vistas";
@@ -136,14 +137,20 @@ const CSS = `
 .tb-mesa{position:relative;width:100%;aspect-ratio:${W}/${H};border-radius:24px;overflow:hidden;box-shadow:0 20px 50px -18px rgba(0,0,0,.8);background:#cdb07f}
 .tb-mesa svg{display:block;width:100%;height:100%}
 .tb-mesa .tb-camada{position:absolute;inset:0}
-.tb.tb-full{display:flex;flex-direction:column}
-.tb.tb-full .tb-mesa{width:min(100%,calc((100svh - 78px) * ${W} / ${H}));margin:0 auto;border-radius:16px;box-shadow:none}
-.tb.tb-full .tb-painel{order:-1;margin:0 0 6px;gap:8px}
-.tb.tb-full .tb-vez{padding:4px 8px;gap:8px;border-radius:12px}
-.tb.tb-full .tb-vez-cor{width:20px;height:20px;border-width:2px}
-.tb.tb-full .tb-vez-nome{font-size:13px}
-.tb.tb-full .tb-vez-k,.tb.tb-full .tb-info{display:none}
-.tb.tb-full .tb-vez-dica{font-size:10px;margin-top:0}
+.tb.tb-full{display:flex;flex-direction:column;justify-content:center}
+.tb.tb-full .tb-mesa{width:min(100%,calc((100svh - 130px) * ${W} / ${H}));margin:0 auto;border-radius:16px;box-shadow:none}
+.tb.tb-full .tb-painel{margin:8px 0 0;gap:8px}
+.tb.tb-full .tb-vez{padding:6px 10px;gap:8px;border-radius:14px}
+.tb.tb-full .tb-vez-cor{width:22px;height:22px;border-width:2px}
+.tb.tb-full .tb-vez-nome{font-size:14px}
+.tb.tb-full .tb-vez-dica{font-size:11px;margin-top:0}
+@media (orientation:landscape){
+.tb.tb-full{flex-direction:row;align-items:center;justify-content:center;gap:12px}
+.tb.tb-full .tb-mesa{width:min(calc(100% - 210px),calc((100svh - 48px) * ${W} / ${H}));margin:0;flex:none}
+.tb.tb-full .tb-painel{flex:1;min-width:170px;max-width:230px;flex-direction:column;align-items:stretch;margin:0}
+.tb.tb-full .tb-vez{flex:none}
+.tb.tb-full .tb-dado{align-self:flex-end}
+}
 .tb-peao{transition:transform .26s cubic-bezier(.3,1.4,.5,1)}
 .tb-painel{margin-top:12px;display:flex;align-items:center;gap:12px}
 .tb-vez{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
@@ -621,7 +628,7 @@ export function montarTabuleiro(raiz: HTMLElement, opcoes: OpcoesTab = {}): () =
     let qtd = 2;
     const c = el("div");
     c.innerHTML = `<div class="tb-emoji">🎲</div><div class="tb-kicker">Jogo de tabuleiro</div><h2>Tabuleiro de Jerusalém</h2>
-      <p>Uma aventura pela estrada até Jerusalém. Responda as perguntas da Bíblia, ganhe prêmios e fuja das prendas!</p>
+      <p>Uma aventura pela estrada até Jerusalém. Responda as perguntas da Bíblia, ganhe prêmios e fuja das prendas!</p><p style="font-size:12px;opacity:.7">📚 ${PERGUNTAS.length} perguntas no baralho</p>
       <div class="tb-h3" style="text-align:center">Quantos jogadores?</div>`;
     const linha = el("div", "tb-qtd");
     // cada jogador pode escrever o nome (o que já foi digitado não se perde ao trocar a quantidade)
