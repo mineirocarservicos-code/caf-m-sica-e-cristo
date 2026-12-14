@@ -10,7 +10,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.request
 
 import requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -217,9 +216,7 @@ def main():
         print("Sem letra sincronizada (fora):", ", ".join(sem))
     logo = None
     try:
-        with urllib.request.urlopen(f"{BASE}/icons/icon-512.png", timeout=30) as r:
-            open(os.path.join(WORK, "logo.png"), "wb").write(r.read())
-        logo = Image.open(os.path.join(WORK, "logo.png")).convert("RGBA")
+        logo = Image.open("public/icons/icon-512.png").convert("RGBA")  # ícone da xícara, do próprio repositório
     except Exception as e:  # noqa: BLE001
         print("sem logo:", e)
     feitos = []
