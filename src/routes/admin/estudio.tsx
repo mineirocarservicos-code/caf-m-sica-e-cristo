@@ -674,6 +674,7 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
         )}
         {working && (
           <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
+            <p className="mb-3 text-lg font-extrabold" style={{ color: "var(--brand)" }}>É rapidinho, é o tempo de tomar um gole ☕</p>
             <div className="st-cup" aria-hidden="true">
               <svg viewBox="0 0 120 120" width="150" height="150">
                 <path className="st-steam s1" d="M44 40 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
