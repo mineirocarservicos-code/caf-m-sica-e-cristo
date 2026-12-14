@@ -9,6 +9,10 @@ on:
         description: "slugs separados por vírgula, ou 'todas'"
         required: true
         default: "todas"
+      formato:
+        description: "16:9 (YouTube) ou vertical (Shorts/TikTok)"
+        required: false
+        default: "16:9"
       previa:
         description: "1 = salvar imagens de prévia no ramo previa-youtube"
         required: false
@@ -19,7 +23,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: youtube-letra
+  group: youtube-letra-${{ inputs.formato }}
   cancel-in-progress: false
 
 env:
@@ -44,6 +48,7 @@ jobs:
       - name: Fazer os vídeos
         env:
           SLUGS: ${{ inputs.slugs }}
+          FORMATO: ${{ inputs.formato }}
           PREVIA: ${{ inputs.previa }}
         run: python3 scripts/youtube-letra/fazer.py
       - name: Prévia (imagens no ramo previa-youtube)

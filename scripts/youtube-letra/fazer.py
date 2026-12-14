@@ -15,7 +15,9 @@ import requests
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 BASE = os.environ.get("SITE_URL", "https://cafemusicaecristo.com.br")
-W, H = 1920, 1080
+VERTICAL = os.environ.get("FORMATO", "") == "vertical"
+W, H = (1080, 1920) if VERTICAL else (1920, 1080)
+CLIPE = 60  # segundos do trecho na versão vertical (Shorts/TikTok)
 WORK = os.path.abspath("work/yt")
 os.makedirs(WORK, exist_ok=True)
 os.makedirs("previa", exist_ok=True)
@@ -83,19 +85,19 @@ def camada(titulo, atual, proxima, tipo):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     if tipo == "capa":
-        f1 = fonte("bold", 110)
-        linhas = quebra(d, titulo, f1, 1400)
+        f1 = fonte("bold", 96 if VERTICAL else 110)
+        linhas = quebra(d, titulo, f1, 900 if VERTICAL else 1400)
         y = H / 2 - (len(linhas) * 128) / 2 - 40
         for l in linhas:
             texto_sombra(img, (W / 2, y + 64), l, f1, CREME + (255,))
             y += 128
         texto_sombra(img, (W / 2, y + 34), "escrita por dani", fonte("reg", 36), LARANJA + (255,))
     elif tipo == "linha":
-        f1 = fonte("bold", 92)
-        linhas = quebra(d, atual, f1, 1500)
-        if len(linhas) > 2:
-            f1 = fonte("bold", 72)
-            linhas = quebra(d, atual, f1, 1550)
+        f1 = fonte("bold", 84 if VERTICAL else 92)
+        linhas = quebra(d, atual, f1, 940 if VERTICAL else 1500)
+        if len(linhas) > (3 if VERTICAL else 2):
+            f1 = fonte("bold", 66 if VERTICAL else 72)
+            linhas = quebra(d, atual, f1, 960 if VERTICAL else 1550)
         lh = int(f1.size * 1.22)
         y = H / 2 - len(linhas) * lh / 2 - 30
         for l in linhas:
@@ -104,11 +106,11 @@ def camada(titulo, atual, proxima, tipo):
         if proxima:
             f2 = fonte("reg", 48)
             y += 30
-            for l in quebra(d, proxima, f2, 1400)[:2]:
+            for l in quebra(d, proxima, f2, 900 if VERTICAL else 1400)[:2]:
                 texto_sombra(img, (W / 2, y + 30), l, f2, (190, 182, 170, 235))
                 y += 60
     # site sempre embaixo, no centro
-    texto_sombra(img, (W / 2, H - 70), "www.cafemusicaecristo.com.br", fonte("semi", 38), CREME + (230,))
+    texto_sombra(img, (W / 2, H - (150 if VERTICAL else 70)), "www.cafemusicaecristo.com.br", fonte("semi", 38), CREME + (230,))
     return img
 
 
@@ -179,6 +181,29 @@ def fazer(song, logo, previa):
         [{"t": float(c["t"]), "text": str(c["text"]).strip()} for c in song["cues"] if str(c.get("text", "")).strip()],
         key=lambda c: c["t"],
     )
+    inicio_audio = 0.0
+    refrao = cues[len(cues) // 3]["text"] if cues else song["title"]
+    if VERTICAL and cues:
+        # trecho de 60 s começando um pouco antes do refrão (a linha que mais se repete)
+        norm = lambda t: re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", t.lower())).strip()  # noqa: E731
+        conta = {}
+        for c in cues:
+            conta[norm(c["text"])] = conta.get(norm(c["text"]), 0) + 1
+        alvo = max(cues, key=lambda c: (conta[norm(c["text"])], -c["t"]))
+        if conta[norm(alvo["text"])] < 2:
+            alvo = cues[len(cues) // 3]
+        refrao = alvo["text"]
+        inicio_audio = max(0.0, alvo["t"] - 3.0)
+        if inicio_audio + CLIPE > dur:
+            inicio_audio = max(0.0, dur - CLIPE)
+        fim_clipe = min(dur, inicio_audio + CLIPE)
+        # a linha que já estava sendo cantada no começo do trecho também entra
+        antes = [c for c in cues if c["t"] <= inicio_audio]
+        dentro = [c for c in cues if inicio_audio < c["t"] < fim_clipe]
+        cues = ([{"t": 2.5, "text": antes[-1]["text"]}] if antes and (not dentro or dentro[0]["t"] - inicio_audio > 2.5) else []) + [
+            {"t": c["t"] - inicio_audio, "text": c["text"]} for c in dentro
+        ]
+        dur = fim_clipe - inicio_audio
     segs = []  # (tipo, linha, proxima, inicio, fim)
     primeiro = cues[0]["t"] if cues else dur
     segs.append(("capa", "", "", 0.0, max(primeiro, 0.1)))
@@ -205,26 +230,41 @@ def fazer(song, logo, previa):
         f.write(f"file '{lista[-1][0]}'\n")
     out = os.path.join(pasta, "video.mp4")
     fundo_mp4 = os.path.abspath("scripts/youtube-letra/fundo.mp4")
+    if VERTICAL:
+        # fundo em pé: o vídeo do Daniel preenchendo a tela, com o logo (em cima) e o "Ouça também"
+        # (embaixo) recortados do próprio vídeo e reposicionados para o formato vertical
+        filtro = (
+            "[0:v]fps=30,split=3[f0][f1][f2];"
+            "[f0]scale=-2:1920,crop=1080:1920,format=yuv420p[b];"
+            "[f1]crop=300:300:1564:0,scale=390:390[logo];"
+            "[f2]crop=490:120:40:905,scale=735:180[ouca];"
+            "[b][logo]overlay=(W-w)/2:90[b1];[b1][ouca]overlay=(W-w)/2:1500[b2];"
+            "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto,format=yuv420p[v]"
+        )
+    else:
+        filtro = "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]"
     subprocess.check_call([
         "ffmpeg", "-v", "error", "-y",
         "-stream_loop", "-1", "-i", fundo_mp4,
         "-f", "concat", "-safe", "0", "-i", concat,
-        "-i", mp3,
-        "-filter_complex",
-        "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]",
+        "-ss", f"{inicio_audio:.2f}", "-i", mp3,
+        "-filter_complex", filtro,
         "-map", "[v]", "-map", "2:a", "-t", f"{dur:.2f}",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "1300k", "-bufsize", "2600k",
-        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out,
+        "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "1300k" if not VERTICAL else "2500k",
+        "-bufsize", "2600k" if not VERTICAL else "5000k",
+        "-c:a", "aac", "-b:a", "160k",
+        "-af", f"afade=t=out:st={max(0, dur - 1.5):.2f}:d=1.5" if VERTICAL else "anull",
+        "-movflags", "+faststart", out,
     ])
     if previa:
         for k, t in enumerate([max(1, primeiro / 2), cues[len(cues) // 2]["t"] + 0.5 if cues else 30]):
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "scale=960:-1", f"previa/{slug}-{k}.jpg"])
     capa = os.path.join(pasta, "capa.jpg")
-    capa_youtube(song["title"], capa)
+    capa_youtube(song["title"], capa)  # (só usada no 16:9)
     if previa:
         Image.open(capa).resize((640, 360)).save(f"previa/{slug}-capa.jpg", quality=85)
     mb = os.path.getsize(out) / 1e6
-    slot = f"youtube-{slug}"
+    slot = f"youtube-short-{slug}" if VERTICAL else f"youtube-{slug}"
     url = api({"action": "upload", "slot": slot})["url"]
     with open(out, "rb") as f:
         put = requests.put(url, data=f, headers={"content-type": "video/mp4", "x-upsert": "true"}, timeout=600)
@@ -236,6 +276,8 @@ def fazer(song, logo, previa):
         raise RuntimeError(f"link público não abriu ({chk.status_code})")
     capa_url = ""
     try:
+        if VERTICAL:
+            raise RuntimeError("vertical não leva capa")
         cu = api({"action": "upload", "slot": f"{slot}-capa", "ext": "jpg"})["url"]
         with open(capa, "rb") as f:
             if requests.put(cu, data=f, headers={"content-type": "image/jpeg", "x-upsert": "true"}, timeout=120).ok:
@@ -243,12 +285,13 @@ def fazer(song, logo, previa):
     except Exception as e:  # noqa: BLE001
         print("capa não enviada:", e)
     try:
-        api({"action": "youtube-marcar", "slug": slug, "status": "feito", "video": publico, "capa": capa_url})
+        api({"action": "youtube-marcar", "slug": f"short-{slug}" if VERTICAL else slug, "status": "feito", "video": publico, "capa": capa_url})
     except Exception as e:  # noqa: BLE001
         print("não marquei no painel:", e)
     print(f"ok {song['title']}: {dur:.0f}s, {mb:.1f} MB, {len(cues)} linhas → {publico}")
     return {"slug": slug, "title": song["title"], "video": publico, "capa": capa_url,
-            "titulo": f"{song['title']} - Dani Martins (Letra) | Café, Música e Cristo"[:100], "descricao": descricao(song), "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
+            "titulo": f"{song['title']} - Dani Martins (Letra) | Café, Música e Cristo"[:100], "descricao": descricao(song),
+            "refrao": refrao, "formato": "vertical" if VERTICAL else "16:9", "page": song["url"], "seconds": round(dur), "lyrics": song.get("lyrics", "")}
 
 
 def main():
@@ -258,7 +301,8 @@ def main():
     if pedido == "proxima":
         # a próxima música (na ordem do site) que ainda não tem vídeo do YouTube
         feitos_antes = api({"action": "youtube-status"}).get("videos", {})
-        escolhidas = [s for s in com_letra if s["slug"] not in feitos_antes][:1]
+        chave = (lambda x: f"short-{x}") if VERTICAL else (lambda x: x)
+        escolhidas = [s for s in com_letra if chave(s["slug"]) not in feitos_antes][:1]
         if not escolhidas:
             print("Todas as músicas com letra já têm vídeo do YouTube.")
             print("YT_JSON=[]")
