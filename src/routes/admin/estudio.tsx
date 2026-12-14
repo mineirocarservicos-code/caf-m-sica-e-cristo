@@ -1,7 +1,8 @@
 import { songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles } from "lucide-react";
+import { BookOpen, CalendarClock, Copy, Download, Image as ImageIcon, Loader2, Music2, Pause, Play, Quote, Search, Send, Shuffle, Sparkles, X } from "lucide-react";
+import { Portal } from "@/components/Portal";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { cacheGet, cacheSet, loadBlob, saveBlob, useCached } from "@/lib/studioCache";
 import { ShareSheet, type SharePayload } from "@/components/site/ShareSheet";
@@ -324,6 +325,7 @@ function VerseStudio() {
   const [date, setDate] = useCached("v:date", todayKey());
   const [style, setStyle] = useCached<QuoteStyle>("v:style", "clean");
   const [scene, setScene] = useCached<QuotePreparedInput | null>("v:scene", null);
+  const [open, setOpen] = useState(false);
   const [mus, setMus] = useCached<MusicChoice>("v:mus", { songId: "", start: 0 });
   const allSongs = useStudioSongs();
   const [pick, setPick] = useCached<{ verseRef: string; verses: { number: number; text: string }[] } | null>("v:pick", null);
@@ -418,6 +420,7 @@ function VerseStudio() {
       file: `versiculo-${date}`,
       music: pickMusic(allSongs.data, mus),
     });
+    setOpen(true);
   };
 
   return (
@@ -485,7 +488,7 @@ function VerseStudio() {
         </button>
         {err && <p className="text-sm font-semibold text-red-700">{err}</p>}
       </div>
-      {scene && <Result scene={scene} cacheKey="v:result" />}
+      {scene && <ResultModal scene={scene} cacheKey="v:result" open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -496,6 +499,7 @@ function PhraseStudio() {
   const [ref, setRef] = useCached("f:ref", "");
   const [style, setStyle] = useCached<QuoteStyle>("f:style", "clean");
   const [scene, setScene] = useCached<QuotePreparedInput | null>("f:scene", null);
+  const [open, setOpen] = useState(false);
   const [mus, setMus] = useCached<MusicChoice>("f:mus", { songId: "", start: 0 });
   const allSongs = useStudioSongs();
   const footer = footerOf(settings.site_url);
@@ -512,6 +516,7 @@ function PhraseStudio() {
       file: "frase",
       music: pickMusic(allSongs.data, mus),
     });
+    setOpen(true);
   };
   return (
     <div className="space-y-4">
@@ -536,7 +541,7 @@ function PhraseStudio() {
           <Sparkles size={18} /> Gerar vídeo
         </button>
       </div>
-      {scene && <Result scene={scene} cacheKey="f:result" />}
+      {scene && <ResultModal scene={scene} cacheKey="f:result" open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} />}
     </div>
   );
 }
@@ -631,10 +636,96 @@ function verseLink(ref: string) {
   return `${siteLink()}/versiculo-do-dia?v=${encodeURIComponent(r)}`;
 }
 
+
+/** Pop-up que cobre a tela enquanto o vídeo é feito; quando termina, mostra a prévia e os botões de compartilhar e baixar. */
+function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuotePreparedInput; cacheKey: string; open: boolean; onOpen: () => void; onClose: () => void }) {
+  const [st, setSt] = useState({ ready: false, progress: 0, failed: false });
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+  if (!open) {
+    return (
+      <button type="button" onClick={onOpen} className="btn-studio btn-studio-alt">
+        <Play size={18} /> Ver o último vídeo gerado
+      </button>
+    );
+  }
+  const pct = Math.round(Math.min(1, Math.max(0, st.progress)) * 100);
+  const working = !st.ready && !st.failed;
+  return (
+    <Portal>
+      <div
+        className="studio theme-dark"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Gerando o seu vídeo"
+        style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(12,8,5,.97)", color: "var(--text, #f5ece0)", overflowY: "auto", overscrollBehavior: "contain", "--edge": "oklch(1 0 0 / 11%)", "--muted-ink": "var(--text-muted)" } as CSSProperties}
+      >
+        <style>{STUDIO_CSS}{CUP_CSS}</style>
+        {!working && (
+          <button type="button" onClick={onClose} aria-label="Fechar" className="btn-mini" style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}>
+            <X size={20} />
+          </button>
+        )}
+        {working && (
+          <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
+            <div className="st-cup" aria-hidden="true">
+              <svg viewBox="0 0 120 120" width="150" height="150">
+                <path className="st-steam s1" d="M44 40 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
+                <path className="st-steam s2" d="M60 42 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
+                <path className="st-steam s3" d="M76 40 q-8 -10 0 -18 q8 -8 0 -18" fill="none" stroke="#f5ece0" strokeWidth="4" strokeLinecap="round" />
+                <path d="M26 52 h60 v26 a24 24 0 0 1 -24 24 h-12 a24 24 0 0 1 -24 -24z" fill="#e9d9bf" />
+                <path d="M86 58 h6 a12 12 0 0 1 0 24 h-8" fill="none" stroke="#e9d9bf" strokeWidth="7" strokeLinecap="round" />
+                <path d="M26 56 h60" stroke="#6b4423" strokeWidth="8" />
+                <ellipse cx="56" cy="108" rx="40" ry="5" fill="#000" opacity=".25" />
+              </svg>
+            </div>
+            <p className="mt-6 text-xl font-extrabold">Gerando o seu vídeo…</p>
+            <p className="mt-1 max-w-xs text-sm text-[var(--text-muted)]">Pegue um cafezinho ☕ e espere só um pouquinho. Não feche esta tela.</p>
+            <div className="mt-6 h-3 w-full max-w-xs overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,.12)" }} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <div style={{ width: `${Math.max(4, pct)}%`, height: "100%", background: "var(--brand)", borderRadius: 999, transition: "width .3s ease" }} />
+            </div>
+            <p className="mt-2 text-sm font-bold tabular-nums">{pct}%</p>
+            <button type="button" onClick={onClose} className="mt-8 text-sm text-[var(--text-muted)] underline">
+              Cancelar
+            </button>
+          </div>
+        )}
+        {st.failed && (
+          <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
+            <p className="text-lg font-extrabold">Não consegui gerar agora</p>
+            <p className="mt-1 max-w-xs text-sm text-[var(--text-muted)]">Feche e tente de novo em instantes.</p>
+            <button type="button" onClick={onClose} className="btn-studio mt-5" style={{ maxWidth: 260 }}>Fechar</button>
+          </div>
+        )}
+        {/* o vídeo é feito aqui dentro, escondido, e aparece quando fica pronto */}
+        <div className="mx-auto max-w-md px-4 pb-10 pt-14" style={working || st.failed ? { display: "none" } : undefined}>
+          <p className="mb-3 text-center text-lg font-extrabold">Seu vídeo está pronto ✨</p>
+          <Result scene={scene} cacheKey={cacheKey} onState={setSt} />
+          <button type="button" onClick={onClose} className="btn-studio btn-studio-alt mt-3 w-full">Fechar</button>
+        </div>
+      </div>
+    </Portal>
+  );
+}
+
+const CUP_CSS = `
+.st-cup{animation:st-bob 2.4s ease-in-out infinite}
+.st-steam{opacity:0;stroke-dasharray:60;animation:st-steam 2.2s ease-in-out infinite}
+.st-steam.s2{animation-delay:.5s}.st-steam.s3{animation-delay:1s}
+@keyframes st-steam{0%{opacity:0;stroke-dashoffset:60;transform:translateY(8px)}35%{opacity:.9}100%{opacity:0;stroke-dashoffset:0;transform:translateY(-10px)}}
+@keyframes st-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+`;
+
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
 type ResultCache = { scene: QuotePreparedInput; prepared: QuotePrepared | null; video: Blob | null; fallback: Blob | null };
 
-function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: string }) {
+function Result({ scene, cacheKey, onState }: { scene: QuotePreparedInput; cacheKey: string; onState?: ((s: { ready: boolean; progress: number; failed: boolean }) => void) | undefined }) {
   const [prepared, setPrepared] = useState<QuotePrepared | null>(null);
   const [video, setVideo] = useState<Blob | null>(null);
   const [fallback, setFallback] = useState<Blob | null>(null);
@@ -751,6 +842,9 @@ function Result({ scene, cacheKey }: { scene: QuotePreparedInput; cacheKey: stri
   const name = `${scene.file}.${isVideo ? "mp4" : "png"}`;
   const type = isVideo ? "video/mp4" : "image/png";
   const ready = useMemo(() => !!blob, [blob]);
+  useEffect(() => {
+    onState?.({ ready, progress, failed: !!error && !blob });
+  }, [ready, progress, error, blob]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const share = async () => {
     if (!blob) return;

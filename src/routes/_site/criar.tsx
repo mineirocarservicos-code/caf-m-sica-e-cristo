@@ -28,11 +28,19 @@ function Criar() {
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
       <p className="kicker">Estúdio</p>
       <h1 className="page-title">Crie vídeos e versículos</h1>
+      {!ready ? null : (
+        <div className="theme-dark mt-4 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
+          <StudioApp />
+        </div>
+      )}
+
+      <section className="mt-10">
+        <h2 className="text-lg font-extrabold">Como funciona</h2>
       <p className="mt-2 max-w-xl text-[var(--text-muted)]">
         Faça vídeos e imagens com versículos, frases e músicas para espalhar a Palavra nas suas redes. É tudo feito no seu celular, rápido e sem complicação.
       </p>
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {WHAT.map((w) => (
           <div key={w.t} className="flex gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
             <w.icon size={20} className="mt-0.5 shrink-0 text-[var(--brand)]" />
@@ -44,11 +52,7 @@ function Criar() {
         ))}
       </div>
 
-      {!ready ? null : (
-        <div className="theme-dark mt-6 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
-          <StudioApp />
-        </div>
-      )}
+      </section>
     </div>
   );
 }
