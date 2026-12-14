@@ -229,20 +229,40 @@ if (foto) {
   const b64 = await page.evaluate(() => window.cmcLayer());
   fs.writeFileSync(path.join(WORK, "texto.png"), Buffer.from(b64, "base64"));
 } else if (musica) {
-  // letra passando: a cada linha nova da música, redesenha o texto no mesmo fundo
-  let atual = null;
+  // DISCO TOCANDO: o mesmo desenho dos vídeos de Status do site (disco girando com a capa,
+  // letra passando e barra de progresso), com a música inteira desde o começo.
+  const DISCO = path.resolve("work/disco");
+  if (!fs.existsSync(path.join(DISCO, "render.js"))) throw new Error("falta work/disco/render.js (bun build scripts/auto-post/disco-render.ts)");
+  fs.writeFileSync(path.join(DISCO, "index.html"),
+    `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"><style>body{font-family:Inter}</style></head><body><span style="font-weight:800">Café</span><script src="render.js"></script></body></html>`);
+  let capa = null;
+  if (song.cover) {
+    try {
+      const rc = await fetch(song.cover);
+      if (rc.ok) { fs.writeFileSync(path.join(DISCO, "capa.img"), Buffer.from(await rc.arrayBuffer())); capa = "/capa.img"; }
+    } catch (e) { console.log(`  capa não baixou: ${e.message}`); }
+  }
+  const tipo = (b) => b[0] === 0x89 ? "image/png" : b[0] === 0xff ? "image/jpeg" : b.subarray(8, 12).toString() === "WEBP" ? "image/webp" : "application/octet-stream";
+  const http = await import("node:http");
+  const srv = http.createServer((q, r) => {
+    const f = path.join(DISCO, decodeURIComponent(q.url.split("?")[0]));
+    if (!f.startsWith(DISCO) || !fs.existsSync(f)) return r.writeHead(404).end();
+    const b = fs.readFileSync(f);
+    r.writeHead(200, { "content-type": f.endsWith(".html") ? "text/html; charset=utf-8" : f.endsWith(".js") ? "text/javascript" : tipo(b) }).end(b);
+  }).listen(8767);
+  const dp = await browser.newPage();
+  dp.on("console", (m) => m.type() === "error" && console.log("  disco:", m.text().slice(0, 200)));
+  await dp.goto("http://127.0.0.1:8767/index.html");
+  await dp.waitForFunction(() => typeof window.discoPrep === "function");
+  await dp.evaluate((i) => window.discoPrep(i), {
+    title: song.title, artist: song.artist || "Dani", coverUrl: capa, url: song.url || `${BASE}/m/${song.slug}`,
+    cues, duration: dur || SECONDS, width: 720, height: 1280,
+  });
   for (let i = 0; i < frames; i++) {
-    const t = start + i / FPS;
-    let k = -1;
-    for (let j = 0; j < cues.length && cues[j].t <= t; j++) k = j;
-    const linha = k >= 0 ? cues[k].text : song.title;
-    if (linha !== atual) {
-      await page.evaluate((s) => window.cmcPrepare(s), { text: linha, reference: v.ref, kicker: "", style: estilo, footer });
-      atual = linha;
-    }
-    const b64 = await page.evaluate((n) => window.cmcFrame(n), i);
+    const b64 = await dp.evaluate((t) => window.discoFrame(t), start + i / FPS);
     fs.writeFileSync(path.join(WORK, `f${String(i).padStart(4, "0")}.jpg`), Buffer.from(b64, "base64"));
   }
+  srv.close();
 } else {
   for (let i = 0; i < frames; i++) {
     const b64 = await page.evaluate((n) => window.cmcFrame(n), i);

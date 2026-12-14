@@ -51,11 +51,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
       - name: Preparar ferramentas
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          bun install
           npm i --no-save playwright@1.49.1
           npx playwright install --with-deps chromium
+          mkdir -p work/disco && bun build scripts/auto-post/disco-render.ts --outfile work/disco/render.js
       - name: Fazer o vídeo
         env:
           SONG: ${{ inputs.song }}
