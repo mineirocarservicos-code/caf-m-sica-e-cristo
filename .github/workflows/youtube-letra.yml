@@ -17,13 +17,25 @@ on:
         description: "1 = salvar imagens de prévia no ramo previa-youtube"
         required: false
         default: "1"
+      vfundo:
+        description: "vertical: link do vídeo de cenário (mar, chuva...) no lugar do fundo de sempre"
+        required: false
+        default: ""
+      modelo:
+        description: "nome de um modelo de teste (salva como modelo-<nome>-<slug> e manda o vídeo para o ramo previa-modelo)"
+        required: false
+        default: ""
+      clipe:
+        description: "vertical: segundos (0 = música inteira)"
+        required: false
+        default: "0"
 
 permissions:
   contents: write
   id-token: write
 
 concurrency:
-  group: youtube-letra-${{ inputs.formato }}
+  group: youtube-letra-${{ inputs.formato }}-${{ inputs.modelo }}
   cancel-in-progress: false
 
 env:
@@ -50,9 +62,23 @@ jobs:
           SLUGS: ${{ inputs.slugs }}
           FORMATO: ${{ inputs.formato }}
           PREVIA: ${{ inputs.previa }}
+          VFUNDO: ${{ inputs.vfundo }}
+          MODELO: ${{ inputs.modelo }}
+          CLIPE: ${{ inputs.clipe }}
         run: python3 scripts/youtube-letra/fazer.py
+      - name: Vídeo do modelo (ramo previa-modelo-<nome>)
+        if: inputs.modelo != ''
+        run: |
+          mkdir -p modelo && cp work/youtube/*/video.mp4 modelo/ 2>/dev/null || find work -name "*.mp4" -newer scripts -size +1M | head -1 | xargs -I{} cp {} modelo/video.mp4
+          cp previa/*.jpg modelo/ 2>/dev/null || true
+          cd modelo
+          git init -q -b previa-modelo-${{ inputs.modelo }}
+          git config user.name "previa"
+          git config user.email "previa@users.noreply.github.com"
+          git add -A && git commit -qm "modelo ${{ github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-modelo-${{ inputs.modelo }}
       - name: Prévia (imagens no ramo previa-youtube)
-        if: inputs.previa == '1'
+        if: inputs.previa == '1' && inputs.modelo == ''
         run: |
           cd previa
           git init -q -b previa-youtube

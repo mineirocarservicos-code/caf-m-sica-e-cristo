@@ -273,11 +273,35 @@ def fazer(song, logo, previa):
         # O primeiro 1,5 s mostra a capa em pé (Café, Música e Cristo + nome da música), que vira a capa do vídeo.
         capa_v = os.path.join(pasta, "capa-vertical.jpg")
         capa_vertical(song["title"], capa_v)
+        # VFUNDO: vídeo de cenário (mar, chuva, fogueira...) no lugar do fundo de sempre
+        vf = os.environ.get("VFUNDO", "").strip()
+        if vf:
+            local = os.path.join(pasta, "cenario.mp4")
+            if vf.startswith("http"):
+                with requests.get(vf, stream=True, timeout=300) as r:
+                    r.raise_for_status()
+                    with open(local, "wb") as f:
+                        for b in r.iter_content(1 << 20):
+                            f.write(b)
+            else:
+                local = os.path.abspath(vf)
+            fundo_mp4 = local
+            logo_png = os.path.join(pasta, "logo.png")
+            subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
+                                   "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=330:330", logo_png])
+            topo = (
+                f"[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,format=yuv420p[b];"
+                f"movie={logo_png}[logo];[b][logo]overlay=(W-w)/2:110[b2];"
+            )
+        else:
+            topo = (
+                "[0:v]fps=30,split=2[f0][f1];"
+                "[f0]scale=-2:1920,crop=1080:1920,format=yuv420p[b];"
+                "[f1]crop=300:300:1564:0,scale=390:390[logo];"
+                "[b][logo]overlay=(W-w)/2:90[b2];"
+            )
         filtro = (
-            "[0:v]fps=30,split=2[f0][f1];"
-            "[f0]scale=-2:1920,crop=1080:1920,format=yuv420p[b];"
-            "[f1]crop=300:300:1564:0,scale=390:390[logo];"
-            "[b][logo]overlay=(W-w)/2:90[b2];"
+            topo +
             "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto[b3];"
             # chamada para seguir: botão "+ SEGUIR" algumas vezes no meio e a tela final nos últimos 6 s
             f"[3:v]format=rgba[cta];[b3][cta]overlay=0:1215:enable='between(t,8,14)+between(t,{dur / 2 - 3:.2f},{dur / 2 + 3:.2f})'[b4];"
@@ -315,6 +339,9 @@ def fazer(song, logo, previa):
         im_c.resize((im_c.width // 2, im_c.height // 2)).save(f"previa/{slug}-capa.jpg", quality=85)
     mb = os.path.getsize(out) / 1e6
     slot = f"youtube-short-{slug}" if VERTICAL else f"youtube-{slug}"
+    modelo = os.environ.get("MODELO", "").strip()  # teste de modelo: salva em outro nome e não marca no painel
+    if modelo:
+        slot = f"modelo-{modelo}-{slug}"
     url = api({"action": "upload", "slot": slot})["url"]
     with open(out, "rb") as f:
         put = requests.put(url, data=f, headers={"content-type": "video/mp4", "x-upsert": "true"}, timeout=600)
@@ -333,6 +360,8 @@ def fazer(song, logo, previa):
     except Exception as e:  # noqa: BLE001
         print("capa não enviada:", e)
     try:
+        if modelo:
+            raise RuntimeError("modelo de teste")
         api({"action": "youtube-marcar", "slug": f"short-{slug}" if VERTICAL else slug, "status": "feito", "video": publico, "capa": capa_url})
     except Exception as e:  # noqa: BLE001
         print("não marquei no painel:", e)

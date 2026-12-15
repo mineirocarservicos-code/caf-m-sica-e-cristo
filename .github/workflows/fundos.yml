@@ -1,0 +1,41 @@
+name: Fundos de cenário (mar, chuva, fogueira...)
+
+# Busca vídeos de uso livre no Wikimedia Commons, deixa em pé e guarda no site (auto/fundo-<tema>.mp4).
+on:
+  workflow_dispatch:
+    inputs:
+      temas:
+        description: "temas separados por vírgula (vazio = todos)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  fundos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q requests
+      - name: Buscar e preparar os fundos
+        env:
+          TEMAS: ${{ inputs.temas }}
+        run: python3 scripts/fundos/buscar.py
+      - name: Prévia (ramo previa-fundos)
+        if: always()
+        run: |
+          cd previa
+          git init -q -b previa-fundos
+          git config user.name "previa"
+          git config user.email "previa@users.noreply.github.com"
+          git add -A && git commit -qm "fundos ${{ github.run_id }}" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-fundos
