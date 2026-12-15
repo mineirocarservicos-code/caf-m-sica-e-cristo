@@ -1,0 +1,51 @@
+name: Vídeo narrado (mensagem com voz)
+
+on:
+  workflow_dispatch:
+    inputs:
+      texto: {description: "mensagem narrada", required: true}
+      titulo: {description: "gancho no começo", required: false, default: ""}
+      nome: {description: "nome no site", required: false, default: "narracao-teste"}
+      voz: {description: "voz", required: false, default: "pt-BR-AntonioNeural"}
+      cenarios: {description: "misto ou lista mixkit:<id>", required: false, default: "misto"}
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  narracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar ferramentas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          sudo apt-get install -y -qq fonts-inter > /dev/null 2>&1 || true
+          if ! fc-list | grep -qi "Inter"; then
+            mkdir -p work/fonts && cd work/fonts
+            curl -sSL -o inter.zip https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip && unzip -qo inter.zip "extras/ttf/Inter-Bold.ttf" "extras/ttf/Inter-SemiBold.ttf" "extras/ttf/Inter-Regular.ttf" || true
+          fi
+          mkdir -p work/fonts && (cd work/fonts && npm pack -s @fontsource/anton > /dev/null && tar xzf fontsource-anton-*.tgz && cp package/files/anton-latin-400-normal.woff anton.woff) || true
+          pip install -q pillow requests edge-tts
+      - name: Fazer o vídeo
+        env:
+          TEXTO: ${{ inputs.texto }}
+          TITULO: ${{ inputs.titulo }}
+          NOME: ${{ inputs.nome }}
+          VOZ: ${{ inputs.voz }}
+          CENARIOS: ${{ inputs.cenarios }}
+        run: python3 -u scripts/youtube-letra/narracao.py
+      - name: Prévia (ramo previa-narracao)
+        if: always()
+        run: |
+          mkdir -p previa && cd previa
+          git init -q -b previa-narracao
+          git config user.name "previa"
+          git config user.email "previa@users.noreply.github.com"
+          git add -A && git commit -qm "narracao ${{ github.run_id }}" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-narracao
