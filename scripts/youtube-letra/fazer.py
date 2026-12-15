@@ -224,6 +224,25 @@ def cenario_misto(slug, n=12):
     return ",".join(out[:n])
 
 
+
+def encher_cenario(fundo_mp4, pasta, dur, seg):
+    """Monta o fundo de cenários com a duração inteira da música e relógio contínuo.
+    Sem isso a letra sumia depois do primeiro cenário (o tempo do vídeo pulava na troca de clipe)."""
+    lst_c = os.path.join(pasta, "cenarios.txt")
+    if not os.path.exists(lst_c):
+        return fundo_mp4
+    clipes = [l for l in open(lst_c).read().splitlines() if l.strip()]
+    vezes = int((dur + 5) // (seg * max(1, len(clipes)))) + 1
+    lst_cheio = os.path.join(pasta, "cenarios-cheio.txt")
+    with open(lst_cheio, "w") as f:
+        f.write("\n".join(clipes * vezes) + "\n")
+    cheio = os.path.join(pasta, "cenario-cheio.mp4")
+    # todos os clipes já estão em 30 quadros/s: só renumera o tempo, quadro a quadro
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-fflags", "+genpts", "-f", "concat", "-safe", "0", "-i", lst_cheio,
+                           "-t", f"{dur + 1:.2f}", "-an", "-vf", "setpts=N/(30*TB),format=yuv420p", "-r", "30",
+                           "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", cheio], timeout=1200)
+    return cheio
+
 def cenario(lista, pasta, seg=9, w=1080, h=1920):
     """Fundo de cenário em pé (1080x1920): vários clipes (mar, chuva, fogueira...) em sequência,
     cada um com ~9 s, um pouco escurecidos para a letra aparecer. Aceita links ou "mixkit:<id>"
@@ -367,6 +386,7 @@ def fazer(song, logo, previa):
         vf = os.environ.get("VFUNDO", "").strip()
         if vf:
             fundo_mp4 = cenario(cenario_misto(slug) if vf == "misto" else vf, pasta)
+            fundo_mp4 = encher_cenario(fundo_mp4, pasta, dur, 9)
             logo_png = os.path.join(pasta, "logo.png")
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                    "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=330:330", logo_png])
@@ -383,7 +403,7 @@ def fazer(song, logo, previa):
             )
         filtro = (
             topo +
-            "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto[b3];"
+            "[1:v]fps=30,setpts=N/(30*TB),format=rgba[t];[b2][t]overlay=0:0:format=auto:eof_action=repeat[b3];"
             # chamada para seguir: botão "+ SEGUIR" algumas vezes no meio e a tela final nos últimos 6 s
             f"[3:v]format=rgba[cta];[b3][cta]overlay=0:1215:enable='between(t,8,14)+between(t,{dur / 2 - 3:.2f},{dur / 2 + 3:.2f})'[b4];"
             f"[4:v]format=rgba[fim];[b4][fim]overlay=0:0:enable='gte(t,{max(0, dur - 6):.2f})'[b5];"
@@ -393,21 +413,7 @@ def fazer(song, logo, previa):
         # 16:9 com cenários (mar, chuva, cabana, fogueira) e o logo no canto, como no fundo de sempre
         vf = os.environ["VFUNDO"].strip()
         fundo_mp4 = cenario(cenario_misto(slug, 16) if vf == "misto" else vf, pasta, seg=10, w=1920, h=1080)
-        # fundo já com a duração inteira da música e relógio contínuo: sem isso a letra sumia
-        # depois do primeiro cenário (o tempo do vídeo pulava na troca de clipe)
-        lst_c = os.path.join(pasta, "cenarios.txt")
-        if os.path.exists(lst_c):
-            clipes = [l for l in open(lst_c).read().splitlines() if l.strip()]
-            vezes = int((dur + 5) // (10 * max(1, len(clipes)))) + 1
-            lst_cheio = os.path.join(pasta, "cenarios-cheio.txt")
-            with open(lst_cheio, "w") as f:
-                f.write("\n".join(clipes * vezes) + "\n")
-            cheio = os.path.join(pasta, "cenario-cheio.mp4")
-            # todos os clipes já estão em 30 quadros/s: só renumera o tempo, quadro a quadro
-            subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-fflags", "+genpts", "-f", "concat", "-safe", "0", "-i", lst_cheio,
-                                   "-t", f"{dur + 1:.2f}", "-an", "-vf", "setpts=N/(30*TB),format=yuv420p", "-r", "30",
-                                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", cheio], timeout=1200)
-            fundo_mp4 = cheio
+        fundo_mp4 = encher_cenario(fundo_mp4, pasta, dur, 10)
         logo_png = os.path.join(pasta, "logo.png")
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=230:230", logo_png])
