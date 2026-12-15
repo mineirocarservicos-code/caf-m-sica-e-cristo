@@ -18,7 +18,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           mkdir -p q && cd q
           for id in $(echo "${{ inputs.ids }}" | tr ',' ' '); do
-            curl -sSL -A "Mozilla/5.0" -o $id.mp4 "https://assets.mixkit.co/videos/$id/$id-1080.mp4" || curl -sSL -A "Mozilla/5.0" -o $id.mp4 "https://assets.mixkit.co/videos/$id/$id-720.mp4"
+            for q in 1080 720 360; do curl -fsSL -A "Mozilla/5.0" -o $id.mp4 "https://assets.mixkit.co/videos/$id/$id-$q.mp4" && break; done; ls -la $id.mp4 || true
             for t in 1 4 8; do ffmpeg -v error -y -ss $t -i $id.mp4 -frames:v 1 -q:v 3 $id-$t.jpg || true; done
             rm -f $id.mp4
           done
