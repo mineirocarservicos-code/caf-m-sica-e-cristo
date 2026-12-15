@@ -36,11 +36,14 @@ def sombra(img, caixa, raio=40, blur=30, alfa=150, desl=(0, 18)):
     img.alpha_composite(s.filter(ImageFilter.GaussianBlur(blur)))
 
 
-def celular(img, print_png, cx, top, largura=520, inclina=0):
-    """Desenha um celular com o print do site dentro."""
+def celular(img, print_png, cx, top, largura=520, inclina=0, alt_max=None):
+    """Desenha um celular com o print do site dentro (só a parte de cima, se não couber)."""
     tela = Image.open(print_png).convert("RGB")
     alt_tela = int(largura * tela.height / tela.width)
     tela = tela.resize((largura, alt_tela))
+    if alt_max and alt_tela > alt_max - 44:
+        alt_tela = int(alt_max - 44)
+        tela = tela.crop((0, 0, largura, alt_tela))
     borda = 22
     cw, ch = largura + borda * 2, alt_tela + borda * 2
     cel = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
@@ -49,7 +52,6 @@ def celular(img, print_png, cx, top, largura=520, inclina=0):
     m = Image.new("L", tela.size, 0)
     ImageDraw.Draw(m).rounded_rectangle((0, 0, tela.width - 1, tela.height - 1), 52, fill=255)
     cel.paste(tela, (borda, borda), m)
-    d.rounded_rectangle((cw / 2 - 70, borda + 14, cw / 2 + 70, borda + 44), 15, fill=(18, 18, 20, 255))
     if inclina:
         cel = cel.rotate(inclina, expand=True, resample=Image.BICUBIC)
     x = int(cx - cel.width / 2)
@@ -57,7 +59,7 @@ def celular(img, print_png, cx, top, largura=520, inclina=0):
     img.alpha_composite(cel, (x, top))
 
 
-def textos(img, linhas, y, tam, cor, centro=W / 2, fonte=None, entre=1.05, largura=960):
+def textos(img, linhas, y, tam, cor, centro=W / 2, fonte=None, entre=1.2, largura=960):
     d = ImageDraw.Draw(img)
     f = fonte or anton(tam)
     out = []
@@ -85,6 +87,7 @@ def numero(img, n, escuro):
 
 def rodape(img, escuro):
     d = ImageDraw.Draw(img)
+    d.rectangle((0, H - 110, W, H), fill=(ESCURO if escuro else CREME) + (255,))
     f = F.fonte("semi", 30)
     d.text((W / 2, H - 60), "cafemusicaecristo.com.br", font=f, fill=(CREME if escuro else MARROM), anchor="mm")
 
@@ -122,12 +125,13 @@ def slide_tela(n, escuro, titulo, sub, print_png, chamada):
     cor = CREME if escuro else ESCURO
     y = textos(img, titulo, 90, 84, cor)
     y = textos(img, [sub], y + 6, 34, (225, 214, 198) if escuro else MARROM, fonte=F.fonte("reg", 34), entre=1.3, largura=900)
-    celular(img, print_png, W / 2, y + 30, largura=470)
+    topo = y + 30
+    celular(img, print_png, W / 2, topo, largura=470, alt_max=(H - 120) - topo)
     # faixa de chamada por cima do celular, embaixo
     d = ImageDraw.Draw(img)
     f = F.fonte("bold", 34)
     w = d.textlength(chamada, font=f)
-    yy = H - 170
+    yy = H - 190
     sombra(img, (W / 2 - w / 2 - 40, yy - 40, W / 2 + w / 2 + 40, yy + 40), raio=40, blur=16, alfa=140, desl=(0, 8))
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((W / 2 - w / 2 - 40, yy - 40, W / 2 + w / 2 + 40, yy + 40), 40, fill=LARANJA)
@@ -147,7 +151,7 @@ def s5():
     y += 40
     for it in itens:
         txt = it.split("  ", 1)[1]
-        d.rounded_rectangle((120, y, W - 120, y + 92), 46, fill=(255, 255, 255, 22), outline=LARANJA + (200,), width=3)
+        d.rounded_rectangle((120, y, W - 120, y + 92), 46, fill=(48, 38, 32, 255), outline=LARANJA + (255,), width=3)
         d.ellipse((150, y + 24, 194, y + 68), fill=LARANJA)
         d.text((230, y + 46), txt, font=f, fill=CREME, anchor="lm")
         y += 118
@@ -169,7 +173,7 @@ def main():
         slide_tela(3, True, ["UMA PALAVRA", "PRA CADA DIA"], "Versículo do dia e devocional com quiz para começar o dia com Deus.",
                    p("devocional") if os.path.exists(p("devocional")) else p("versiculo"), "Comece o dia com Deus"),
         slide_tela(4, False, ["CRIE SEU VÍDEO", "PRO STORIES"], "Escolha um versículo, uma frase ou um trecho de música e poste no Instagram e no WhatsApp.",
-                   p("criar"), "Crie e compartilhe"),
+                   p("versiculo"), "Crie e compartilhe"),
         s5(),
     ]
     os.makedirs("previa", exist_ok=True)
