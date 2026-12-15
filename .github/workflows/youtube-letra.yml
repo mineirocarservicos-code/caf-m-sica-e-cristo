@@ -35,7 +35,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: youtube-letra-${{ inputs.formato }}-${{ inputs.modelo }}
+  group: youtube-letra-${{ inputs.formato }}-${{ inputs.modelo }}-${{ inputs.slugs }}
   cancel-in-progress: false
 
 env:
@@ -44,7 +44,7 @@ env:
 jobs:
   videos:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Preparar ferramentas

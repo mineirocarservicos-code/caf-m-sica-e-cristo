@@ -190,6 +190,30 @@ def baixar(url, arq):
                 f.write(b)
 
 
+# Cenários gratuitos do Mixkit (licença livre para vídeos), misturados em cada vídeo
+CENARIOS = {
+    "mar": [7271, 9294, 44370, 15169, 17972, 48525],
+    "chuva": [2846, 2716, 22729, 6890, 18312, 2206, 18308, 4331],
+    "cabana": [2738, 551, 552, 14218, 11145, 34899, 9753],
+    "fogueira": [47818, 47311, 23495, 51633, 31352, 513],
+}
+
+
+def cenario_misto(slug, n=12):
+    """Lista "mixkit:<id>" misturando mar, chuva, cabana e fogueira, diferente para cada música."""
+    import random
+    rnd = random.Random(slug)
+    grupos = {k: rnd.sample(v, len(v)) for k, v in CENARIOS.items()}
+    ordem = list(grupos)
+    rnd.shuffle(ordem)
+    out = []
+    while len(out) < n:
+        for k in ordem:
+            if grupos[k]:
+                out.append(f"mixkit:{grupos[k].pop()}")
+    return ",".join(out[:n])
+
+
 def cenario(lista, pasta, seg=9):
     """Fundo de cenário em pé (1080x1920): vários clipes (mar, chuva, fogueira...) em sequência,
     cada um com ~9 s, um pouco escurecidos para a letra aparecer. Aceita links ou "mixkit:<id>"
@@ -324,7 +348,7 @@ def fazer(song, logo, previa):
         # VFUNDO: vídeo de cenário (mar, chuva, fogueira...) no lugar do fundo de sempre
         vf = os.environ.get("VFUNDO", "").strip()
         if vf:
-            fundo_mp4 = cenario(vf, pasta)
+            fundo_mp4 = cenario(cenario_misto(slug) if vf == "misto" else vf, pasta)
             logo_png = os.path.join(pasta, "logo.png")
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                    "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=330:330", logo_png])
