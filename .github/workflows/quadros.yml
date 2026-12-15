@@ -1,0 +1,26 @@
+name: Quadros de vídeos do Mixkit (para escolher fundo de capa)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids: {description: "ids do mixkit separados por vírgula", required: true}
+
+permissions:
+  contents: write
+
+jobs:
+  quadros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Tirar quadros
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p q && cd q
+          for id in $(echo "${{ inputs.ids }}" | tr ',' ' '); do
+            curl -sSL -A "Mozilla/5.0" -o $id.mp4 "https://assets.mixkit.co/videos/$id/$id-1080.mp4" || curl -sSL -A "Mozilla/5.0" -o $id.mp4 "https://assets.mixkit.co/videos/$id/$id-720.mp4"
+            for t in 1 4 8; do ffmpeg -v error -y -ss $t -i $id.mp4 -frames:v 1 -q:v 3 $id-$t.jpg || true; done
+            rm -f $id.mp4
+          done
+          git init -q -b previa-quadros && git config user.name previa && git config user.email previa@users.noreply.github.com
+          git add -A && git commit -qm "quadros" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-quadros
