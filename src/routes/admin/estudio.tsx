@@ -1,3 +1,4 @@
+import { proximaFrase } from "@/lib/frasesEfeito";
 import { phraseShareText, songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -522,6 +523,16 @@ function PhraseStudio() {
   return (
     <div className="space-y-4">
       <div className="st-card">
+        <button
+          type="button"
+          onClick={() => {
+            setText(proximaFrase());
+            setRef("Café, Música e Cristo");
+          }}
+          className="btn-studio btn-studio-alt"
+        >
+          <Sparkles size={18} /> Gerar frase de efeito
+        </button>
         <label className="block">
           <span className="st-label">Frase de impacto</span>
           <textarea
@@ -534,7 +545,7 @@ function PhraseStudio() {
         </label>
         <label className="block">
           <span className="st-label">Assinatura (opcional)</span>
-          <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Salmos 23:1 ou nome da música" className={`${field} mt-1`} />
+          <input value={ref} onChange={(e) => setRef(e.target.value.slice(0, 60))} placeholder="Ex.: Café, Música e Cristo" className={`${field} mt-1`} />
         </label>
         <StyleChips value={style} onChange={setStyle} />
         <BackgroundMusic value={mus} onChange={setMus} />
