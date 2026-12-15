@@ -390,11 +390,19 @@ def fazer(song, logo, previa):
         fundo_mp4 = cenario(cenario_misto(slug, 16) if vf == "misto" else vf, pasta, seg=10, w=1920, h=1080)
         # fundo já com a duração inteira da música e relógio contínuo: sem isso a letra sumia
         # depois do primeiro cenário (o tempo do vídeo pulava na troca de clipe)
-        cheio = os.path.join(pasta, "cenario-cheio.mp4")
-        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", fundo_mp4, "-t", f"{dur + 1:.2f}", "-an",
-                               "-vf", "scale=1920:1080,fps=30,setpts=N/(30*TB),format=yuv420p",
-                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", cheio], timeout=1200)
-        fundo_mp4 = cheio
+        lst_c = os.path.join(pasta, "cenarios.txt")
+        if os.path.exists(lst_c):
+            clipes = [l for l in open(lst_c).read().splitlines() if l.strip()]
+            vezes = int((dur + 5) // (10 * max(1, len(clipes)))) + 1
+            lst_cheio = os.path.join(pasta, "cenarios-cheio.txt")
+            with open(lst_cheio, "w") as f:
+                f.write("\n".join(clipes * vezes) + "\n")
+            cheio = os.path.join(pasta, "cenario-cheio.mp4")
+            # todos os clipes já estão em 30 quadros/s: só renumera o tempo, quadro a quadro
+            subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-fflags", "+genpts", "-f", "concat", "-safe", "0", "-i", lst_cheio,
+                                   "-t", f"{dur + 1:.2f}", "-an", "-vf", "setpts=N/(30*TB),format=yuv420p", "-r", "30",
+                                   "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", cheio], timeout=1200)
+            fundo_mp4 = cheio
         logo_png = os.path.join(pasta, "logo.png")
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=230:230", logo_png])
