@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 BASE = os.environ.get("SITE_URL", "https://cafemusicaecristo.com.br")
 VERTICAL = os.environ.get("FORMATO", "") == "vertical"
 W, H = (1080, 1920) if VERTICAL else (1920, 1080)
-CLIPE = float(os.environ.get("CLIPE", "179"))  # segundos da versão vertical (Shorts aceita até 3 min)
+CLIPE = float(os.environ.get("CLIPE", "0"))  # vertical: 0 = música inteira, do começo ao fim (pedido do Daniel)
 WORK = os.path.abspath("work/yt")
 os.makedirs(WORK, exist_ok=True)
 os.makedirs("previa", exist_ok=True)
@@ -144,6 +144,44 @@ def capa_youtube(titulo, arq):
     img.save(arq, quality=92)
 
 
+def capa_vertical(titulo, arq):
+    """Capa em pé (1080x1920) para TikTok/Shorts: o cartão do Café, Música e Cristo do modelo
+    em cima e o nome da música embaixo, no quadro de borda arredondada, como na capa do YouTube."""
+    CREME = (245, 241, 232)
+    img = Image.new("RGB", (1080, 1920), CREME)
+    modelo = Image.open("scripts/youtube-letra/capa-modelo.png").convert("RGB")
+    cartao = modelo.crop((0, 0, 652, 720)).resize((978, 1080), Image.LANCZOS)
+    img.paste(cartao, (51, 0))
+    d = ImageDraw.Draw(img)
+    caixa = (90, 1170, 990, 1800)
+    d.rounded_rectangle(caixa, radius=36, outline=(10, 10, 10), width=4)
+    fonte_capa = None
+    for c in ["work/fonts/anton.woff", "work/fonts/Anton-Regular.ttf", "/usr/share/fonts/truetype/google-fonts/ofl/anton/Anton-Regular.ttf"]:
+        if os.path.exists(c):
+            fonte_capa = c
+    texto = titulo.upper()
+    larg = caixa[2] - caixa[0] - 100
+    alt = caixa[3] - caixa[1] - 80
+    for tam in range(170, 50, -6):
+        f = ImageFont.truetype(fonte_capa, tam) if fonte_capa else fonte("bold", tam)
+        linhas = quebra(d, texto, f, larg)
+        palavras = texto.split()
+        if len(linhas) == 2 and len(palavras) >= 2:
+            melhor = min(range(1, len(palavras)), key=lambda k: abs(d.textlength(" ".join(palavras[:k]), font=f) - d.textlength(" ".join(palavras[k:]), font=f)))
+            a, b = " ".join(palavras[:melhor]), " ".join(palavras[melhor:])
+            if max(d.textlength(a, font=f), d.textlength(b, font=f)) <= larg:
+                linhas = [a, b]
+        lh = tam * 1.08
+        if len(linhas) * lh <= alt and all(d.textlength(l, font=f) <= larg for l in linhas):
+            break
+    cx, cy = (caixa[0] + caixa[2]) / 2, (caixa[1] + caixa[3]) / 2
+    y = cy - len(linhas) * lh / 2
+    for l in linhas:
+        d.text((cx, y + lh / 2), l, font=f, fill=(10, 10, 10), anchor="mm")
+        y += lh
+    img.save(arq, quality=92)
+
+
 def descricao(song):
     letra = re.sub(r"[ \t]+", " ", song.get("lyrics") or "").strip()
     letra = re.sub(r"\n\s*\n+", "\n\n", letra)
@@ -184,7 +222,7 @@ def fazer(song, logo, previa):
     inicio_audio = 0.0
     refrao = cues[len(cues) // 3]["text"] if cues else song["title"]
     if VERTICAL and cues:
-        # trecho de até 3 min começando um pouco antes do refrão (a linha que mais se repete)
+        # refrão = a linha que mais se repete (vai na legenda); o vídeo é a música inteira
         norm = lambda t: re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", t.lower())).strip()  # noqa: E731
         conta = {}
         for c in cues:
@@ -193,10 +231,9 @@ def fazer(song, logo, previa):
         if conta[norm(alvo["text"])] < 2:
             alvo = cues[len(cues) // 3]
         refrao = alvo["text"]
-        inicio_audio = max(0.0, alvo["t"] - 3.0)
-        if inicio_audio + CLIPE > dur:
-            inicio_audio = max(0.0, dur - CLIPE)
-        fim_clipe = min(dur, inicio_audio + CLIPE)
+        # música do começo; só corta o fim se CLIPE for dado
+        inicio_audio = 0.0
+        fim_clipe = min(dur, CLIPE) if CLIPE > 0 else dur
         # a linha que já estava sendo cantada no começo do trecho também entra
         antes = [c for c in cues if c["t"] <= inicio_audio]
         dentro = [c for c in cues if inicio_audio < c["t"] < fim_clipe]
@@ -231,18 +268,21 @@ def fazer(song, logo, previa):
     out = os.path.join(pasta, "video.mp4")
     fundo_mp4 = os.path.abspath("scripts/youtube-letra/fundo.mp4")
     if VERTICAL:
-        # fundo em pé: o vídeo do Daniel preenchendo a tela, com o logo (em cima) e o "Ouça também"
-        # (embaixo) recortados do próprio vídeo e reposicionados para o formato vertical
+        # fundo em pé: o vídeo do Daniel preenchendo a tela, com o logo (em cima) recortado do próprio
+        # vídeo. Sem o "Ouça também" (Spotify/Deezer), a pedido do Daniel.
+        # O primeiro 1,5 s mostra a capa em pé (Café, Música e Cristo + nome da música), que vira a capa do vídeo.
+        capa_v = os.path.join(pasta, "capa-vertical.jpg")
+        capa_vertical(song["title"], capa_v)
         filtro = (
-            "[0:v]fps=30,split=3[f0][f1][f2];"
+            "[0:v]fps=30,split=2[f0][f1];"
             "[f0]scale=-2:1920,crop=1080:1920,format=yuv420p[b];"
             "[f1]crop=300:300:1564:0,scale=390:390[logo];"
-            "[f2]crop=490:120:40:905,scale=735:180[ouca];"
-            "[b][logo]overlay=(W-w)/2:90[b1];[b1][ouca]overlay=(W-w)/2:1500[b2];"
+            "[b][logo]overlay=(W-w)/2:90[b2];"
             "[1:v]fps=30,format=rgba[t];[b2][t]overlay=0:0:format=auto[b3];"
             # chamada para seguir: botão "+ SEGUIR" algumas vezes no meio e a tela final nos últimos 6 s
             f"[3:v]format=rgba[cta];[b3][cta]overlay=0:1215:enable='between(t,8,14)+between(t,{dur / 2 - 3:.2f},{dur / 2 + 3:.2f})'[b4];"
-            f"[4:v]format=rgba[fim];[b4][fim]overlay=0:0:enable='gte(t,{max(0, dur - 6):.2f})',format=yuv420p[v]"
+            f"[4:v]format=rgba[fim];[b4][fim]overlay=0:0:enable='gte(t,{max(0, dur - 6):.2f})'[b5];"
+            "[5:v]scale=1080:1920,format=yuv420p[cv];[b5][cv]overlay=0:0:enable='lt(t,1.5)',format=yuv420p[v]"
         )
     else:
         filtro = "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]"
@@ -252,7 +292,8 @@ def fazer(song, logo, previa):
         "-f", "concat", "-safe", "0", "-i", concat,
         "-ss", f"{inicio_audio:.2f}", "-i", mp3,
         *(["-loop", "1", "-i", os.path.abspath("scripts/cta/barra-1080.png"),
-            "-loop", "1", "-i", os.path.abspath("scripts/cta/final-1080x1920.png")] if VERTICAL else []),
+            "-loop", "1", "-i", os.path.abspath("scripts/cta/final-1080x1920.png"),
+            "-loop", "1", "-i", capa_v] if VERTICAL else []),
         "-filter_complex", filtro,
         "-map", "[v]", "-map", "2:a", "-t", f"{dur:.2f}",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "1300k" if not VERTICAL else "2500k",
@@ -265,9 +306,13 @@ def fazer(song, logo, previa):
         for k, t in enumerate([max(1, primeiro / 2), cues[len(cues) // 2]["t"] + 0.5 if cues else 30]):
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "scale=960:-1", f"previa/{slug}-{k}.jpg"])
     capa = os.path.join(pasta, "capa.jpg")
-    capa_youtube(song["title"], capa)  # (só usada no 16:9)
+    if VERTICAL:
+        capa = capa_v  # capa em pé para TikTok/Shorts/Reels
+    else:
+        capa_youtube(song["title"], capa)
     if previa:
-        Image.open(capa).resize((640, 360)).save(f"previa/{slug}-capa.jpg", quality=85)
+        im_c = Image.open(capa)
+        im_c.resize((im_c.width // 2, im_c.height // 2)).save(f"previa/{slug}-capa.jpg", quality=85)
     mb = os.path.getsize(out) / 1e6
     slot = f"youtube-short-{slug}" if VERTICAL else f"youtube-{slug}"
     url = api({"action": "upload", "slot": slot})["url"]
@@ -281,8 +326,6 @@ def fazer(song, logo, previa):
         raise RuntimeError(f"link público não abriu ({chk.status_code})")
     capa_url = ""
     try:
-        if VERTICAL:
-            raise RuntimeError("vertical não leva capa")
         cu = api({"action": "upload", "slot": f"{slot}-capa", "ext": "jpg"})["url"]
         with open(capa, "rb") as f:
             if requests.put(cu, data=f, headers={"content-type": "image/jpeg", "x-upsert": "true"}, timeout=120).ok:
