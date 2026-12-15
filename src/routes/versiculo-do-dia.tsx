@@ -6,6 +6,7 @@ import { useState } from "react";
 import { adminGetSong, toTrack } from "@/lib/api";
 import { BIBLE_CREDIT, loadBooks, parseReference } from "@/lib/bible";
 import { verseText } from "@/lib/dailyVerse";
+import { fileUrl } from "@/lib/db";
 import { downloadBlob } from "@/lib/verseImage";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { dateLabel, useVerseOfDay, useVerseShare } from "@/components/site/DailyVerseCard";
@@ -97,26 +98,48 @@ function VersiculoDoDia() {
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-[var(--brand)]">
             {v ? "Estudo do versículo" : dateLabel(data.dateKey)}
           </p>
-          <h1 className="mt-2 break-words text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">{data.title}</h1>
-
-          {/* versículo */}
-          <blockquote className="mt-8 break-words border-l-4 border-[var(--brand)] pl-5">
-            <p className="text-xl font-semibold leading-relaxed sm:text-2xl">“{verseText(data.verses)}”</p>
-            <footer className="mt-3 font-extrabold text-[var(--brand)]">{data.verseRef}</footer>
-          </blockquote>
-
-          {/* mensagem */}
-          <div className={data.message.trim() ? "mt-10 space-y-4 text-lg leading-relaxed text-[var(--text)]/90" : "hidden"}>
-            {data.message.split(/\n{2,}/).map((p, i) => (
-              <p key={i} className="whitespace-pre-line">
-                {p}
-              </p>
-            ))}
+          {/* card do versículo, para compartilhar */}
+          <div className="relative mt-4 overflow-hidden rounded-[2rem] bg-[#171816] p-7 text-[#f2ebdd] shadow-[0_30px_60px_-30px_rgba(40,25,10,.7)] sm:p-10">
+            {fileUrl("covers", data.coverPath) && <img src={fileUrl("covers", data.coverPath)!} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+            <div className="absolute inset-0 bg-gradient-to-br from-[#2c2118]/80 to-[#171816]/95" />
+            <div className="relative">
+              <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#d9bd83]">☕ {v ? "Estudo do versículo" : "Versículo do dia"}</p>
+              <span className="display block text-6xl leading-none text-[#d9bd83]/70">“</span>
+              <p className="display -mt-3 break-words text-2xl leading-relaxed sm:text-3xl">{verseText(data.verses)}</p>
+              <p className="mt-5 text-sm font-bold uppercase tracking-[0.18em] text-[#d9bd83]">{data.verseRef}</p>
+            </div>
           </div>
+
+          {/* ações: compartilhar nos Stories, enviar, baixar */}
+          {payload && (
+            <div className="mt-4 grid gap-3">
+              <ShareButton
+                payload={payload}
+                size={20}
+                label=" Compartilhar nos Stories ou enviar"
+                className="btn btn-primary lift w-full justify-center gap-2"
+              />
+              <button
+                type="button"
+                disabled={downloading}
+                onClick={async () => {
+                  setDownloading(true);
+                  try {
+                    downloadBlob(await payload.getImage!(), payload.imageName!);
+                  } finally {
+                    setDownloading(false);
+                  }
+                }}
+                className="btn btn-outline w-full justify-center gap-2"
+              >
+                <Download size={18} /> Baixar a imagem
+              </button>
+            </div>
+          )}
 
           {/* convite para o devocional completo + quiz */}
           {!v && (
-            <Link to="/devocional-do-dia" className="mt-10 flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[var(--brand)]/25 to-[var(--surface-2)] p-5 ring-1 ring-[var(--brand)]/30 transition hover:ring-[var(--brand)]/60">
+            <Link to="/devocional-do-dia" className="mt-6 flex items-center gap-4 rounded-3xl bg-gradient-to-br from-[var(--brand)]/25 to-[var(--surface-2)] p-5 ring-1 ring-[var(--brand)]/30 transition hover:brightness-110">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand)]/25 text-[var(--brand)]"><Trophy size={22} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-bold uppercase tracking-wider text-[var(--brand)]">Missão do dia</span>
@@ -126,6 +149,16 @@ function VersiculoDoDia() {
               <ChevronRight size={20} className="shrink-0 text-[var(--text-muted)]" />
             </Link>
           )}
+
+          {data.message.trim() && <h2 className="mt-10 text-lg font-extrabold text-[var(--brand)]">Mensagem de hoje · {data.title}</h2>}
+          {/* mensagem */}
+          <div className={data.message.trim() ? "mt-3 space-y-4 text-lg leading-relaxed text-[var(--text)]/90" : "hidden"}>
+            {data.message.split(/\n{2,}/).map((p, i) => (
+              <p key={i} className="whitespace-pre-line">
+                {p}
+              </p>
+            ))}
+          </div>
 
           {/* música ligada (devocional) */}
           {song.data && toTrack(song.data) && (
