@@ -69,7 +69,7 @@ jobs:
       - name: Vídeo do modelo (ramo previa-modelo-<nome>)
         if: inputs.modelo != ''
         run: |
-          mkdir -p modelo && cp work/youtube/*/video.mp4 modelo/ 2>/dev/null || find work -name "*.mp4" -newer scripts -size +1M | head -1 | xargs -I{} cp {} modelo/video.mp4
+          mkdir -p modelo && cp work/yt/*/video.mp4 modelo/ 2>/dev/null || find work -name "*.mp4" -newer scripts -size +1M | head -1 | xargs -I{} cp {} modelo/video.mp4
           cp previa/*.jpg modelo/ 2>/dev/null || true
           cd modelo
           git init -q -b previa-modelo-${{ inputs.modelo }}
