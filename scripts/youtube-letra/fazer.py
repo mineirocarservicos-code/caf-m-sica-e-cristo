@@ -388,11 +388,18 @@ def fazer(song, logo, previa):
         # 16:9 com cenários (mar, chuva, cabana, fogueira) e o logo no canto, como no fundo de sempre
         vf = os.environ["VFUNDO"].strip()
         fundo_mp4 = cenario(cenario_misto(slug, 16) if vf == "misto" else vf, pasta, seg=10, w=1920, h=1080)
+        # fundo já com a duração inteira da música e relógio contínuo: sem isso a letra sumia
+        # depois do primeiro cenário (o tempo do vídeo pulava na troca de clipe)
+        cheio = os.path.join(pasta, "cenario-cheio.mp4")
+        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-stream_loop", "-1", "-i", fundo_mp4, "-t", f"{dur + 1:.2f}", "-an",
+                               "-vf", "scale=1920:1080,fps=30,setpts=N/(30*TB),format=yuv420p",
+                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", cheio], timeout=1200)
+        fundo_mp4 = cheio
         logo_png = os.path.join(pasta, "logo.png")
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=230:230", logo_png])
         filtro = (f"[0:v]scale=1920:1080,fps=30,format=yuv420p[b];movie={logo_png}[lg];[b][lg]overlay=W-w-50:40[b1];"
-                  "[1:v]fps=30,format=rgba[t];[b1][t]overlay=0:0:format=auto,format=yuv420p[v]")
+                  "[1:v]fps=30,setpts=N/(30*TB),format=rgba[t];[b1][t]overlay=0:0:format=auto:eof_action=repeat,format=yuv420p[v]")
     else:
         filtro = "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]"
     subprocess.check_call([
