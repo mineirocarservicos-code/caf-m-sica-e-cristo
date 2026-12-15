@@ -9,6 +9,10 @@ on:
         description: "Slug da música (vazio = sorteia uma)"
         required: false
         default: ""
+      kicker:
+        description: "texto pequeno em cima da frase (ex.: Bom dia, já tomou um café? ☕)"
+        required: false
+        default: ""
       item:
         description: "Item fixo do banco, ex.: manha:5 ou noite:12 (vazio = pelo dia)"
         required: false
@@ -64,6 +68,7 @@ jobs:
           SONG: ${{ inputs.song }}
           TURNO: ${{ inputs.turno }}
           ITEM: ${{ inputs.item }}
+          KICKER: ${{ inputs.kicker }}
           CHECAR: ${{ inputs.checar }}
           FUNDO: ${{ inputs.fundo }}
           ESTILO: ${{ inputs.estilo }}

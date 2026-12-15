@@ -213,7 +213,7 @@ if (musica) {
   v = await page.evaluate((x) => window.cmcRef(x), item.ref);
 }
 const footer = BASE.replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
-if (!musica) await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: "", style: estilo, footer });
+if (!musica) await page.evaluate((s) => window.cmcPrepare(s), { text: v.text, reference: v.ref, kicker: (process.env.KICKER || "").trim(), style: estilo, footer });
 // FUNDO=foto: foto livre (Openverse ou Pixabay) com zoom lento e o texto por cima.
 // Sem chave ou sem foto, volta para o fundo escuro com a xícara (o de sempre).
 let foto = null;
