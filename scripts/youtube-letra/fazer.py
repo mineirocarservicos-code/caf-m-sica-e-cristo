@@ -110,7 +110,12 @@ def camada(titulo, atual, proxima, tipo):
                 texto_sombra(img, (W / 2, y + 30), l, f2, (190, 182, 170, 235))
                 y += 60
     # site sempre embaixo, no centro
-    texto_sombra(img, (W / 2, H - (150 if VERTICAL else 70)), "www.cafemusicaecristo.com.br", fonte("semi", 38), CREME + (230,))
+    if VERTICAL or tipo == "capa":
+        texto_sombra(img, (W / 2, H - (150 if VERTICAL else 70)), "www.cafemusicaecristo.com.br", fonte("semi", 38), CREME + (230,))
+    else:
+        # 16:9 estilo telão: nome da música no cantinho do rodapé (esquerda) e o site à direita
+        texto_sombra(img, (60, H - 60), titulo, fonte("semi", 36), LARANJA + (240,), anchor="lm")
+        texto_sombra(img, (W - 60, H - 60), "cafemusicaecristo.com.br", fonte("semi", 30), CREME + (210,), anchor="rm")
     return img
 
 
