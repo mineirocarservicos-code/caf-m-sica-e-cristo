@@ -220,11 +220,11 @@ const REMIND_UNTIL = 21; // último às 20h
 
 const REMINDERS: { title: string; body: string }[] = [
   { title: "☕ Seu devocional de hoje está esperando", body: "Leia, estude e responda o quiz. Leva poucos minutos e o ranking te espera!" },
-  { title: "📖 Hora do estudo da Palavra", body: "Que tal um café com Deus agora? O devocional de hoje ainda não foi concluído." },
+  { title: "📖 Hora do estudo da Palavra", body: "Que tal um café com Jesus agora? O devocional de hoje ainda não foi concluído." },
   { title: "🙏 Falta pouco para concluir o devocional", body: "Faça o estudo de hoje e o quiz de 10 perguntas. Vai na fé!" },
   { title: "🏆 Suba no ranking do devocional", body: "Conclua o estudo e o quiz de hoje para pontuar." },
-  { title: "☕ O café esfriou, mas o devocional não", body: "Reserve uns minutinhos com Deus. O estudo de hoje está pronto para você." },
-  { title: "✝️ Deus tem uma palavra para você hoje", body: "Abra o devocional, estude e responda o quiz." },
+  { title: "☕ O café esfriou, mas o devocional não", body: "Reserve uns minutinhos com Jesus. O estudo de hoje está pronto para você." },
+  { title: "✝️ Jesus tem uma palavra para você hoje", body: "Abra o devocional, estude e responda o quiz." },
 ];
 
 /** Quem ainda não concluiu o devocional de hoje recebe um lembrete por hora, entre 8h e 21h. */

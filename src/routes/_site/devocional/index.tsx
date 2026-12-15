@@ -25,14 +25,14 @@ function Devocionais() {
       <ComingSoon
         icon={BookOpen}
         title="Devocional"
-        text="Um café com Deus todos os dias: uma palavra, uma música e um momento de oração."
+        text="Um café com Jesus todos os dias: uma palavra, uma música e um momento de oração."
       />
     );
   }
   const [today, ...rest] = items;
   return (
     <div>
-      <SectionHero icon={BookOpen} title="Devocional" text="Um café com Deus todos os dias." />
+      <SectionHero icon={BookOpen} title="Devocional" text="Um café com Jesus todos os dias." />
       <div className="px-4 sm:px-8">
         {today && (
           <Link

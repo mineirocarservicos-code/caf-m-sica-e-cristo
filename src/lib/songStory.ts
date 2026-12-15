@@ -381,7 +381,7 @@ function drawLyrics(ctx: CanvasRenderingContext2D, cues: Cue[], time: number) {
     ctx.font = "italic 500 36px Inter, sans-serif";
     ctx.fillStyle = COLORS.muted;
     ctx.fillText("Coloque o fone, pegue seu café", W / 2, LYRICS_Y - 26);
-    ctx.fillText("e tenha um momento a sós com Deus.", W / 2, LYRICS_Y + 26);
+    ctx.fillText("e tenha um momento a sós com Jesus.", W / 2, LYRICS_Y + 26);
     ctx.restore();
     return;
   }

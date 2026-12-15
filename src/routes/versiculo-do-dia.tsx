@@ -18,7 +18,7 @@ export const Route = createFileRoute("/versiculo-do-dia")({
   head: () => ({
     meta: [
       { title: "Versículo do dia — Café, Música e Cristo" },
-      { name: "description", content: "Um versículo, uma mensagem e um café com Deus todos os dias." },
+      { name: "description", content: "Um versículo, uma mensagem e um café com Jesus todos os dias." },
     ],
   }),
   // ?v=Salmos 23:1-2 abre o estudo daquele versículo (link do Estúdio)

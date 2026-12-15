@@ -177,9 +177,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   site_url: "",
   hero_title: "Café, Música e Cristo",
   hero_tagline: "Para ler, ouvir e se apaixonar... por Jesus.",
-  hero_subtitle: "Coloque o fone, pegue seu café e tenha um momento a sós com Deus.",
+  hero_subtitle: "Coloque o fone, pegue seu café e tenha um momento a sós com Jesus.",
   about_short:
-    "Cada capítulo une uma música, uma história e um convite para tomar um café com Deus. Você lê a letra, conhece a mensagem por trás da canção e entende o que o evangelho diz para a sua vida.",
+    "Cada capítulo une uma música, uma história e um convite para tomar um café com Jesus. Você lê a letra, conhece a mensagem por trás da canção e entende o que o evangelho diz para a sua vida.",
   footer_text: "Para ler, ouvir e se apaixonar... por Jesus.",
   instagram: "",
   youtube: "",

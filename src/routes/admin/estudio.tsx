@@ -1296,7 +1296,7 @@ function AutoStudio() {
         {cfg.mode !== "verse" && (
           <label className="block text-sm font-semibold">
             Minhas frases (uma por linha; se quiser, use “frase | assinatura”)
-            <textarea value={cfg.phrases} onChange={(e) => set({ phrases: e.target.value })} rows={6} className={`${field} mt-1`} placeholder={"Deus não se esqueceu de você | Isaías 49:15\nO café esfria, mas o amor de Cristo não."} />
+            <textarea value={cfg.phrases} onChange={(e) => set({ phrases: e.target.value })} rows={6} className={`${field} mt-1`} placeholder={"Jesus não se esqueceu de você | Isaías 49:15\nO café esfria, mas o amor de Cristo não."} />
           </label>
         )}
         <label className="block text-sm font-semibold">

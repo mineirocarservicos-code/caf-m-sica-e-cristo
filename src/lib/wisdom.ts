@@ -74,7 +74,7 @@ export async function loadRanking(period: "week" | "all", board: "devocional" | 
 }
 
 const RIGHT = [
-  "Glória, glória a Deus! Parabéns, acertou! 🙌",
+  "Glória, glória a Jesus! Parabéns, acertou! 🙌",
   "Jesus te ama! Acertou! 💛",
   "Amém! Mandou muito bem, parabéns! 🔥",
   "Acertou! Jesus mandou falar que está orgulhoso de você 🤍",
@@ -83,7 +83,7 @@ const RIGHT = [
 ];
 const WRONG = [
   "Quase! Mas Jesus te ama do mesmo jeito 🤍",
-  "Não foi dessa vez, mas Deus nunca desiste de você 💛",
+  "Não foi dessa vez, mas Jesus nunca desiste de você 💛",
   "Calma, a gente aprende junto. Jesus mandou falar que te ama!",
   "Errar faz parte de aprender. Segue firme, ele está contigo 🙏",
 ];

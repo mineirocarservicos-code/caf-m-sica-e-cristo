@@ -9,5 +9,5 @@ export function desempenhoCorrida(fase: number): Desempenho {
     return { emoji: "💪", titulo: "Dá para ir mais longe", texto: `Você chegou na fase ${fase}. Foi um começo, mas dá para melhorar. Mais uma tentativa?`, festa: false };
   if (fase <= 6)
     return { emoji: "🙌", titulo: "Muito bem!", texto: `Você chegou na fase ${fase}. Boa corrida! Agora tente bater o seu recorde.`, festa: true };
-  return { emoji: "🏆", titulo: "Parabéns, que corrida!", texto: `Você chegou na fase ${fase}. Mandou muito bem! Glória a Deus!`, festa: true };
+  return { emoji: "🏆", titulo: "Parabéns, que corrida!", texto: `Você chegou na fase ${fase}. Mandou muito bem! Glória a Jesus!`, festa: true };
 }

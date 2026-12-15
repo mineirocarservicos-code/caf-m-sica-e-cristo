@@ -6,7 +6,7 @@ export const PILLARS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: Coffee,
     title: "A pausa",
-    text: "O café é um convite para parar, respirar e ter um momento só seu, sem correria, a sós com Deus.",
+    text: "O café é um convite para parar, respirar e ter um momento só seu, sem correria, a sós com Jesus.",
   },
   {
     icon: Music2,
@@ -49,7 +49,7 @@ export const TRIAD: { icon: LucideIcon | ComponentType<{ size?: number; classNam
   {
     icon: Coffee,
     title: "Café",
-    text: "Uma pausa no dia: um momento de tranquilidade e intimidade com Deus, sem correria.",
+    text: "Uma pausa no dia: um momento de tranquilidade e intimidade com Jesus, sem correria.",
   },
   {
     icon: Music2,

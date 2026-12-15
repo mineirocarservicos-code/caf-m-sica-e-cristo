@@ -280,7 +280,7 @@ function Ler() {
                     </button>
                     <CoffeeCup className="hidden h-8 w-8 shrink-0 text-[var(--brand)] lg:block" />
                     <p className="hidden truncate text-xs text-[var(--text-muted)] lg:block">
-                      Pegue seu café e fique um pouco com Deus.
+                      Pegue seu café e fique um pouco com Jesus.
                     </p>
                   </div>
                   <div className="flex flex-1 items-center justify-center gap-1.5 sm:flex-none">

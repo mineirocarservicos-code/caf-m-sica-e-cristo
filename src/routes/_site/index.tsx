@@ -65,7 +65,7 @@ function Home() {
           </h1>
           <svg viewBox="0 0 240 12" className="mt-1 h-3 w-48 text-[var(--brand)]" aria-hidden="true"><path d="M2 8C50 3 120 2 238 5" stroke="currentColor" strokeWidth="4" strokeLinecap="round" fill="none" /></svg>
           <p className="rise mt-6 max-w-md text-lg leading-relaxed text-[var(--text)]/90 sm:text-xl">
-            Coloque o fone, pegue seu café e tenha um momento a sós com Deus.
+            Coloque o fone, pegue seu café e tenha um momento a sós com Jesus.
           </p>
         </div>
       </section>
@@ -77,7 +77,7 @@ function Home() {
             <p className="kicker">O projeto</p>
             <h2 className="display mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">Um portal para ler, ouvir e se apaixonar por Jesus</h2>
             <p className="mt-4 text-[17px] leading-relaxed text-[var(--text-muted)]">
-              Aqui cada música autoral vira um capítulo de um livro. Você escuta a canção, lê a mensagem, estuda a Palavra e ainda testa o que aprendeu. Tudo para um momento a sós com Deus. Grátis, e sempre será.
+              Aqui cada música autoral vira um capítulo de um livro. Você escuta a canção, lê a mensagem, estuda a Palavra e ainda testa o que aprendeu. Tudo para um momento a sós com Jesus. Grátis, e sempre será.
             </p>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3">

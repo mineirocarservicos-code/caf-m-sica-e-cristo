@@ -232,7 +232,7 @@ export function PushInvite() {
               <>
                 <p className="font-extrabold leading-tight">Quer receber o versículo do dia?</p>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
-                  Todo dia uma palavra de Deus e uma mensagem curta, direto no seu celular.
+                  Todo dia uma palavra de Jesus e uma mensagem curta, direto no seu celular.
                 </p>
               </>
             ) : (

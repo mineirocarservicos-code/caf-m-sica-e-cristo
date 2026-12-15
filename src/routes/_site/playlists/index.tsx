@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_site/playlists/")({
   head: () => ({
     meta: pageMeta({
       title: "Playlists",
-      description: "Playlists de músicas autorais do Café, Música e Cristo para cada momento com Deus.",
+      description: "Playlists de músicas autorais do Café, Música e Cristo para cada momento com Jesus.",
       path: "/playlists",
     }),
   }),
@@ -32,7 +32,7 @@ function Playlists() {
     <div className="px-4 py-8 sm:px-8">
       <p className="kicker">Música</p>
       <h1 className="page-title mt-1">Playlists</h1>
-      <p className="mt-2 text-[var(--text-muted)]">Músicas reunidas para cada momento com Deus.</p>
+      <p className="mt-2 text-[var(--text-muted)]">Músicas reunidas para cada momento com Jesus.</p>
       <MyPlaylists />
       <h2 className="section-title mt-10">Playlists do Café</h2>
       {isError && !data ? (
