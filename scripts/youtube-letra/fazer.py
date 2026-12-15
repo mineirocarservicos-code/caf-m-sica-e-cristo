@@ -242,7 +242,15 @@ def cenario(lista, pasta, seg=9, w=1080, h=1920):
             "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps=30,"
                    "eq=brightness=-0.12:saturation=1.05,vignette=PI/5,setsar=1,format=yuv420p",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", saida,
-        ])
+        ], timeout=600)
+        # clipe vazio ou curto demais travaria o ffmpeg no loop infinito do fundo: fica de fora
+        try:
+            if duracao(saida) < 2:
+                print(f"cenário {item} curto demais, fora")
+                continue
+        except Exception:  # noqa: BLE001
+            print(f"cenário {item} com defeito, fora")
+            continue
         partes.append(saida)
     if not partes:
         return os.path.abspath("scripts/youtube-letra/fundo.mp4")
@@ -397,7 +405,7 @@ def fazer(song, logo, previa):
         "-c:a", "aac", "-b:a", "160k",
         "-af", f"afade=t=out:st={max(0, dur - 1.5):.2f}:d=1.5" if VERTICAL else "anull",
         "-movflags", "+faststart", out,
-    ])
+    ], timeout=2400)
     if previa:
         for k, t in enumerate([max(1, primeiro / 2), cues[len(cues) // 2]["t"] + 0.5 if cues else 30]):
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.2f}", "-i", out, "-frames:v", "1", "-vf", "scale=960:-1", f"previa/{slug}-{k}.jpg"])

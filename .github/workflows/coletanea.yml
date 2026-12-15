@@ -50,7 +50,7 @@ jobs:
           MINUTOS: ${{ inputs.minutos }}
           NOME: ${{ inputs.nome }}
           TITULO: ${{ inputs.titulo }}
-        run: python3 scripts/youtube-letra/coletanea.py
+        run: python3 -u scripts/youtube-letra/coletanea.py
       - name: Prévia (ramo previa-coletanea)
         if: always()
         run: |

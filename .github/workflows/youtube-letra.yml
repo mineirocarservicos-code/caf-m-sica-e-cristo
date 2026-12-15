@@ -65,7 +65,7 @@ jobs:
           VFUNDO: ${{ inputs.vfundo }}
           MODELO: ${{ inputs.modelo }}
           CLIPE: ${{ inputs.clipe }}
-        run: python3 scripts/youtube-letra/fazer.py
+        run: python3 -u scripts/youtube-letra/fazer.py
       - name: Vídeo do modelo (ramo previa-modelo-<nome>)
         if: inputs.modelo != ''
         run: |
