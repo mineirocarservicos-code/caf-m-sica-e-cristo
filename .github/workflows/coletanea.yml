@@ -1,0 +1,62 @@
+name: Vídeo longo (coletânea de louvor)
+
+# Várias músicas inteiras em sequência (16:9), com cenários misturados e a letra no meio.
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "músicas na ordem (vazio = escolhe até passar dos minutos)"
+        required: false
+        default: ""
+      minutos:
+        description: "duração mínima em minutos"
+        required: false
+        default: "30"
+      nome:
+        description: "nome do arquivo no site"
+        required: false
+        default: "coletanea-1"
+      titulo:
+        description: "texto da capa"
+        required: false
+        default: "30 MINUTOS DE LOUVOR E ADORAÇÃO"
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  coletanea:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar ferramentas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          sudo apt-get install -y -qq fonts-inter > /dev/null 2>&1 || true
+          if ! fc-list | grep -qi "Inter"; then
+            mkdir -p work/fonts && cd work/fonts
+            curl -sSL -o inter.zip https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip && unzip -qo inter.zip "extras/ttf/Inter-Bold.ttf" "extras/ttf/Inter-SemiBold.ttf" "extras/ttf/Inter-Regular.ttf" || true
+          fi
+          mkdir -p work/fonts && (cd work/fonts && npm pack -s @fontsource/anton > /dev/null && tar xzf fontsource-anton-*.tgz && cp package/files/anton-latin-400-normal.woff anton.woff) || true
+          pip install -q pillow requests
+      - name: Fazer a coletânea
+        env:
+          SLUGS: ${{ inputs.slugs }}
+          MINUTOS: ${{ inputs.minutos }}
+          NOME: ${{ inputs.nome }}
+          TITULO: ${{ inputs.titulo }}
+        run: python3 scripts/youtube-letra/coletanea.py
+      - name: Prévia (ramo previa-coletanea)
+        if: always()
+        run: |
+          mkdir -p previa && cd previa
+          git init -q -b previa-coletanea
+          git config user.name "previa"
+          git config user.email "previa@users.noreply.github.com"
+          git add -A && git commit -qm "coletanea ${{ github.run_id }}" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-coletanea

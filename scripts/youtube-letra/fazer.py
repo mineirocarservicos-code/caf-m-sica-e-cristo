@@ -214,7 +214,7 @@ def cenario_misto(slug, n=12):
     return ",".join(out[:n])
 
 
-def cenario(lista, pasta, seg=9):
+def cenario(lista, pasta, seg=9, w=1080, h=1920):
     """Fundo de cenário em pé (1080x1920): vários clipes (mar, chuva, fogueira...) em sequência,
     cada um com ~9 s, um pouco escurecidos para a letra aparecer. Aceita links ou "mixkit:<id>"
     (vídeos gratuitos do Mixkit, licença livre para vídeos)."""
@@ -239,7 +239,7 @@ def cenario(lista, pasta, seg=9):
         saida = os.path.join(pasta, f"c{k}.mp4")
         subprocess.check_call([
             "ffmpeg", "-v", "error", "-y", "-i", bruto, "-t", str(seg), "-an",
-            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,"
+            "-vf", f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps=30,"
                    "eq=brightness=-0.12:saturation=1.05,vignette=PI/5,setsar=1,format=yuv420p",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", saida,
         ])
@@ -371,6 +371,15 @@ def fazer(song, logo, previa):
             f"[4:v]format=rgba[fim];[b4][fim]overlay=0:0:enable='gte(t,{max(0, dur - 6):.2f})'[b5];"
             "[5:v]scale=1080:1920,format=yuv420p[cv];[b5][cv]overlay=0:0:enable='lt(t,1.5)',format=yuv420p[v]"
         )
+    elif os.environ.get("VFUNDO", "").strip():
+        # 16:9 com cenários (mar, chuva, cabana, fogueira) e o logo no canto, como no fundo de sempre
+        vf = os.environ["VFUNDO"].strip()
+        fundo_mp4 = cenario(cenario_misto(slug, 16) if vf == "misto" else vf, pasta, seg=10, w=1920, h=1080)
+        logo_png = os.path.join(pasta, "logo.png")
+        subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
+                               "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=230:230", logo_png])
+        filtro = (f"[0:v]scale=1920:1080,fps=30,format=yuv420p[b];movie={logo_png}[lg];[b][lg]overlay=W-w-50:40[b1];"
+                  "[1:v]fps=30,format=rgba[t];[b1][t]overlay=0:0:format=auto,format=yuv420p[v]")
     else:
         filtro = "[0:v]scale=1920:1080,fps=30,format=yuv420p[b];[1:v]fps=30,format=rgba[t];[b][t]overlay=0:0:format=auto,format=yuv420p[v]"
     subprocess.check_call([
@@ -401,6 +410,8 @@ def fazer(song, logo, previa):
         im_c = Image.open(capa)
         im_c.resize((im_c.width // 2, im_c.height // 2)).save(f"previa/{slug}-capa.jpg", quality=85)
     mb = os.path.getsize(out) / 1e6
+    if os.environ.get("SEM_ENVIO") == "1":  # usado pela coletânea: só gera o arquivo
+        return {"slug": slug, "title": song["title"], "arquivo": out, "seconds": dur}
     slot = f"youtube-short-{slug}" if VERTICAL else f"youtube-{slug}"
     modelo = os.environ.get("MODELO", "").strip()  # teste de modelo: salva em outro nome e não marca no painel
     if modelo:
