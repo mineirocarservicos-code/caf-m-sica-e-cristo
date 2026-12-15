@@ -182,6 +182,54 @@ def capa_vertical(titulo, arq):
     img.save(arq, quality=92)
 
 
+def baixar(url, arq):
+    with requests.get(url, stream=True, timeout=300, headers={"User-Agent": "Mozilla/5.0"}) as r:
+        r.raise_for_status()
+        with open(arq, "wb") as f:
+            for b in r.iter_content(1 << 20):
+                f.write(b)
+
+
+def cenario(lista, pasta, seg=9):
+    """Fundo de cenário em pé (1080x1920): vários clipes (mar, chuva, fogueira...) em sequência,
+    cada um com ~9 s, um pouco escurecidos para a letra aparecer. Aceita links ou "mixkit:<id>"
+    (vídeos gratuitos do Mixkit, licença livre para vídeos)."""
+    partes = []
+    for k, item in enumerate([x.strip() for x in lista.split(",") if x.strip()]):
+        bruto = os.path.join(pasta, f"c{k}.orig")
+        if item.startswith("mixkit:"):
+            vid = item.split(":", 1)[1]
+            for q in ("1080", "720", "360"):
+                try:
+                    baixar(f"https://assets.mixkit.co/videos/{vid}/{vid}-{q}.mp4", bruto)
+                    break
+                except Exception:  # noqa: BLE001
+                    continue
+            else:
+                print(f"cenário {item} não baixou")
+                continue
+        elif item.startswith("http"):
+            baixar(item, bruto)
+        else:
+            bruto = os.path.abspath(item)
+        saida = os.path.join(pasta, f"c{k}.mp4")
+        subprocess.check_call([
+            "ffmpeg", "-v", "error", "-y", "-i", bruto, "-t", str(seg), "-an",
+            "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,"
+                   "eq=brightness=-0.12:saturation=1.05,vignette=PI/5,setsar=1,format=yuv420p",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", saida,
+        ])
+        partes.append(saida)
+    if not partes:
+        return os.path.abspath("scripts/youtube-letra/fundo.mp4")
+    lst = os.path.join(pasta, "cenarios.txt")
+    with open(lst, "w") as f:
+        f.writelines(f"file '{x}'\n" for x in partes)
+    final = os.path.join(pasta, "cenario.mp4")
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", final])
+    return final
+
+
 def descricao(song):
     letra = re.sub(r"[ \t]+", " ", song.get("lyrics") or "").strip()
     letra = re.sub(r"\n\s*\n+", "\n\n", letra)
@@ -276,16 +324,7 @@ def fazer(song, logo, previa):
         # VFUNDO: vídeo de cenário (mar, chuva, fogueira...) no lugar do fundo de sempre
         vf = os.environ.get("VFUNDO", "").strip()
         if vf:
-            local = os.path.join(pasta, "cenario.mp4")
-            if vf.startswith("http"):
-                with requests.get(vf, stream=True, timeout=300) as r:
-                    r.raise_for_status()
-                    with open(local, "wb") as f:
-                        for b in r.iter_content(1 << 20):
-                            f.write(b)
-            else:
-                local = os.path.abspath(vf)
-            fundo_mp4 = local
+            fundo_mp4 = cenario(vf, pasta)
             logo_png = os.path.join(pasta, "logo.png")
             subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "1", "-i", os.path.abspath("scripts/youtube-letra/fundo.mp4"),
                                    "-frames:v", "1", "-vf", "crop=300:300:1564:0,scale=330:330", logo_png])
