@@ -1,0 +1,47 @@
+name: Carrossel do site (Instagram)
+
+on:
+  workflow_dispatch:
+    inputs:
+      nome: {description: "nome no site", required: false, default: "carrossel-site"}
+      enviar: {description: "1 = envia para o site", required: false, default: "1"}
+
+permissions:
+  contents: write
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  carrossel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ferramentas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core fonts-noto-color-emoji > /dev/null
+          pip install -q pillow requests
+          mkdir -p work/fonts && cd work/fonts
+          curl -sSL -o inter.zip https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip && unzip -qo inter.zip "extras/ttf/Inter-Bold.ttf" "extras/ttf/Inter-SemiBold.ttf" "extras/ttf/Inter-Regular.ttf" || true
+          npm pack -s @fontsource/anton > /dev/null && tar xzf fontsource-anton-*.tgz && cp package/files/anton-latin-400-normal.woff anton.woff
+          cd ../.. && npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Prints do site
+        run: node scripts/carrossel/prints.mjs
+      - name: Montar slides
+        run: python3 -u scripts/carrossel/montar.py
+      - name: Enviar para o site
+        if: inputs.enviar == '1'
+        env:
+          NOME: ${{ inputs.nome }}
+        run: python3 -u scripts/carrossel/enviar.py
+      - name: Prévia (ramo previa-carrossel)
+        if: always()
+        run: |
+          mkdir -p previa && cp work/carrossel/*.png previa/ 2>/dev/null || true
+          cd previa
+          git init -q -b previa-carrossel
+          git config user.name previa && git config user.email previa@users.noreply.github.com
+          git add -A && git commit -qm "carrossel ${{ github.run_id }}" || exit 0
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" previa-carrossel
