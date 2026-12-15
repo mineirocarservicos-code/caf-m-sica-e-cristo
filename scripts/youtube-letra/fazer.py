@@ -182,12 +182,17 @@ def capa_vertical(titulo, arq):
     img.save(arq, quality=92)
 
 
-def baixar(url, arq):
-    with requests.get(url, stream=True, timeout=300, headers={"User-Agent": "Mozilla/5.0"}) as r:
+def baixar(url, arq, limite=None):
+    """Baixa um arquivo; com limite (segundos), desiste se o download se arrastar (evita travar)."""
+    import time
+    t0 = time.time()
+    with requests.get(url, stream=True, timeout=60, headers={"User-Agent": "Mozilla/5.0"}) as r:
         r.raise_for_status()
         with open(arq, "wb") as f:
             for b in r.iter_content(1 << 20):
                 f.write(b)
+                if limite and time.time() - t0 > limite:
+                    raise TimeoutError(f"download lento demais: {url}")
 
 
 # Cenários gratuitos do Mixkit (licença livre para vídeos), misturados em cada vídeo
@@ -223,9 +228,9 @@ def cenario(lista, pasta, seg=9, w=1080, h=1920):
         bruto = os.path.join(pasta, f"c{k}.orig")
         if item.startswith("mixkit:"):
             vid = item.split(":", 1)[1]
-            for q in ("1080", "720", "360"):
+            for q in ("720", "1080", "360"):
                 try:
-                    baixar(f"https://assets.mixkit.co/videos/{vid}/{vid}-{q}.mp4", bruto)
+                    baixar(f"https://assets.mixkit.co/videos/{vid}/{vid}-{q}.mp4", bruto, limite=90)
                     break
                 except Exception:  # noqa: BLE001
                     continue
