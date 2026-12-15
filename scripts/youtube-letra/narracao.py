@@ -21,16 +21,63 @@ CREME = (244, 240, 232)
 LARANJA = (240, 145, 74)
 
 
-async def falar(texto, voz, mp3):
-    """Gera a narração e devolve o tempo (s) de cada frase."""
-    com = edge_tts.Communicate(texto, voz, rate="-6%", pitch="-2Hz", boundary="SentenceBoundary")
-    frases = []
-    with open(mp3, "wb") as f:
-        async for c in com.stream():
-            if c["type"] == "audio":
-                f.write(c["data"])
-            elif c["type"] in ("SentenceBoundary", "WordBoundary"):
-                frases.append({"t": c["offset"] / 1e7, "d": c["duration"] / 1e7, "texto": c["text"]})
+def frases_de(texto):
+    import re
+    partes = re.split(r"(?<=[.!?:])\s+", texto.strip())
+    return [p.strip() for p in partes if p.strip()]
+
+
+async def _edge(frase, voz, arq):
+    await edge_tts.Communicate(frase, voz, rate="-6%", pitch="-2Hz").save(arq)
+
+
+PIPER = None
+
+
+def _piper(frase, arq):
+    """Voz masculina offline (Piper, pt_BR faber), usada se a voz da Microsoft não responder."""
+    global PIPER
+    if PIPER is None:
+        base = "https://huggingface.co/rhasspy/piper-voices/resolve/main/pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx"
+        os.makedirs("work/piper", exist_ok=True)
+        for ext in ("", ".json"):
+            dest = f"work/piper/faber.onnx{ext}"
+            if not os.path.exists(dest):
+                F.baixar(base + ext, dest)
+        PIPER = "work/piper/faber.onnx"
+    wav = arq + ".wav"
+    subprocess.run(["piper", "--model", PIPER, "--output_file", wav, "--length_scale", "1.08"], input=frase.encode(), check=True, timeout=120)
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-i", wav, "-ar", "24000", "-ac", "1", arq])
+
+
+def falar(texto, voz, mp3):
+    """Narra frase por frase (com uma pausa curta entre elas) e devolve o tempo de cada frase."""
+    pasta = os.path.dirname(mp3)
+    partes, frases, t = [], [], 0.0
+    usar_edge = True
+    for i, fr in enumerate(frases_de(texto)):
+        arq = os.path.join(pasta, f"f{i}.mp3")
+        ok = False
+        if usar_edge:
+            try:
+                asyncio.run(asyncio.wait_for(_edge(fr, voz, arq), 40))
+                ok = os.path.getsize(arq) > 1000
+            except Exception as e:  # noqa: BLE001
+                print(f"voz da Microsoft não respondeu ({e}); usando a voz offline")
+                usar_edge = False
+        if not ok:
+            _piper(fr, arq)
+        d = F.duracao(arq)
+        frases.append({"t": t, "texto": fr})
+        partes.append(arq)
+        t += d + 0.35
+    lst = os.path.join(pasta, "voz.txt")
+    silencio = os.path.join(pasta, "pausa.mp3")
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=24000:cl=mono", "-t", "0.35", "-c:a", "libmp3lame", silencio])
+    with open(lst, "w") as f:
+        for a in partes:
+            f.write(f"file '{a}'\nfile '{silencio}'\n")
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst, "-ar", "24000", "-ac", "1", "-c:a", "libmp3lame", "-b:a", "128k", mp3])
     return frases
 
 
@@ -60,7 +107,7 @@ def main():
     pasta = os.path.join(F.WORK, nome)
     os.makedirs(pasta, exist_ok=True)
     mp3 = os.path.join(pasta, "voz.mp3")
-    frases = asyncio.run(falar(texto, voz, mp3))
+    frases = falar(texto, voz, mp3)
     dur_voz = F.duracao(mp3)
     dur = dur_voz + 5.5  # tempo para a tela final de seguir
     print(f"narração {dur_voz:.1f}s, {len(frases)} frases")

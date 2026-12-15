@@ -31,7 +31,7 @@ jobs:
             curl -sSL -o inter.zip https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip && unzip -qo inter.zip "extras/ttf/Inter-Bold.ttf" "extras/ttf/Inter-SemiBold.ttf" "extras/ttf/Inter-Regular.ttf" || true
           fi
           mkdir -p work/fonts && (cd work/fonts && npm pack -s @fontsource/anton > /dev/null && tar xzf fontsource-anton-*.tgz && cp package/files/anton-latin-400-normal.woff anton.woff) || true
-          pip install -q pillow requests edge-tts
+          pip install -q pillow requests edge-tts piper-tts
       - name: Fazer o vídeo
         env:
           TEXTO: ${{ inputs.texto }}
