@@ -328,26 +328,27 @@ const publico = `${BASE}/f/audio/auto/${slot}.mp4`;
 const chk = await fetch(publico, { method: "GET", headers: { Range: "bytes=0-1023" } });
 if (!chk.ok) throw new Error(`link público não abriu (${chk.status})`);
 
-// legenda: gancho + texto do Daniel + convite para salvar/compartilhar + hashtags
-const saudacao = turno === "manha"
-  ? "Bom dia! Olá, graça e paz! 🙏☕ Que tudo dê certo pra você hoje."
-  : turno === "tarde"
-    ? "Boa tarde! Olá, graça e paz! 🙏☕ Faz uma pausa aqui com Deus, que o resto do seu dia vai ser mais leve."
-    : "Boa noite! Olá, graça e paz! 🙏☕ Que a sua noite seja de paz e descanso em Deus.";
-const tags = [
-  "#cafemusicaecristo", "#versiculododia", "#palavradedeus", "#jesus", "#fé", "#devocional",
-  turno === "manha" ? "#bomdia" : turno === "tarde" ? "#boatarde" : "#boanoite",
-  banco.temaHashtag[item.tema] || "#esperança",
-  "#musicagospel",
+// legenda: gancho + conteúdo + pergunta (gera comentário) + convite para enviar e seguir.
+// No máximo 5 hashtags (limite do Instagram) e sem link no texto: no Instagram não é
+// clicável e o Pinterest bloqueia como spam; o link fica na bio.
+const saudacao = turno === "manha" ? "Bom dia! Olá, graça e paz! 🙏☕"
+  : turno === "tarde" ? "Boa tarde! Olá, graça e paz! 🙏☕" : "Boa noite! Olá, graça e paz! 🙏☕";
+const SEGUIR = "👉 Siga @cafemusicaecristo: todo dia uma palavra de Deus e um louvor para você.";
+const perguntas = [
+  "💬 Por quem você está orando hoje? Escreve o nome aqui.",
+  "💬 O que essa palavra falou com você?",
+  "💬 Qual é o seu pedido de oração de hoje?",
+  "💬 Pelo que você agradece a Deus hoje?",
 ];
+const giro = dia * 3 + turnoIdx;
+const tags = ["#versiculododia", "#palavradedeus", "#devocional", banco.temaHashtag[item.tema] || "#esperança", "#cafemusicaecristo"];
 let legenda = [
   item.gancho,
-  "👉 Curtiu? Toca em SEGUIR e recebe uma palavra de Deus e um louvor todo dia, de graça. 🙏",
   item.tipo === "versiculo" ? `“${v.text}” (${v.ref})` : `“${v.text.replace(/\*/g, "")}” Base: ${v.ref}`,
-  `${saudacao} Se você está procurando um momento a sós com Deus, conheça o Café, Música e Cristo: música, leitura, devocional e área Kids, tudo num só lugar.`,
-  "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
+  `${saudacao} ${perguntas[giro % perguntas.length]}`,
   "📌 Salve para ler de novo e envie para alguém que precisa ouvir isso hoje.",
-  `🎧 Música: ${song.title}, de Dani Martins`,
+  SEGUIR,
+  `🎧 Música: ${song.title}, de Dani Martins. Ouça de graça pelo link da bio.`,
   [...new Set(tags)].join(" "),
 ].join("\n\n");
 let titulo = `${v.ref} | ${turno === "manha" ? "Palavra para o seu dia" : turno === "tarde" ? "Uma pausa com Deus" : "Palavra para a sua noite"} ☕`;
@@ -356,20 +357,20 @@ if (musica) {
     "Coloca o fone e ouve até o fim. 🎧",
     "Essa música é para quem está precisando de um abraço de Deus hoje.",
     "Se essa letra falar com você, manda para alguém que precisa ouvir.",
-    "Para terminar o dia em adoração. 🎶",
+    turno === "noite" ? "Para terminar o dia em adoração. 🎶" : "Uma pausa para adorar a Deus agora. 🎶",
     "Ouve essa e me diz qual parte tocou seu coração.",
     "Às vezes a oração vem em forma de música.",
     "Desacelera, respira e deixa essa música ministrar a você.",
   ];
   legenda = [
-    ganchos[dia % ganchos.length],
-    "👉 Curtiu? Toca em SEGUIR e recebe uma palavra de Deus e um louvor todo dia, de graça. 🙏",
+    ganchos[giro % ganchos.length],
     `🎶 “${refrao}”`,
-    `Boa noite! Olá, graça e paz! 🙏☕ Essa é "${song.title}", uma das músicas autorais do Café, Música e Cristo. Se você está procurando um momento a sós com Deus, aqui tem música, leitura, devocional e área Kids, tudo num só lugar.`,
-    `🎧 Ouça a música completa: ${song.url}`,
-    "🌐 https://cafemusicaecristo.com.br (o link também está na bio)",
-    "📌 Salve para ouvir de novo e envie para alguém que precisa dessa música hoje.",
-    "#cafemusicaecristo #musicagospel #louvor #adoração #musicacristã #jesus #boanoite #worship #danimartins",
+    `${saudacao} Essa é "${song.title}", música gospel autoral de Dani Martins.`,
+    "💬 Qual parte dessa letra falou com você?",
+    "📌 Salve para ouvir de novo e envie para alguém que precisa desse louvor hoje.",
+    SEGUIR,
+    "🎧 Música completa e de graça pelo link da bio.",
+    "#musicagospel #louvor #adoração #musicacristã #cafemusicaecristo",
   ].join("\n\n");
   titulo = `${song.title} | Dani Martins ☕ Café, Música e Cristo`;
 }
