@@ -1,0 +1,32 @@
+name: Vídeo mais leve (para vídeos longos)
+
+on:
+  workflow_dispatch:
+    inputs:
+      entrada: {description: "nome no site", required: true, default: "coletanea-1"}
+      saida: {description: "novo nome", required: true, default: "coletanea-1-leve"}
+      altura: {description: "altura (720, 1080)", required: false, default: "720"}
+      crf: {description: "qualidade (maior = mais leve)", required: false, default: "28"}
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  SITE_URL: "https://cafemusicaecristo.com.br"
+
+jobs:
+  reduzir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q pillow requests
+      - env:
+          ENTRADA: ${{ inputs.entrada }}
+          SAIDA: ${{ inputs.saida }}
+          ALTURA: ${{ inputs.altura }}
+          CRF: ${{ inputs.crf }}
+        run: python3 -u scripts/youtube-letra/reduzir.py
