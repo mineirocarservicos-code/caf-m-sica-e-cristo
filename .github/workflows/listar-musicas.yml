@@ -1,0 +1,18 @@
+name: Listar músicas do site (título, slug, áudio, letra sincronizada)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  listar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          curl -sS "https://cafemusicaecristo.com.br/api/status-videos?todas=1" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin).get('songs',[])
+          for s in d:
+              c=s.get('cues'); n=len(c) if isinstance(c,list) else 0
+              print('MUSICA|'+s.get('slug','')+'|'+s.get('title','')+'|audio='+('1' if s.get('audio') else '0')+'|cues='+str(n))
+          "
