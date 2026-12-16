@@ -20,6 +20,14 @@ on:
         description: "texto da capa"
         required: false
         default: "30 MINUTOS DE LOUVOR E ADORAÇÃO"
+      extras:
+        description: "músicas para completar o tempo, depois das pedidas"
+        required: false
+        default: ""
+      capa:
+        description: "arquivo de capa pronta no repositório (vazio = capa com plateia)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -50,6 +58,8 @@ jobs:
           MINUTOS: ${{ inputs.minutos }}
           NOME: ${{ inputs.nome }}
           TITULO: ${{ inputs.titulo }}
+          EXTRAS: ${{ inputs.extras }}
+          CAPA_ARQ: ${{ inputs.capa }}
         run: python3 -u scripts/youtube-letra/coletanea.py
       - name: Prévia (ramo previa-coletanea)
         if: always()

@@ -117,14 +117,21 @@ def main():
     lista = requests.get(f"{F.BASE}/api/status-videos?todas=1", timeout=60).json().get("songs", [])
     com_letra = [s for s in lista if s.get("audio") and isinstance(s.get("cues"), list) and len(s["cues"]) >= 8]
     pedido = [x.strip() for x in os.environ.get("SLUGS", "").split(",") if x.strip()]
+    extras = [x.strip() for x in os.environ.get("EXTRAS", "").split(",") if x.strip()]
+    por_slug = {s["slug"]: s for s in lista if s.get("audio")}
     if pedido:
-        ordem = {k: i for i, k in enumerate(pedido)}
-        escolhidas = sorted([s for s in com_letra if s["slug"] in ordem], key=lambda s: ordem[s["slug"]])
+        # na ordem pedida; ministrações (sem letra sincronizada) entram quando pedidas pelo nome
+        escolhidas = [por_slug[k] for k in pedido if k in por_slug and (por_slug[k] in com_letra or k.startswith("ministracao"))]
+        faltam = [k for k in pedido if k not in por_slug]
+        if faltam:
+            print("Não estão no site:", ", ".join(faltam))
+        # depois, completa com as extras até dar o tempo pedido
+        escolhidas += [por_slug[k] for k in extras if k in por_slug and por_slug[k] in com_letra and k not in pedido]
     else:
         escolhidas = com_letra
     feitos, total = [], 0.0
     for s in escolhidas:
-        if not pedido and total >= minutos * 60:
+        if (not pedido or s["slug"] not in pedido) and total >= minutos * 60:
             break
         try:
             r = F.fazer(s, None, False)
@@ -149,7 +156,11 @@ def main():
         vid = os.path.join(F.WORK, "fundo-capa.mp4")
         F.baixar(f"https://assets.mixkit.co/videos/{FUNDO_CAPA}/{FUNDO_CAPA}-720.mp4", vid, 120)
         subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-ss", "8", "-i", vid, "-frames:v", "1", "-q:v", "2", fundo_capa])
-        capa_coletanea(titulo_capa, capa, fundo_capa)
+        capa_arq = os.environ.get("CAPA_ARQ", "").strip()
+        if capa_arq and os.path.exists(capa_arq):
+            Image.open(capa_arq).convert("RGB").resize((1280, 720), Image.LANCZOS).save(capa, quality=92)
+        else:
+            capa_coletanea(titulo_capa, capa, fundo_capa)
     except Exception as e:  # noqa: BLE001
         print("capa com plateia falhou, usando a capa padrão:", e)
         F.capa_youtube(titulo_capa, capa)
@@ -161,7 +172,7 @@ def main():
     desc = (
         "Eu espero que essas músicas levem para você paz, esperança e que o amor de Jesus possa encontrar você. 🙏☕\n\n"
         f"🎶 Músicas deste vídeo:\n{capitulos}\n\n"
-        "Músicas autorais escritas por Dani.\n\n"
+        "Músicas autorais e ministrações de Dani.\n\n"
         "🎤 Quer gravar alguma dessas músicas? Faça contato pelo site: https://cafemusicaecristo.com.br\n\n"
         "☕ Café, Música e Cristo: ouça mais músicas, leitura, livro, devocional, jogos e área Kids, tudo num só lugar e de graça.\n"
         "🌐 https://cafemusicaecristo.com.br\n\n"
