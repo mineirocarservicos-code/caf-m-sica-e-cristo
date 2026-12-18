@@ -276,7 +276,9 @@ function tocFromSummary(texts: string[]): TocEntry[] | null {
   for (const title of titles) {
     if (/^cap[ií]tulo\s*\d{1,3}\b/i.test(title)) continue;
     const want = plain(title);
-    const foundIndex = texts.findIndex((t, i) => !summaryPages.includes(i) && lines(t).some((l) => plain(l) === want));
+    // O texto extraído das páginas pode juntar título e pontuação ou quebrar
+    // a linha em blocos. Procura o título normalizado na página inteira.
+    const foundIndex = texts.findIndex((t, i) => !summaryPages.includes(i) && plain(t).includes(want));
     if (foundIndex >= 0 && !out.some((e) => e.page === foundIndex + 1)) {
       out.push({ page: foundIndex + 1, title });
     }
