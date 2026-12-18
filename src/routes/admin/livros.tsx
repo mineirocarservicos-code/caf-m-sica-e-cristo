@@ -13,6 +13,7 @@ import {
   textToToc,
   tocToText,
   uploadPage,
+  uploadBookCover,
   uploadTexts,
   type Book,
 } from "@/lib/books";
@@ -131,6 +132,7 @@ function BookForm({
   const [access, setAccess] = useState<"free" | "pro">(book?.access === "pro" ? "pro" : "free");
   const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -139,6 +141,10 @@ function BookForm({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
+    if (!book && !coverFile) {
+      setMsg({ ok: false, text: "Envie a imagem da capa do livro antes de salvar." });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -152,6 +158,12 @@ function BookForm({
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
         ...(book && !file ? { toc: textToToc(tocText) } : {}),
       });
+
+      if (coverFile) {
+        const cover_path = await uploadBookCover(saved.id, coverFile);
+        saved = await saveBook(saved.id, { cover_path });
+        setCoverFile(null);
+      }
 
       if (file) {
         // transforma o PDF em imagens e envia (3 envios ao mesmo tempo)
@@ -231,6 +243,26 @@ function BookForm({
         Subtítulo
         <input value={subtitle} onChange={(e) => setSubtitle(e.target.value)} className={input} />
       </label>
+      <div className="space-y-2">
+        <label className="block text-sm font-semibold">
+          Capa do livro
+          <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
+            Envie a imagem frontal da capa (JPG, PNG ou WebP). Ela será usada na galeria, separada das páginas do PDF.
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-[var(--sand)] bg-white/60 p-4">
+          <FileUp size={26} className="shrink-0 text-[var(--coffee)]" />
+          <span className="min-w-0 flex-1 text-sm">
+            <b className="block">{coverFile ? coverFile.name : book?.cover_path ? "Trocar imagem da capa" : "Enviar imagem da capa"}</b>
+            <span className="text-[var(--muted-ink)]">{coverFile ? `${(coverFile.size / 1e6).toFixed(1)} MB — será enviada ao salvar` : book?.cover_path ? "Já existe uma capa cadastrada. Envie outra para substituir." : "Obrigatório para cadastrar um livro novo."}</span>
+          </span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
+        </label>
+        {(coverFile || book?.cover_path) && (
+          <img src={coverFile ? URL.createObjectURL(coverFile) : fileUrl("covers", book!.cover_path!)} alt="Prévia da capa" className="h-48 w-auto rounded-lg object-contain shadow" />
+        )}
+      </div>
+
       <label className="block text-sm font-semibold">
         Descrição (aparece na lista de livros)
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={input} />
