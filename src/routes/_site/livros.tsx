@@ -43,9 +43,6 @@ function Livros() {
   const activeId = tabs.some((t) => t.id === picked) ? picked : "todos";
   const shown =
     activeId === "todos" ? all : all.filter((b) => (activeId === "outros" ? orphans.includes(b) : b.section_id === activeId));
-  // grupos de três livros, empilhados verticalmente em cada página do carrossel
-  const rows: Book[][] = [];
-  for (let i = 0; i < shown.length; i += ROW_SIZE) rows.push(shown.slice(i, i + ROW_SIZE));
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8">
@@ -91,9 +88,7 @@ function Livros() {
         </div>
       ) : (
         <div className="mt-6 space-y-2">
-          {rows.map((row, i) => (
-            <BooksCarousel key={`${activeId}-${i}`} books={row} />
-          ))}
+          <BooksCarousel key={activeId} books={shown} />
         </div>
       )}
     </div>
