@@ -17,6 +17,7 @@ import { Route as JogarQuizRouteImport } from './routes/jogar-quiz'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as VersiculoDoDiaRouteImport } from './routes/versiculo-do-dia'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
+import { Route as SiteComprarLivroRouteImport } from './routes/_site/comprar-livro'
 import { Route as SiteContaRouteImport } from './routes/_site/conta'
 import { Route as SiteCriarRouteImport } from './routes/_site/criar'
 import { Route as SiteJogo7ErrosRouteImport } from './routes/_site/jogo-7-erros'
@@ -129,6 +130,11 @@ const VersiculoDoDiaRoute = VersiculoDoDiaRouteImport.update({
 const SiteIndexRoute = SiteIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SiteRoute,
+} as any)
+const SiteComprarLivroRoute = SiteComprarLivroRouteImport.update({
+  id: '/comprar-livro',
+  path: '/comprar-livro',
   getParentRoute: () => SiteRoute,
 } as any)
 const SiteContaRoute = SiteContaRouteImport.update({
@@ -510,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/comprar-livro': typeof SiteComprarLivroRoute
   '/conta': typeof SiteContaRoute
   '/criar': typeof SiteCriarRoute
   '/jogo-7-erros': typeof SiteJogo7ErrosRoute
@@ -591,6 +598,7 @@ export interface FileRoutesByTo {
   '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/comprar-livro': typeof SiteComprarLivroRoute
   '/conta': typeof SiteContaRoute
   '/criar': typeof SiteCriarRoute
   '/jogo-7-erros': typeof SiteJogo7ErrosRoute
@@ -676,6 +684,7 @@ export interface FileRoutesById {
   '/jogar-quiz': typeof JogarQuizRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/versiculo-do-dia': typeof VersiculoDoDiaRoute
+  '/_site/comprar-livro': typeof SiteComprarLivroRoute
   '/_site/conta': typeof SiteContaRoute
   '/_site/criar': typeof SiteCriarRoute
   '/_site/jogo-7-erros': typeof SiteJogo7ErrosRoute
@@ -762,6 +771,7 @@ export interface FileRouteTypes {
     | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/comprar-livro'
     | '/conta'
     | '/criar'
     | '/jogo-7-erros'
@@ -843,6 +853,7 @@ export interface FileRouteTypes {
     | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/comprar-livro'
     | '/conta'
     | '/criar'
     | '/jogo-7-erros'
@@ -927,6 +938,7 @@ export interface FileRouteTypes {
     | '/jogar-quiz'
     | '/sitemap.xml'
     | '/versiculo-do-dia'
+    | '/_site/comprar-livro'
     | '/_site/conta'
     | '/_site/criar'
     | '/_site/jogo-7-erros'
@@ -1094,6 +1106,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof SiteIndexRouteImport
+      parentRoute: typeof SiteRoute
+    }
+    '/_site/comprar-livro': {
+      id: '/_site/comprar-livro'
+      path: '/comprar-livro'
+      fullPath: '/comprar-livro'
+      preLoaderRoute: typeof SiteComprarLivroRouteImport
       parentRoute: typeof SiteRoute
     }
     '/_site/conta': {
@@ -1618,6 +1637,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface SiteRouteChildren {
+  SiteComprarLivroRoute: typeof SiteComprarLivroRoute
   SiteContaRoute: typeof SiteContaRoute
   SiteCriarRoute: typeof SiteCriarRoute
   SiteJogo7ErrosRoute: typeof SiteJogo7ErrosRoute
@@ -1656,6 +1676,7 @@ interface SiteRouteChildren {
 }
 
 const SiteRouteChildren: SiteRouteChildren = {
+  SiteComprarLivroRoute: SiteComprarLivroRoute,
   SiteContaRoute: SiteContaRoute,
   SiteCriarRoute: SiteCriarRoute,
   SiteJogo7ErrosRoute: SiteJogo7ErrosRoute,
