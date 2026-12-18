@@ -120,7 +120,7 @@ function Home() {
                   ) : (
                     <Link to="/livros" className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
                   )}
-                  <Link to="/comprar-livro" className="btn btn-outline lift">Comprar o livro</Link>
+                  <Link to="/livro" className="btn btn-outline lift">Comprar o livro</Link>
                 </div>
               </div>
               {mainBook && (
