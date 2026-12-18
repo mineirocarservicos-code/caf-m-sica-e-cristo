@@ -103,7 +103,7 @@ function pageText(content: { items: { str?: string; hasEOL?: boolean; transform?
     .filter((it) => it.str.length > 0);
   const rows: { y: number; items: typeof positioned }[] = [];
   for (const item of positioned) {
-    let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 2.5);
+    let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 7);
     if (!row) {
       row = { y: item.y, items: [] };
       rows.push(row);
