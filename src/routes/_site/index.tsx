@@ -4,8 +4,8 @@ import { ArrowRight, BookMarked, BookOpen, BookOpenText, Clapperboard, Disc3, Li
 import { useState, type ReactNode } from "react";
 import { QuizChooser } from "@/components/site/QuizChooser";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
-import { listLatestBooks, listSections } from "@/lib/books";
-import { BookMockup } from "@/components/site/BooksCarousel";
+import { listBooks, listSections } from "@/lib/books";
+import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
 import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
 import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_site/")({
       safe(listBanners()),
       safe(listTopSongs(10)),
       safe(listPlaylistCards()),
-      safe(listLatestBooks(10)),
+      safe(listBooks()),
       safe(listSections()),
     ]);
     return { banners, top, playlists, books, sections };
@@ -39,7 +39,7 @@ function Home() {
   const banners = useQuery({ queryKey: ["banners"], queryFn: listBanners, initialData: initial.banners ?? undefined });
   const top = useQuery({ queryKey: ["top-songs"], queryFn: () => listTopSongs(10), initialData: initial.top ?? undefined });
   const playlists = useQuery({ queryKey: ["playlist-cards"], queryFn: listPlaylistCards, initialData: initial.playlists ?? undefined });
-  const books = useQuery({ queryKey: ["latest-books"], queryFn: () => listLatestBooks(10), initialData: initial.books ?? undefined });
+  const books = useQuery({ queryKey: ["books"], queryFn: () => listBooks(), initialData: initial.books ?? undefined });
   const sections = useQuery({ queryKey: ["book-sections"], queryFn: listSections, initialData: initial.sections ?? undefined });
 
   const libraryId = sections.data?.find((s) => s.slug === "biblioteca")?.id;
@@ -101,43 +101,40 @@ function Home() {
         </div>
       </section>
 
-      {/* 4. Biblioteca */}
-      <section className="band-sand py-16 sm:py-24">
-        <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-          <div className="band-graphite book-feature rise overflow-hidden rounded-3xl p-6 shadow-[0_30px_60px_-30px_rgba(40,25,10,.8)] sm:p-12" style={{ background: "linear-gradient(135deg,#4a3120,#1a110b)" }}>
-            <div className="flex items-center gap-5 sm:gap-14">
-              <div className="min-w-0 flex-1">
-                <p className="kicker">O livro</p>
-                <h3 className="mt-2 text-[1.7rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-                  Conheça o livro <span className="text-[var(--brand-strong)]">Café, Música e Cristo</span>
-                </h3>
-                <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-lg">
-                  Para ler e também ouvir: cada capítulo nasce de uma música autoral.
-                </p>
-                <div className="mt-6 flex flex-col items-start gap-3">
-                  {mainBook ? (
-                    <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
-                  ) : (
-                    <Link to="/livros" className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
-                  )}
-                  <Link to="/livro" className="btn btn-outline lift">Comprar o livro</Link>
-                </div>
+      {/* Biblioteca: livros publicados, organizados pelas categorias cadastradas no painel */}
+      {!!bookList.length && (
+        <section className="band-sand py-16 sm:py-24">
+          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
+            <div className="rise mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="kicker">Biblioteca</p>
+                <h2 className="display mt-2 text-4xl font-semibold tracking-tight sm:text-6xl">Livros para sua caminhada</h2>
+                <p className="mt-3 max-w-xl text-[var(--text-muted)]">Escolha uma leitura, pegue seu café e aproveite este momento.</p>
               </div>
-              {mainBook && (
-                <Link
-                  to="/ler/$slug"
-                  params={{ slug: mainBook.slug }}
-                  aria-label={`Abrir ${mainBook.title}`}
-                  className="w-[34%] max-w-[240px] shrink-0 -rotate-3 transition duration-500 hover:rotate-0"
-                >
-                  <BookMockup book={mainBook} />
-                </Link>
-              )}
+              <Link to="/livros" className="btn btn-outline lift">Ver biblioteca completa <ArrowRight size={16} /></Link>
+            </div>
+            <div className="space-y-10">
+              {sections.data?.map((section) => {
+                const categoryBooks = bookList.filter((book) => book.section_id === section.id && book.page_count > 0);
+                return categoryBooks.length ? (
+                  <div key={section.id}>
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <h3 className="display text-2xl font-semibold">{section.title}</h3>
+                      <Link to="/livros" className="section-link">Ver todos</Link>
+                    </div>
+                    <BooksCarousel books={categoryBooks} />
+                  </div>
+                ) : null;
+              })}
+              {(() => {
+                const known = new Set((sections.data ?? []).map((section) => section.id));
+                const otherBooks = bookList.filter((book) => !book.section_id || !known.has(book.section_id));
+                return otherBooks.length ? <div><h3 className="display mb-3 text-2xl font-semibold">Outros livros</h3><BooksCarousel books={otherBooks} /></div> : null;
+              })()}
             </div>
           </div>
-
-        </div>
-      </section>
+        </section>
+      )}
       {/* Versículo do dia: cartão com o versículo e o botão de compartilhar */}
       <section className="band-graphite py-12 sm:py-16">
         <div className="mx-auto max-w-[640px] px-5 sm:px-8">
