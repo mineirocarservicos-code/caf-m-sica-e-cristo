@@ -92,19 +92,27 @@ export async function pdfToImages(
 
 /** Junta os pedaços de texto da página em linhas legíveis. */
 function pageText(content: { items: { str?: string; hasEOL?: boolean; transform?: number[] }[] }) {
-  let out = "";
-  let lastY: number | null = null;
-  for (const it of content.items) {
-    const str = it.str ?? "";
-    const y = it.transform?.[5] ?? null;
-    if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && !out.endsWith("\n")) out += "\n";
-    out += str;
-    if (it.hasEOL) out += "\n";
-    if (y !== null) lastY = y;
+  // PDF.js pode devolver fragmentos fora da ordem visual. Agrupa por Y
+  // e ordena cada linha da esquerda para a direita.
+  const positioned = content.items
+    .map((it) => ({
+      str: (it.str ?? "").replace(/\s+/g, " ").trim(),
+      x: it.transform?.[4] ?? 0,
+      y: it.transform?.[5] ?? 0,
+    }))
+    .filter((it) => it.str.length > 0);
+  const rows: { y: number; items: typeof positioned }[] = [];
+  for (const item of positioned) {
+    let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 2.5);
+    if (!row) {
+      row = { y: item.y, items: [] };
+      rows.push(row);
+    }
+    row.items.push(item);
   }
-  return out
-    .replace(/[ \t]+/g, " ")
-    .replace(/ *\n */g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return rows
+    .sort((a, b) => b.y - a.y)
+    .map((row) => row.items.sort((a, b) => a.x - b.x).map((it) => it.str).join(" ").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
 }
