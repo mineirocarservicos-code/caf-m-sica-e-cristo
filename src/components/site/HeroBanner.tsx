@@ -47,7 +47,7 @@ function BannerSlide({ banner }: { banner: Banner }) {
   const image = fileUrl("covers", banner.image_path);
   const go = () => {
     if (!banner.link_url) return;
-    if (/^https?:\\/\\//.test(banner.link_url)) window.open(banner.link_url, "_blank", "noopener");
+    if (banner.link_url.startsWith("http://") || banner.link_url.startsWith("https://")) window.open(banner.link_url, "_blank", "noopener");
     else void navigate({ href: banner.link_url });
   };
   const buy = () => {
