@@ -14,6 +14,7 @@ export type Book = {
   page_width: number | null;
   page_height: number | null;
   pages_dir: string | null;
+  cover_path?: string | null;
   toc?: TocEntry[] | null;
   text_path?: string | null;
   /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */
@@ -119,6 +120,16 @@ export async function pageUrls(book: Book): Promise<string[]> {
   const { data, error } = await db().storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
   if (error || !data) return paths.map((p) => `/f/${BUCKET}/${p}`);
   return data.map((d, i) => d.signedUrl || `/f/${BUCKET}/${paths[i]}`);
+}
+
+export async function uploadBookCover(bookId: string, file: File): Promise<string> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `livros/${bookId}/capa.${ext}`;
+  const { error } = await db().storage.from(BUCKET).upload(path, file, {
+    upsert: true, contentType: file.type || "image/jpeg", cacheControl: "31536000",
+  });
+  if (error) throw new Error(error.message);
+  return path;
 }
 
 export async function uploadPage(dir: string, n: number, blob: Blob) {
@@ -313,7 +324,7 @@ export function textToToc(text: string): TocEntry[] {
 
 /** Capa (página 1) para listas. */
 export function coverPath(book: Book) {
-  return book.pages_dir && book.page_count ? pageFile(book.pages_dir, 1) : null;
+  return book.cover_path || (book.pages_dir && book.page_count ? pageFile(book.pages_dir, 1) : null);
 }
 
 export function slugify(s: string) {
