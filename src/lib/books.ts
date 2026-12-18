@@ -317,18 +317,17 @@ export function tocToText(toc: TocEntry[] | null | undefined) {
   return (toc ?? []).map((e) => `${e.page} - ${e.label ? `${e.label} · ` : ""}${e.title}`).join("\n");
 }
 export function textToToc(text: string): TocEntry[] {
-  return text
-    .split("\n")
-    .map((l) => l.trim())
-    .map((l) => l.match(/^(\d{1,4})\s*[-–|:.]\s*(.+)$/))
-    .filter((m): m is RegExpMatchArray => !!m)
-    .map((m) => {
-      const [label, ...rest] = m[2]!.split(" · ");
-      return rest.length
-        ? { page: Number(m[1]), label: label!.trim(), title: rest.join(" · ").trim() }
-        : { page: Number(m[1]), title: m[2]!.trim() };
-    })
-    .sort((a, b) => a.page - b.page);
+  const out: TocEntry[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith("# ")) { out.push({ page: 1, title: line.slice(2).trim(), section: true }); continue; }
+    const match = line.match(/^(\d{1,4})\s*[-–|:.]\s*(.+)$/);
+    if (!match) continue;
+    const [label, ...rest] = match[2]!.split(" · ");
+    out.push(rest.length ? { page: Number(match[1]), label: label!.trim(), title: rest.join(" · ").trim() } : { page: Number(match[1]), title: match[2]!.trim() });
+  }
+  return out;
 }
 
 /** Capa (página 1) para listas. */
