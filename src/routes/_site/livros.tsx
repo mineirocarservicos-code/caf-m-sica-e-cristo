@@ -7,7 +7,7 @@ import { BooksCarousel } from "@/components/site/BooksCarousel";
 import { pageMeta, safe } from "@/lib/ssr";
 import { ErrorState } from "@/components/site/States";
 
-const ROW_SIZE = 5;
+const ROW_SIZE = 3;
 
 export const Route = createFileRoute("/_site/livros")({
   loader: async () => ({ books: await safe(listBooks()), sections: await safe(listSections()) }),
@@ -43,7 +43,7 @@ function Livros() {
   const activeId = tabs.some((t) => t.id === picked) ? picked : "todos";
   const shown =
     activeId === "todos" ? all : all.filter((b) => (activeId === "outros" ? orphans.includes(b) : b.section_id === activeId));
-  // fileiras de 5 livros, cada uma um carrossel da direita para a esquerda
+  // grupos de três livros, empilhados verticalmente em cada página do carrossel
   const rows: Book[][] = [];
   for (let i = 0; i < shown.length; i += ROW_SIZE) rows.push(shown.slice(i, i + ROW_SIZE));
 
