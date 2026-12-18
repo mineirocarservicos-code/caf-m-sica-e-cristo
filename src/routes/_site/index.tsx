@@ -114,12 +114,13 @@ function Home() {
                 <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-lg">
                   Para ler e também ouvir: cada capítulo nasce de uma música autoral.
                 </p>
-                <div className="mt-6 flex flex-wrap gap-3">
+                <div className="mt-6 flex flex-col items-start gap-3">
                   {mainBook ? (
                     <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
                   ) : (
                     <Link to="/livros" className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
                   )}
+                  <Link to="/comprar-livro" className="btn btn-outline lift">Comprar o livro</Link>
                 </div>
               </div>
               {mainBook && (
