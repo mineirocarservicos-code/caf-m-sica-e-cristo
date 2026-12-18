@@ -5,9 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   coverPath,
   deleteBook,
-  detectToc,
   listBooks,
-  loadTexts,
   removeDir,
   saveBook,
   slugify,
@@ -135,7 +133,6 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
-  const [rebuildingToc, setRebuildingToc] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -158,7 +155,7 @@ function BookForm({
         access,
         section_id: sectionId || (sectionsQ.data?.[0]?.id ?? null),
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
-        ...(book && !file ? { toc: textToToc(tocText) } : {}),
+        toc: textToToc(tocText),
       });
 
       if (coverFile) {
@@ -195,16 +192,13 @@ function BookForm({
         await Promise.all(pending);
         const old = saved.pages_dir;
         const text_path = await uploadTexts(dir, texts);
-        const toc = detectToc(texts);
         saved = await saveBook(saved.id, {
           pages_dir: dir,
           page_count: info.pages,
           page_width: info.width,
           page_height: info.height,
           text_path,
-          toc,
         });
-        setTocText(tocToText(toc));
         if (old && old !== dir) void removeDir(old).catch(() => undefined);
         setFile(null);
       }
@@ -216,26 +210,6 @@ function BookForm({
       setBusy(false);
       setProgress(null);
       abortRef.current = null;
-    }
-  };
-
-  const rebuildToc = async () => {
-    if (!book?.text_path) return;
-    setRebuildingToc(true);
-    setMsg(null);
-    try {
-      const texts = await loadTexts(book);
-      if (!texts.length) throw new Error("Não consegui ler o texto salvo deste PDF. Envie o PDF novamente para reconstruir o sumário.");
-      const toc = detectToc(texts);
-      if (!toc.length) throw new Error("Não encontrei o sumário impresso no texto deste PDF.");
-      const saved = await saveBook(book.id, { toc });
-      setTocText(tocToText(toc));
-      setMsg({ ok: true, text: `Sumário reconstruído: ${toc.filter((e) => !e.section).length} itens encontrados.` });
-      onSaved(saved);
-    } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível reconstruir o sumário." });
-    } finally {
-      setRebuildingToc(false);
     }
   };
 
@@ -310,29 +284,19 @@ function BookForm({
         />
       </label>
 
-      {book?.text_path && (
-        <button type="button" onClick={() => void rebuildToc()} disabled={busy || rebuildingToc}
-          className="w-full rounded-xl border border-[var(--coffee)] px-4 py-3 text-left text-sm font-semibold text-[var(--coffee)] disabled:opacity-50">
-          {rebuildingToc ? "Reconstruindo sumário…" : "Reconstruir sumário a partir do PDF já enviado"}
-          <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">Lê novamente a folha de sumário e atualiza os itens do menu digital, sem reenviar as páginas.</span>
-        </button>
-      )}
-      {book && (
-        <label className="block text-sm font-semibold">
-          Sumário (uma linha por item: página - Capítulo N · nome)
+      <label className="block text-sm font-semibold">
+          Sumário digital (cadastre exatamente na ordem do sumário impresso)
           <textarea
             value={tocText}
             onChange={(e) => setTocText(e.target.value)}
             rows={6}
-            placeholder={"12 - Capítulo 1 · Lavo a minha rede\n20 - Capítulo 2 · Escuto a voz"}
+            placeholder={"5 - Capítulo 1 · Me entrego a ti\n9 - Capítulo 2 · Escuto a voz\n# Cafés especiais\n175 - Um café para recomeçar\n185 - Um café com gratidão"}
             className={`${input} font-mono text-xs`}
           />
           <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
-            Ao enviar um PDF, o sistema lê a folha de sumário impressa e mantém os títulos e a ordem originais. Se algo ficar
-            errado, corrija aqui e salve. A página é a do leitor (capa = 1).
+            Digite ou cole os itens da própria página de sumário, um por linha, na ordem exata. Use “página - Capítulo N · título”. Para cabeçalhos como “Cafés especiais”, comece a linha com #. O PDF não será usado para inventar títulos. A página é a do leitor (capa = 1).
           </span>
         </label>
-      )}
 
       {book && book.page_count > 0 && !book.text_path && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
