@@ -234,15 +234,14 @@ function BookForm({
     let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
       const urls = await pageUrls(book);
-      const storedTexts = book.text_path ? await loadTexts(book) : Array.from({ length: book.page_count }, () => "");
       worker = await createWorker("por");
       let summaryIndex = -1;
-      let summaryText = "";
+      const ocrTexts: string[] = Array.from({ length: book.page_count }, () => "");
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("Não foi possível preparar a leitura das páginas.");
       for (let i = 0; i < urls.length; i++) {
-        setTocProgress(`Procurando a página SUMÁRIO: ${i + 1} de ${urls.length}`);
+        setTocProgress(`Lendo o PDF com reconhecimento de texto: ${i + 1} de ${urls.length} páginas…`);
         const image = new Image();
         image.crossOrigin = "anonymous";
         image.src = urls[i]!;
@@ -250,21 +249,17 @@ function BookForm({
           image.onload = () => resolve();
           image.onerror = () => reject(new Error(`Não consegui abrir a página ${i + 1} armazenada.`));
         });
-        const scale = Math.min(1, 650 / image.naturalWidth);
+        const scale = Math.min(1, 1000 / image.naturalWidth);
         canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
         canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
         const result = await worker.recognize(canvas);
-        if (/sum[aá]rio/i.test(result.data.text)) {
-          summaryIndex = i;
-          summaryText = result.data.text;
-          break;
-        }
+        ocrTexts[i] = result.data.text;
+        if (summaryIndex < 0 && /sum[aá]rio/i.test(result.data.text)) summaryIndex = i;
       }
       if (summaryIndex < 0) throw new Error("Não encontrei a página SUMÁRIO nas páginas já armazenadas. Nenhum PDF foi reenviado.");
-      setTocProgress("Convertendo os itens do sumário em links…");
-      const allTexts = Array.from({ length: book.page_count }, (_, i) => i === summaryIndex ? summaryText : storedTexts[i] ?? "");
-      const entries = detectToc(allTexts);
+      setTocProgress("Montando os links com base nas páginas reconhecidas…");
+      const entries = detectToc(ocrTexts);
       if (!entries.length) throw new Error("A página SUMÁRIO foi localizada, mas os itens não puderam ser reconhecidos com segurança. Nenhum menu incompleto foi salvo.");
       const updated = await saveBook(book.id, { toc: entries });
       setTocText(tocToText(entries));
