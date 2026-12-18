@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { detectToc, getBookBySlug, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
+import { getBookBySlug, pageUrls, type TocEntry } from "@/lib/books";
 import { songSlugFromPage } from "@/lib/qrScan";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
@@ -93,20 +93,8 @@ function Ler() {
   const [mode, setMode] = useDefaultMode();
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
-  // sumário: lido da página SUMÁRIO do próprio livro (igual ao impresso)
-  const textsQ = useQuery({
-    queryKey: ["book-texts", book?.id, book?.text_path],
-    queryFn: () => loadTexts(book!),
-    enabled: !!book?.text_path,
-    staleTime: 60 * 60 * 1000,
-  });
-  const toc = useMemo(() => {
-    const stored = book?.toc ?? [];
-    const fromBook = textsQ.data?.length ? detectToc(textsQ.data) : [];
-    // Quando o texto do próprio livro está disponível, o sumário impresso
-    // é a fonte principal; o cadastro antigo só serve como fallback.
-    return fromBook.length ? fromBook : stored;
-  }, [book?.toc, textsQ.data]);
+  // O menu usa exclusivamente a transcrição da página SUMÁRIO salva no cadastro.
+  const toc = book?.toc ?? [];
 
   // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo
   const shownUrls = useMemo(() => {
