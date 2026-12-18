@@ -103,7 +103,9 @@ function Ler() {
   const toc = useMemo(() => {
     const stored = book?.toc ?? [];
     const fromBook = textsQ.data?.length ? detectToc(textsQ.data) : [];
-    return fromBook.length > stored.length ? fromBook : stored;
+    // Quando o texto do próprio livro está disponível, o sumário impresso
+    // é a fonte principal; o cadastro antigo só serve como fallback.
+    return fromBook.length ? fromBook : stored;
   }, [book?.toc, textsQ.data]);
 
   // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo
