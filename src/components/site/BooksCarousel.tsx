@@ -40,7 +40,7 @@ export function BooksCarousel({ books }: { books: Book[] }) {
           <div key={page[0]?.id ?? index} className="w-full shrink-0 snap-start px-1 py-2">
             <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-6">
               {page.map((book) => {
-                const cover = book.slug === "cafe-musica-e-cristo" ? "/capas/capa-cafe-musica-e-cristo.jpg" : fileUrl("covers", coverPath(book));
+                const cover = fileUrl("covers", coverPath(book));
                 return (
                   <Link key={book.id} to="/ler/$slug" params={{ slug: book.slug }} className="group min-w-0">
                     <div className="relative mx-auto w-full max-w-[148px]">
