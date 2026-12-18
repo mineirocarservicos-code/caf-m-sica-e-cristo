@@ -4,6 +4,7 @@ import { BookOpen, ExternalLink, FileUp, Loader2, Pencil, Plus, Save, Trash2, X 
 import { useRef, useState, type FormEvent } from "react";
 import {
   coverPath,
+  detectToc,
   deleteBook,
   listBooks,
   removeDir,
@@ -192,7 +193,12 @@ function BookForm({
         await Promise.all(pending);
         const old = saved.pages_dir;
         const text_path = await uploadTexts(dir, texts);
+        const extractedToc = detectToc(texts);
+        if (!extractedToc.length) {
+          throw new Error("Não consegui ler a página SUMÁRIO deste PDF. O upload foi interrompido para não publicar um menu incompleto.");
+        }
         saved = await saveBook(saved.id, {
+          toc: extractedToc,
           pages_dir: dir,
           page_count: info.pages,
           page_width: info.width,
