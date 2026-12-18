@@ -401,7 +401,7 @@ function TocSheet({
   onPick: (page: number) => void;
   onClose: () => void;
 }) {
-  const items = [{ page: 1, title: "Capa", label: null } as TocEntry, ...toc.filter((e) => e.page > 1)];
+  const items = [{ page: 1, title: "Capa", label: null } as TocEntry, ...toc.filter((e) => e.section || e.page > 1)];
   const active = items.reduce((a, e, i) => (!e.section && e.page <= current ? i : a), 0);
   const activeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
