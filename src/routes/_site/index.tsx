@@ -175,7 +175,7 @@ function Home() {
       <section className="band-gray py-10 sm:py-14">
         <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
           <p className="kicker">Descubra</p>
-          <h2 className="display rise mt-1 text-2xl font-semibold tracking-tight sm:text-4xl">Explore a plataforma</h2>
+          <h2 className="display rise mt-1 text-2xl font-semibold tracking-tight sm:text-4xl">Descubra tudo que tem neste aplicativo</h2>
           <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
             <Tile to="/biblia" icon={<BookMarked size={18} />} title="Bíblia online" text="Leia, pesquise e marque onde parou." />
             <Tile to="/versiculo-do-dia" icon={<Sparkles size={18} />} title="Versículo do dia" text="Leitura rápida para começar o dia." />
