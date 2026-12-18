@@ -7,6 +7,7 @@ import {
   deleteBook,
   detectToc,
   listBooks,
+  loadTexts,
   removeDir,
   saveBook,
   slugify,
@@ -134,6 +135,7 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [rebuildingToc, setRebuildingToc] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -217,6 +219,26 @@ function BookForm({
     }
   };
 
+  const rebuildToc = async () => {
+    if (!book?.text_path) return;
+    setRebuildingToc(true);
+    setMsg(null);
+    try {
+      const texts = await loadTexts(book);
+      if (!texts.length) throw new Error("Não consegui ler o texto salvo deste PDF. Envie o PDF novamente para reconstruir o sumário.");
+      const toc = detectToc(texts);
+      if (!toc.length) throw new Error("Não encontrei o sumário impresso no texto deste PDF.");
+      const saved = await saveBook(book.id, { toc });
+      setTocText(tocToText(toc));
+      setMsg({ ok: true, text: `Sumário reconstruído: ${toc.filter((e) => !e.section).length} itens encontrados.` });
+      onSaved(saved);
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível reconstruir o sumário." });
+    } finally {
+      setRebuildingToc(false);
+    }
+  };
+
   const remove = async () => {
     if (!book || !window.confirm(`Excluir o livro "${book.title}"?`)) return;
     setBusy(true);
@@ -288,6 +310,13 @@ function BookForm({
         />
       </label>
 
+      {book?.text_path && (
+        <button type="button" onClick={() => void rebuildToc()} disabled={busy || rebuildingToc}
+          className="w-full rounded-xl border border-[var(--coffee)] px-4 py-3 text-left text-sm font-semibold text-[var(--coffee)] disabled:opacity-50">
+          {rebuildingToc ? "Reconstruindo sumário…" : "Reconstruir sumário a partir do PDF já enviado"}
+          <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">Lê novamente a folha de sumário e atualiza os itens do menu digital, sem reenviar as páginas.</span>
+        </button>
+      )}
       {book && (
         <label className="block text-sm font-semibold">
           Sumário (uma linha por item: página - Capítulo N · nome)
