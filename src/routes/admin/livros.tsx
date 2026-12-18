@@ -7,6 +7,7 @@ import {
   detectToc,
   deleteBook,
   loadTexts,
+  pageUrls,
   listBooks,
   removeDir,
   saveBook,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
 import { pdfToImages } from "@/lib/pdfPages";
+import { createWorker } from "tesseract.js";
 import { AdminModal } from "@/components/admin/AdminModal";
 import { BookSections } from "@/components/admin/BookSections";
 import { listSections } from "@/lib/books";
@@ -136,6 +138,7 @@ function BookForm({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const [tocProgress, setTocProgress] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -221,26 +224,58 @@ function BookForm({
   };
 
   const createToc = async () => {
-    if (!book?.text_path) {
-      setMsg({ ok: false, text: "Este livro não tem o texto extraído salvo. É necessário gerar esse conteúdo a partir das páginas já armazenadas." });
+    if (!book?.pages_dir || !book.page_count) {
+      setMsg({ ok: false, text: "Este livro ainda não tem páginas armazenadas para ler." });
       return;
     }
     setBusy(true);
     setMsg(null);
+    setTocProgress("Preparando leitura das páginas armazenadas…");
+    let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
-      const texts = await loadTexts(book);
-      const entries = detectToc(texts);
-      if (!entries.length) {
-        throw new Error("Não encontrei um sumário legível nos dados já armazenados. Nenhum arquivo foi reenviado ou alterado.");
+      const urls = await pageUrls(book);
+      const storedTexts = book.text_path ? await loadTexts(book) : Array.from({ length: book.page_count }, () => "");
+      worker = await createWorker("por");
+      let summaryIndex = -1;
+      let summaryText = "";
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Não foi possível preparar a leitura das páginas.");
+      for (let i = 0; i < urls.length; i++) {
+        setTocProgress(`Procurando a página SUMÁRIO: ${i + 1} de ${urls.length}`);
+        const image = new Image();
+        image.crossOrigin = "anonymous";
+        image.src = urls[i]!;
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error(`Não consegui abrir a página ${i + 1} armazenada.`));
+        });
+        const scale = Math.min(1, 650 / image.naturalWidth);
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const result = await worker.recognize(canvas);
+        if (/sum[aá]rio/i.test(result.data.text)) {
+          summaryIndex = i;
+          summaryText = result.data.text;
+          break;
+        }
       }
+      if (summaryIndex < 0) throw new Error("Não encontrei a página SUMÁRIO nas páginas já armazenadas. Nenhum PDF foi reenviado.");
+      setTocProgress("Convertendo os itens do sumário em links…");
+      const allTexts = Array.from({ length: book.page_count }, (_, i) => i === summaryIndex ? summaryText : storedTexts[i] ?? "");
+      const entries = detectToc(allTexts);
+      if (!entries.length) throw new Error("A página SUMÁRIO foi localizada, mas os itens não puderam ser reconhecidos com segurança. Nenhum menu incompleto foi salvo.");
       const updated = await saveBook(book.id, { toc: entries });
       setTocText(tocToText(entries));
-      setMsg({ ok: true, text: `Sumário criado com ${entries.length} itens a partir do conteúdo já armazenado.` });
+      setMsg({ ok: true, text: `Sumário criado a partir da página ${summaryIndex + 1}: ${entries.length} links.` });
       onSaved(updated);
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível criar o sumário." });
     } finally {
+      if (worker) await worker.terminate();
       setBusy(false);
+      setTocProgress(null);
     }
   };
 
