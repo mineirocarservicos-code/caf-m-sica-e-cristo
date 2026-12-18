@@ -18,8 +18,13 @@ export function BookMockup({ book, className = "" }: { book: Book; className?: s
 /** Carrossel manual em páginas de seis livros: três por linha, duas linhas. */
 export function BooksCarousel({ books }: { books: Book[] }) {
   const track = useRef<HTMLDivElement | null>(null);
+  const orderedBooks = [...books].sort((a, b) => {
+    const aMain = a.slug === "cafe-musica-e-cristo" ? 0 : 1;
+    const bMain = b.slug === "cafe-musica-e-cristo" ? 0 : 1;
+    return aMain - bMain;
+  });
   const pages: Book[][] = [];
-  for (let i = 0; i < books.length; i += 6) pages.push(books.slice(i, i + 6));
+  for (let i = 0; i < orderedBooks.length; i += 6) pages.push(orderedBooks.slice(i, i + 6));
 
   if (!books.length) return null;
   const move = (direction: -1 | 1) => {
@@ -35,14 +40,18 @@ export function BooksCarousel({ books }: { books: Book[] }) {
           <div key={page[0]?.id ?? index} className="w-full shrink-0 snap-start px-1 py-2">
             <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-6">
               {page.map((book) => {
-                const cover = fileUrl("covers", coverPath(book));
+                const cover = book.slug === "cafe-musica-e-cristo" ? "/capas/capa-cafe-musica-e-cristo.jpg" : fileUrl("covers", coverPath(book));
                 return (
                   <Link key={book.id} to="/ler/$slug" params={{ slug: book.slug }} className="group min-w-0">
                     <div className="relative mx-auto w-full max-w-[148px]">
                       <div className="relative aspect-[148/210] overflow-hidden rounded-[2px_6px_6px_2px] bg-[var(--surface-2)] shadow-[0_10px_20px_-10px_rgba(0,0,0,.65),3px_0_0_-2px_#e9e2d6] transition-transform duration-200 group-hover:-translate-y-1">
                         {cover ? <img src={cover} alt={book.title} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><BookOpen size={24} className="text-[var(--brand)]" /></span>}
                         <span className="absolute inset-y-0 left-0 w-[7%] bg-gradient-to-r from-black/40 via-white/10 to-transparent" />
-                        {book.access === "pro" && <span className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow" aria-label="Livro PRO"><Crown size={13} /></span>}
+                        {book.access === "pro" ? (
+                          <span className="absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-amber-400 text-amber-950 shadow" aria-label="Livro PRO"><Crown size={13} /></span>
+                        ) : book.access === "free" ? (
+                          <span className="absolute right-1.5 top-1.5 rounded-full bg-emerald-600 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-white shadow">Grátis</span>
+                        ) : null}
                       </div>
                     </div>
                     <p className="mx-auto mt-2 max-w-[148px] line-clamp-2 text-center text-xs font-semibold leading-tight">{book.title}</p>
