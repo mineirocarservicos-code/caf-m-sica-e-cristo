@@ -26,7 +26,7 @@ export function pageMeta(opts: { title?: string; description?: string; image?: s
     ? opts.image.startsWith("http")
       ? opts.image
       : `${SITE_ORIGIN}${opts.image}`
-    : `${SITE_ORIGIN}/icons/icon-512.png`;
+    : `${SITE_ORIGIN}/og-cafe-musica.svg`;
   const meta: Record<string, string>[] = [
     { title },
     { name: "description", content: description },
