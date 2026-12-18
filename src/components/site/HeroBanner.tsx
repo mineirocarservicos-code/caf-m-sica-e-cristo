@@ -46,9 +46,7 @@ function BannerSlide({ banner }: { banner: Banner }) {
   const navigate = useNavigate();
   const image = fileUrl("covers", banner.image_path);
   const go = () => {
-    if (!banner.link_url) return;
-    if (/^https?:\/\//.test(banner.link_url)) window.open(banner.link_url, "_blank", "noopener");
-    else void navigate({ href: banner.link_url });
+    void navigate({ href: "/comprar-livro" });
   };
   return (
     <div className="relative h-full min-h-[260px] overflow-hidden rounded-2xl bg-[var(--surface-3)] sm:min-h-[340px]">
@@ -61,15 +59,13 @@ function BannerSlide({ banner }: { banner: Banner }) {
           {banner.title}
         </h2>
         {banner.subtitle && <p className="mt-3 text-base text-white/85 sm:text-lg">{banner.subtitle}</p>}
-        {banner.link_url && (
-          <button
+        <button
             type="button"
             onClick={go}
             className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[var(--brand)] px-7 py-3 font-bold text-[var(--brand-ink)] transition hover:scale-[1.03] hover:bg-[var(--brand-strong)]"
           >
-            {banner.button_label || "Saiba mais"}
+            Comprar o livro
           </button>
-        )}
       </div>
     </div>
   );
