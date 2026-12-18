@@ -6,6 +6,8 @@ import {
   coverPath,
   detectToc,
   deleteBook,
+  detectToc,
+  loadTexts,
   listBooks,
   removeDir,
   saveBook,
@@ -219,6 +221,30 @@ function BookForm({
     }
   };
 
+  const createToc = async () => {
+    if (!book?.text_path) {
+      setMsg({ ok: false, text: "Este livro não tem o texto extraído salvo. É necessário gerar esse conteúdo a partir das páginas já armazenadas." });
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const texts = await loadTexts(book);
+      const entries = detectToc(texts);
+      if (!entries.length) {
+        throw new Error("Não encontrei um sumário legível nos dados já armazenados. Nenhum arquivo foi reenviado ou alterado.");
+      }
+      const updated = await saveBook(book.id, { toc: entries });
+      setTocText(tocToText(entries));
+      setMsg({ ok: true, text: `Sumário criado com ${entries.length} itens a partir do conteúdo já armazenado.` });
+      onSaved(updated);
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível criar o sumário." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const remove = async () => {
     if (!book || !window.confirm(`Excluir o livro "${book.title}"?`)) return;
     setBusy(true);
@@ -290,8 +316,16 @@ function BookForm({
         />
       </label>
 
-      <label className="block text-sm font-semibold">
-          Sumário digital (cadastre exatamente na ordem do sumário impresso)
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label className="block text-sm font-semibold">Sumário digital</label>
+          {book?.text_path && (
+            <button type="button" onClick={createToc} disabled={busy} className="btn btn-outline btn-sm">
+              {busy ? <Loader2 size={15} className="animate-spin" /> : <Pencil size={15} />}
+              Criar sumário
+            </button>
+          )}
+        </div>
           <textarea
             value={tocText}
             onChange={(e) => setTocText(e.target.value)}
@@ -302,7 +336,7 @@ function BookForm({
           <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
             Digite ou cole os itens da própria página de sumário, um por linha, na ordem exata. Use “página - Capítulo N · título”. Para cabeçalhos como “Cafés especiais”, comece a linha com #. O PDF não será usado para inventar títulos. A página é a do leitor (capa = 1).
           </span>
-        </label>
+      </div>
 
       {book && book.page_count > 0 && !book.text_path && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
