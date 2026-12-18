@@ -402,7 +402,7 @@ function TocSheet({
   onClose: () => void;
 }) {
   const items = [{ page: 1, title: "Capa", label: null } as TocEntry, ...toc.filter((e) => e.page > 1)];
-  const active = items.reduce((a, e, i) => (e.page <= current ? i : a), 0);
+  const active = items.reduce((a, e, i) => (!e.section && e.page <= current ? i : a), 0);
   const activeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: "center" });
@@ -439,24 +439,22 @@ function TocSheet({
         <ul className="min-h-0 flex-1 overflow-y-auto px-3">
           {items.map((e, i) => (
             <li key={`${e.page}-${i}`}>
-              <button
-                ref={i === active ? activeRef : undefined}
-                type="button"
-                onClick={() => onPick(e.page)}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[var(--on)]/5 ${
-                  i === active ? "bg-[var(--brand)]/15" : ""
-                }`}
-              >
-                <span className="min-w-0 flex-1">
-                  {e.label && (
-                    <span className="block text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">
-                      {e.label}
-                    </span>
-                  )}
-                  <span className="block truncate font-semibold">{e.title}</span>
-                </span>
-                <span className="shrink-0 text-sm tabular-nums text-[var(--text-muted)]">{e.page}</span>
-              </button>
+              {e.section ? (
+                <div className="px-3 pb-1 pt-4 text-xs font-extrabold uppercase tracking-widest text-[var(--brand)]">{e.title}</div>
+              ) : (
+                <button
+                  ref={i === active ? activeRef : undefined}
+                  type="button"
+                  onClick={() => onPick(e.page)}
+                  className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-[var(--on)]/5 ${i === active ? "bg-[var(--brand)]/15" : ""}`}
+                >
+                  <span className="min-w-0 flex-1">
+                    {e.label && <span className="block text-[11px] font-bold uppercase tracking-widest text-[var(--brand)]">{e.label}</span>}
+                    <span className="block font-semibold">{e.title}</span>
+                  </span>
+                  <span className="shrink-0 text-sm tabular-nums text-[var(--text-muted)]">{e.page}</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>
