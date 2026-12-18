@@ -46,6 +46,11 @@ function BannerSlide({ banner }: { banner: Banner }) {
   const navigate = useNavigate();
   const image = fileUrl("covers", banner.image_path);
   const go = () => {
+    if (!banner.link_url) return;
+    if (/^https?:\\/\\//.test(banner.link_url)) window.open(banner.link_url, "_blank", "noopener");
+    else void navigate({ href: banner.link_url });
+  };
+  const buy = () => {
     void navigate({ href: "/comprar-livro" });
   };
   return (
@@ -59,13 +64,24 @@ function BannerSlide({ banner }: { banner: Banner }) {
           {banner.title}
         </h2>
         {banner.subtitle && <p className="mt-3 text-base text-white/85 sm:text-lg">{banner.subtitle}</p>}
-        <button
+        <div className="mt-6 flex w-fit flex-col items-start gap-3">
+          {banner.link_url && (
+            <button
+              type="button"
+              onClick={go}
+              className="inline-flex w-fit items-center gap-2 rounded-full bg-[var(--brand)] px-7 py-3 font-bold text-[var(--brand-ink)] transition hover:scale-[1.03] hover:bg-[var(--brand-strong)]"
+            >
+              {banner.button_label || "Folhear o livro"}
+            </button>
+          )}
+          <button
             type="button"
-            onClick={go}
-            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[var(--brand)] px-7 py-3 font-bold text-[var(--brand-ink)] transition hover:scale-[1.03] hover:bg-[var(--brand-strong)]"
+            onClick={buy}
+            className="inline-flex w-fit items-center gap-2 rounded-full border border-white/80 bg-black/25 px-7 py-3 font-bold text-white transition hover:scale-[1.03] hover:bg-black/45"
           >
             Comprar o livro
           </button>
+        </div>
       </div>
     </div>
   );
