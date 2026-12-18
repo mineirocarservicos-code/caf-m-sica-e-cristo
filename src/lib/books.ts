@@ -222,11 +222,15 @@ function tocFromSummary(texts: string[]): TocEntry[] | null {
   const summaryPages: number[] = [];
   let started = false;
   for (let i = 0; i < texts.length; i++) {
-    const ls = lines(texts[i] ?? "");
-    if (ls.some((l) => /^sum[aá]rio$/i.test(l))) { started = true; summaryPages.push(i); continue; }
+    const raw = texts[i] ?? "";
+    const ls = lines(raw);
+    if (/sum[aá]rio/i.test(raw)) { started = true; summaryPages.push(i); continue; }
     if (!started) continue;
-    const rowCount = ls.filter((l) => /^\s*\d{1,3}\s+.+\s+\d{1,4}\s*$/.test(l) || /^.+\s+\d{1,4}\s*$/.test(l)).length;
-    if (rowCount >= 2) summaryPages.push(i); else if (ls.length) break;
+    const rowCount = ls.filter((l) =>
+      /^(?:\d{1,3}\s+)?[A-ZÀ-Ü0-9].+\s+\d{1,4}$/i.test(l.replace(/[.…·]{2,}/g, " "))
+    ).length;
+    if (rowCount >= 1) summaryPages.push(i);
+    else if (ls.length) break;
   }
   if (!summaryPages.length) return null;
   type Row = { number: number | null; title: string; printedPage: number; section?: boolean };
@@ -234,7 +238,7 @@ function tocFromSummary(texts: string[]): TocEntry[] | null {
   for (const pageIndex of summaryPages) {
     for (const raw of lines(texts[pageIndex] ?? "")) {
       const line = raw.replace(/[.…·]{2,}/g, " ").replace(/\s+/g, " ").trim();
-      if (!line || /^sum[aá]rio$/i.test(line) || /^caf[eé],?\s+m[uú]sica\s+e\s+cristo$/i.test(line)) continue;
+      if (!line || /sum[aá]rio/i.test(line) || /^caf[eé],?\s+m[uú]sica\s+e\s+cristo$/i.test(line)) continue;
       if (/^caf[eé]s?\s+especiais$/i.test(line)) { rows.push({ number: null, title: line, printedPage: 0, section: true }); continue; }
       const numbered = line.match(/^(\d{1,3})\s+(.+?)\s+(\d{1,4})$/);
       if (numbered) { rows.push({ number: Number(numbered[1]), title: numbered[2]!.trim(), printedPage: Number(numbered[3]) }); continue; }
