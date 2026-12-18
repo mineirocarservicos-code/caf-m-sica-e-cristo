@@ -6,7 +6,6 @@ import {
   coverPath,
   detectToc,
   deleteBook,
-  detectToc,
   loadTexts,
   listBooks,
   removeDir,
@@ -287,7 +286,7 @@ function BookForm({
           <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)} />
         </label>
         {(coverFile || book?.cover_path) && (
-          <img src={coverFile ? URL.createObjectURL(coverFile) : fileUrl("covers", book!.cover_path!)} alt="Prévia da capa" className="h-48 w-auto rounded-lg object-contain shadow" />
+          <img src={(coverFile ? URL.createObjectURL(coverFile) : fileUrl("covers", book?.cover_path ?? undefined)) ?? undefined} alt="Prévia da capa" className="h-48 w-auto rounded-lg object-contain shadow" />
         )}
       </div>
 
