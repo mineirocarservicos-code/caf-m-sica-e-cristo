@@ -2,7 +2,7 @@
 import { db } from "./db";
 
 /** Item do sumário: página (1 = capa). */
-export type TocEntry = { page: number; label?: string | null; title: string };
+export type TocEntry = { page: number; label?: string | null; title: string; section?: boolean };
 
 export type Book = {
   id: string;
@@ -208,102 +208,57 @@ const plain = (t: string) =>
  * comparando o número impresso com a página onde o título aparece.
  */
 function tocFromSummary(texts: string[]): TocEntry[] | null {
-  // O sumário pode ocupar mais de uma página. Reúne todas as páginas que
-  // pertencem ao bloco do sumário, em vez de considerar somente a primeira.
   const summaryPages: number[] = [];
   let started = false;
   for (let i = 0; i < texts.length; i++) {
     const ls = lines(texts[i] ?? "");
-    const hasHeading = ls.some((l) => /^sum[aá]rio$/i.test(l));
-    if (hasHeading) {
-      started = true;
-      summaryPages.push(i);
-      continue;
-    }
+    if (ls.some((l) => /^sum[aá]rio$/i.test(l))) { started = true; summaryPages.push(i); continue; }
     if (!started) continue;
-    // Uma página seguinte continua sendo sumário quando contém vários
-    // números de página ou títulos de capítulos; encerra ao chegar ao miolo.
-    const numericLines = ls.filter((l) => /^\d{1,4}$/.test(l)).length;
-    const chapterLines = ls.filter((l) => /^cap[ií]tulo\s*\d{1,3}\b/i.test(l)).length;
-    if (numericLines >= 2 || chapterLines >= 2) summaryPages.push(i);
-    else if (ls.length && !FRONT.includes(plain(ls[0]!))) break;
+    const rowCount = ls.filter((l) => /^\s*\d{1,3}\s+.+\s+\d{1,4}\s*$/.test(l) || /^.+\s+\d{1,4}\s*$/.test(l)).length;
+    if (rowCount >= 2) summaryPages.push(i); else if (ls.length) break;
   }
   if (!summaryPages.length) return null;
-
-  const brand = (l: string) => /^caf[eé],?\s+m[uú]sica\s+e\s+cristo$/i.test(l);
-  const summaryLines = summaryPages.flatMap((i) => lines(texts[i] ?? ""));
-  const titles = summaryLines.filter(
-    (l) => !/^\d{1,4}$/.test(l) && !/^sum[aá]rio$/i.test(l) && !brand(l) && l.length > 1,
-  );
-
-  // Mantém a ordem do sumário e tenta associar os números impressos aos títulos.
-  const nums = summaryLines.filter((l) => /^\d{1,4}$/.test(l)).map(Number);
-  const pages: number[] = [];
-  for (let k = nums.length - 1; k >= 0; k--) {
-    if (pages.length && nums[k]! >= pages[0]!) break;
-    pages.unshift(nums[k]!);
-  }
-
-  const out: TocEntry[] = [];
-  const usedLabels = new Set<string>();
-  const chapterEntries = tocFromChapters(texts);
-  const chapterByLabel = new Map(
-    chapterEntries.filter((e) => e.label).map((e) => [plain(e.label!), e]),
-  );
-
-  // Primeiramente, usa os capítulos detectados nas páginas reais do livro.
-  // Isso recupera capítulos omitidos quando o sumário ocupa mais de uma página
-  // ou quando o extrator separa o número e o título em blocos diferentes.
-  const addChapter = (entry: TocEntry) => {
-    const key = plain(entry.label ?? entry.title);
-    if (!key || usedLabels.has(key)) return;
-    usedLabels.add(key);
-    out.push(entry);
-  };
-
-  // Se o sumário contém entradas explicitamente rotuladas como capítulos,
-  // associa-as ao capítulo correspondente no miolo sem limitar a quantidade.
-  for (const title of titles) {
-    const m = title.match(/^(cap[ií]tulo\s*\d{1,3})\s*(?:[·:–—-]\s*)?(.*)$/i);
-    if (!m) continue;
-    const key = plain(m[1]!);
-    const found = chapterByLabel.get(key);
-    if (found) addChapter({ ...found, title: m[2]?.trim() || found.title });
-  }
-
-  // Inclui os itens não numerados do sumário (prefácio, introdução etc.)
-  // e resolve a página pelo título quando possível.
-  for (const title of titles) {
-    if (/^cap[ií]tulo\s*\d{1,3}\b/i.test(title)) continue;
-    const want = plain(title);
-    // O texto extraído das páginas pode juntar título e pontuação ou quebrar
-    // a linha em blocos. Procura o título normalizado na página inteira.
-    const foundIndex = texts.findIndex((t, i) => !summaryPages.includes(i) && plain(t).includes(want));
-    if (foundIndex >= 0 && !out.some((e) => e.page === foundIndex + 1)) {
-      out.push({ page: foundIndex + 1, title });
+  type Row = { number: number | null; title: string; printedPage: number; section?: boolean };
+  const rows: Row[] = [];
+  for (const pageIndex of summaryPages) {
+    for (const raw of lines(texts[pageIndex] ?? "")) {
+      const line = raw.replace(/[.…·]{2,}/g, " ").replace(/\s+/g, " ").trim();
+      if (!line || /^sum[aá]rio$/i.test(line) || /^caf[eé],?\s+m[uú]sica\s+e\s+cristo$/i.test(line)) continue;
+      if (/^caf[eé]s?\s+especiais$/i.test(line)) { rows.push({ number: null, title: line, printedPage: 0, section: true }); continue; }
+      const numbered = line.match(/^(\d{1,3})\s+(.+?)\s+(\d{1,4})$/);
+      if (numbered) { rows.push({ number: Number(numbered[1]), title: numbered[2]!.trim(), printedPage: Number(numbered[3]) }); continue; }
+      const special = line.match(/^(.+?)\s+(\d{1,4})$/);
+      if (special && !/^\d+$/.test(special[1]!)) rows.push({ number: null, title: special[1]!.trim(), printedPage: Number(special[2]) });
     }
   }
-
-  // Não descarta entradas do sumário que não puderam ser reconhecidas como
-  // capítulo: tenta usar a sequência de páginas impressas como referência.
-  if (!out.length && titles.length >= 2 && pages.length) {
-    const lead = Math.max(0, titles.length - pages.length);
-    const firstSummaryPage = summaryPages[0]!;
-    titles.forEach((title, k) => {
-      const printed = pages[k - lead];
-      const page = k < lead ? firstSummaryPage + 2 + k : printed;
-      if (page && page >= 1 && page <= texts.length) out.push({ page, title });
-    });
+  const entries = rows.filter((r) => !r.section && r.printedPage > 0 && r.title.length > 1);
+  if (!entries.length) return null;
+  const body = texts.map((t, i) => ({ i, value: plain(t) })).filter((p) => !summaryPages.includes(p.i));
+  const matches = new Map<Row, number[]>();
+  const offsets: number[] = [];
+  for (const entry of entries) {
+    const want = plain(entry.title);
+    const found = body.filter((p) => p.value.includes(want)).map((p) => p.i + 1);
+    matches.set(entry, found);
+    if (found.length && want.length >= 6) offsets.push(found[0]! - entry.printedPage);
   }
-
-  // Completa qualquer capítulo real que tenha ficado fora da extração textual
-  // do sumário. O menu nunca termina artificialmente no capítulo 32.
-  for (const entry of chapterEntries) addChapter(entry);
-
-  if (!out.length) return null;
-  return out.sort((a, b) => a.page - b.page);
+  offsets.sort((a, b) => a - b);
+  const offset = offsets.length ? offsets[Math.floor(offsets.length / 2)]! : 0;
+  const out: TocEntry[] = [];
+  for (const row of rows) {
+    if (row.section) { out.push({ page: 1, title: row.title, section: true }); continue; }
+    if (!row.printedPage) continue;
+    const expected = row.printedPage + offset;
+    const found = matches.get(row) ?? [];
+    const physical = found.length ? found.reduce((best, p) => Math.abs(p - expected) < Math.abs(best - expected) ? p : best) : expected;
+    if (physical < 1 || physical > texts.length) continue;
+    out.push({ page: physical, label: row.number !== null ? `Capítulo ${row.number}` : null, title: row.title });
+  }
+  for (let i = 0; i < out.length; i++) {
+    if (out[i]!.section) { const next = out.slice(i + 1).find((e) => !e.section); if (next) out[i] = { ...out[i]!, page: next.page }; }
+  }
+  return out.length ? out : null;
 }
-
 /** Plano B: páginas que começam com "Capítulo N" e páginas de abertura (Introdução etc.). */
 function tocFromChapters(texts: string[]): TocEntry[] {
   const out: TocEntry[] = [];
