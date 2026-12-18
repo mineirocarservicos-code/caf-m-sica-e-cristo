@@ -246,8 +246,8 @@ function tocFromSummary(texts: string[]): TocEntry[] | null {
       const special = line.match(/^(.+?)\s+(\d{1,4})$/);
       if (special && !/^\d+$/.test(special[1]!)) { rows.push({ number: null, title: special[1]!.trim(), printedPage: Number(special[2]) }); continue; }
       if (rows.length && !/^\d{1,3}\s/.test(line) && line.length > 2) {
-        const previous = rows[rows.length - 1]!;
-        if (!previous.section && previous.number === 0) previous.title = previous.title + " — " + line;
+        const previous = [...rows].reverse().find((r) => !r.section && r.printedPage > 0);
+        if (previous) rows.push({ number: null, title: line, printedPage: previous.printedPage });
       }
     }
   }
