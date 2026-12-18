@@ -652,6 +652,11 @@ function verseLink(ref: string) {
 /** Pop-up que cobre a tela enquanto o vídeo é feito; quando termina, mostra a prévia e os botões de compartilhar e baixar. */
 function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuotePreparedInput; cacheKey: string; open: boolean; onOpen: () => void; onClose: () => void }) {
   const [st, setSt] = useState({ ready: false, progress: 0, failed: false });
+  const [prepared, setPrepared] = useState<QuotePrepared | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const previewRef = useRef<HTMLCanvasElement | null>(null);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -660,6 +665,39 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
       document.body.style.overflow = prev;
     };
   }, [open]);
+
+  // Primeiro prepara somente a arte estática. Nenhum quadro de vídeo é codificado aqui.
+  useEffect(() => {
+    if (!open) return;
+    let dead = false;
+    setPreparing(true);
+    setPrepared(null);
+    setConfirmed(false);
+    setSt({ ready: false, progress: 0, failed: false });
+    void prepareQuote(scene)
+      .then((p) => {
+        if (!dead) setPrepared(p);
+      })
+      .catch(() => {
+        if (!dead) setPrepared(null);
+      })
+      .finally(() => {
+        if (!dead) setPreparing(false);
+      });
+    return () => {
+      dead = true;
+    };
+  }, [open, scene]);
+
+  useEffect(() => {
+    const canvas = previewRef.current;
+    if (!prepared || !canvas || confirmed) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    // Quadro congelado: exatamente a composição usada como primeiro quadro do vídeo.
+    drawQuoteFrame(ctx, prepared, QUOTE_SECONDS, QUOTE_SECONDS * 24);
+  }, [prepared, confirmed]);
+
   if (!open) {
     return (
       <button type="button" onClick={onOpen} className="btn-studio btn-studio-alt">
@@ -667,42 +705,67 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
       </button>
     );
   }
-  const pct = Math.round(Math.min(1, Math.max(0, st.progress)) * 100);
-  const working = !st.ready && !st.failed;
+
+  const working = confirmed && !st.ready && !st.failed;
   return (
     <Portal>
       <div
         className="studio theme-dark"
         role="dialog"
         aria-modal="true"
-        aria-label="Gerando o seu vídeo"
+        aria-label={confirmed ? "Gerando o seu vídeo" : "Pré-visualização do vídeo"}
         style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(12,8,5,.97)", color: "var(--text, #f5ece0)", overflowY: "auto", overscrollBehavior: "contain", "--edge": "oklch(1 0 0 / 11%)", "--muted-ink": "var(--text-muted)" } as CSSProperties}
       >
         <style>{STUDIO_CSS}</style>
-        {!working && (
-          <button type="button" onClick={onClose} aria-label="Fechar" className="btn-mini" style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}>
-            <X size={20} />
-          </button>
-        )}
+        <button type="button" onClick={onClose} aria-label="Fechar" className="btn-mini" style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}>
+          <X size={20} />
+        </button>
+
         {working && <CupWait progress={st.progress} onCancel={onClose} />}
         {st.failed && (
           <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
             <p className="text-lg font-extrabold">Não consegui gerar agora</p>
             <p className="mt-1 max-w-xs text-sm text-[var(--text-muted)]">Feche e tente de novo em instantes.</p>
-            <button type="button" onClick={onClose} className="btn-studio mt-5" style={{ maxWidth: 260 }}>Fechar</button>
+            <button type="button" onClick={() => { setConfirmed(false); setSt({ ready: false, progress: 0, failed: false }); }} className="btn-studio mt-5" style={{ maxWidth: 260 }}>Voltar à prévia</button>
           </div>
         )}
-        {/* o vídeo é feito aqui dentro, escondido, e aparece quando fica pronto */}
-        <div className="mx-auto max-w-md px-4 pb-10 pt-14" style={working || st.failed ? { display: "none" } : undefined}>
-          <p className="mb-3 text-center text-lg font-extrabold">Seu vídeo está pronto ✨</p>
-          <Result scene={scene} cacheKey={cacheKey} onState={setSt} />
-          <button type="button" onClick={onClose} className="btn-studio btn-studio-alt mt-3 w-full">Fechar</button>
-        </div>
+
+        {!confirmed && (
+          <div className="mx-auto max-w-md px-4 pb-10 pt-16">
+            <p className="mb-2 text-center text-xl font-extrabold">Pré-visualização</p>
+            <p className="mb-4 text-center text-sm text-[var(--text-muted)]">Confira como o texto ficará sobre o fundo escolhido antes de gerar o vídeo.</p>
+            <div className="mx-auto w-full max-w-[280px] overflow-hidden rounded-2xl bg-black shadow-lg">
+              {prepared ? (
+                <canvas ref={previewRef} width={Q_W} height={Q_H} className="block h-auto w-full" />
+              ) : (
+                <div className="flex aspect-[9/16] items-center justify-center text-[var(--cream)]">
+                  <Loader2 className="animate-spin" />
+                </div>
+              )}
+            </div>
+            <p className="mt-3 text-center text-xs text-[var(--text-muted)]">
+              {preparing || !prepared ? "Preparando a imagem de prévia…" : "Esta é a imagem congelada do vídeo. O vídeo ainda não foi gerado."}
+            </p>
+            <div className="mt-4 grid gap-2">
+              <button type="button" disabled={!prepared || preparing} onClick={() => setConfirmed(true)} className="btn-studio">
+                <Sparkles size={18} /> Gerar vídeo agora
+              </button>
+              <button type="button" onClick={onClose} className="btn-studio btn-studio-alt">Voltar e ajustar</button>
+            </div>
+          </div>
+        )}
+
+        {confirmed && !working && !st.failed && (
+          <div className="mx-auto max-w-md px-4 pb-10 pt-14">
+            <p className="mb-3 text-center text-lg font-extrabold">Seu vídeo está pronto ✨</p>
+            <Result scene={scene} cacheKey={cacheKey} onState={setSt} />
+            <button type="button" onClick={onClose} className="btn-studio btn-studio-alt mt-3 w-full">Fechar</button>
+          </div>
+        )}
       </div>
     </Portal>
   );
 }
-
 
 /** Prévia ao vivo + vídeo pronto + compartilhar e baixar. */
 type ResultCache = { scene: QuotePreparedInput; prepared: QuotePrepared | null; video: Blob | null; fallback: Blob | null };
