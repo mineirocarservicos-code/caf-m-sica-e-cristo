@@ -101,40 +101,6 @@ function Home() {
         </div>
       </section>
 
-      {/* Biblioteca: livros publicados, organizados pelas categorias cadastradas no painel */}
-      {!!bookList.length && (
-        <section className="band-sand py-16 sm:py-24">
-          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-            <div className="rise mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="kicker">Biblioteca</p>
-                <h2 className="display mt-2 text-4xl font-semibold tracking-tight sm:text-6xl">Livros para sua caminhada</h2>
-                <p className="mt-3 max-w-xl text-[var(--text-muted)]">Escolha uma leitura, pegue seu café e aproveite este momento.</p>
-              </div>
-              <Link to="/livros" className="btn btn-outline lift">Ver biblioteca completa <ArrowRight size={16} /></Link>
-            </div>
-            <div className="space-y-10">
-              {sections.data?.map((section) => {
-                const categoryBooks = bookList.filter((book) => book.section_id === section.id && book.page_count > 0);
-                return categoryBooks.length ? (
-                  <div key={section.id}>
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <h3 className="display text-2xl font-semibold">{section.title}</h3>
-                      <Link to="/livros" className="section-link">Ver todos</Link>
-                    </div>
-                    <BooksCarousel books={categoryBooks} />
-                  </div>
-                ) : null;
-              })}
-              {(() => {
-                const known = new Set((sections.data ?? []).map((section) => section.id));
-                const otherBooks = bookList.filter((book) => !book.section_id || !known.has(book.section_id));
-                return otherBooks.length ? <div><h3 className="display mb-3 text-2xl font-semibold">Outros livros</h3><BooksCarousel books={otherBooks} /></div> : null;
-              })()}
-            </div>
-          </div>
-        </section>
-      )}
       {/* Versículo do dia: cartão com o versículo e o botão de compartilhar */}
       <section className="band-graphite py-12 sm:py-16">
         <div className="mx-auto max-w-[640px] px-5 sm:px-8">
@@ -185,6 +151,22 @@ function Home() {
         <section className="band-graphite py-12 sm:py-16">
           <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
             <HeroBanner banners={banners.data} />
+          </div>
+        </section>
+      )}
+
+      {/* Biblioteca em destaque: mesmos livros e capas cadastrados, em carrossel manual */}
+      {!!bookList.length && (
+        <section className="band-sand py-12 sm:py-16">
+          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
+            <div className="rise mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="kicker">Biblioteca</p>
+                <h2 className="display mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">Livros para sua caminhada</h2>
+              </div>
+              <Link to="/livros" className="btn btn-outline lift">Ver biblioteca completa <ArrowRight size={16} /></Link>
+            </div>
+            <BooksCarousel books={bookList.filter((book) => book.page_count > 0)} />
           </div>
         </section>
       )}
