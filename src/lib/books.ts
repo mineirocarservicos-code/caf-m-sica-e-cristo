@@ -196,6 +196,7 @@ export function detectToc(texts: string[]): TocEntry[] {
   // 1º: o sumário impresso no próprio livro (fica igual ao do livro)
   const fromSummary = tocFromSummary(texts);
   if (fromSummary) return fromSummary;
+  if (texts.some((t) => /sum[aá]rio/i.test(t))) return [];
   return tocFromChapters(texts);
 }
 
@@ -243,7 +244,11 @@ function tocFromSummary(texts: string[]): TocEntry[] | null {
       const numbered = line.match(/^(\d{1,3})\s+(.+?)\s+(\d{1,4})$/);
       if (numbered) { rows.push({ number: Number(numbered[1]), title: numbered[2]!.trim(), printedPage: Number(numbered[3]) }); continue; }
       const special = line.match(/^(.+?)\s+(\d{1,4})$/);
-      if (special && !/^\d+$/.test(special[1]!)) rows.push({ number: null, title: special[1]!.trim(), printedPage: Number(special[2]) });
+      if (special && !/^\d+$/.test(special[1]!)) { rows.push({ number: null, title: special[1]!.trim(), printedPage: Number(special[2]) }); continue; }
+      if (rows.length && !/^\d{1,3}\s/.test(line) && line.length > 2) {
+        const previous = rows[rows.length - 1]!;
+        if (!previous.section && previous.number === 0) previous.title = previous.title + " — " + line;
+      }
     }
   }
   const entries = rows.filter((r) => !r.section && r.printedPage > 0 && r.title.length > 1);
