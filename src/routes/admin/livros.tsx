@@ -328,7 +328,7 @@ function BookForm({
             className={`${input} font-mono text-xs`}
           />
           <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
-            Ao enviar um PDF, o sumário é montado sozinho pelas páginas que começam com “Capítulo”. Se algo ficar
+            Ao enviar um PDF, o sistema lê a folha de sumário impressa e mantém os títulos e a ordem originais. Se algo ficar
             errado, corrija aqui e salve. A página é a do leitor (capa = 1).
           </span>
         </label>
