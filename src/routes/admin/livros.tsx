@@ -355,7 +355,6 @@ function BookForm({
           )}
         </div>
         {tocProgress && <p className="text-xs text-[var(--muted-ink)]" role="status">{tocProgress}</p>}
-        </div>
           <textarea
             value={tocText}
             onChange={(e) => setTocText(e.target.value)}
