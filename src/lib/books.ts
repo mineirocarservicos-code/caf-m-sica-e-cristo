@@ -314,7 +314,7 @@ function tocFromChapters(texts: string[]): TocEntry[] {
 
 /** Sumário ⇄ texto para editar no painel: "12 - Capítulo 1 · Lavo a minha rede" */
 export function tocToText(toc: TocEntry[] | null | undefined) {
-  return (toc ?? []).map((e) => `${e.page} - ${e.label ? `${e.label} · ` : ""}${e.title}`).join("\n");
+  return (toc ?? []).map((e) => e.section ? `# ${e.title}` : `${e.page} - ${e.label ? `${e.label} · ` : ""}${e.title}`).join("\n");
 }
 export function textToToc(text: string): TocEntry[] {
   const out: TocEntry[] = [];
