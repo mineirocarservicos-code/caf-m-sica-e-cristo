@@ -196,8 +196,7 @@ export function detectToc(texts: string[]): TocEntry[] {
   // 1º: o sumário impresso no próprio livro (fica igual ao do livro)
   const fromSummary = tocFromSummary(texts);
   if (fromSummary) return fromSummary;
-  if (texts.some((t) => /sum[aá]rio/i.test(t))) return [];
-  return tocFromChapters(texts);
+  return [];
 }
 
 const lines = (t: string) =>
