@@ -234,6 +234,7 @@ function BookForm({
     let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
       const storedTexts = book.text_path ? await loadTexts(book) : [];
+      worker = await createWorker("por");
       const candidateIndex = storedTexts.findIndex((text) => /sum[aá]rio/i.test(text));
       if (candidateIndex < 0) {
         throw new Error("O texto armazenado não identifica qual é a página SUMÁRIO. Interrompi antes de processar centenas de páginas sem resultado.");
@@ -261,7 +262,7 @@ function BookForm({
       if (!entries.length) throw new Error("A página SUMÁRIO foi localizada, mas os itens não puderam ser reconhecidos com segurança. Nenhum menu incompleto foi salvo.");
       const updated = await saveBook(book.id, { toc: entries });
       setTocText(tocToText(entries));
-      setMsg({ ok: true, text: `Sumário criado a partir da página ${summaryIndex + 1}: ${entries.length} links.` });
+      setMsg({ ok: true, text: `Sumário criado a partir da página ${candidateIndex + 1}: ${entries.length} links.` });
       onSaved(updated);
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível criar o sumário." });
@@ -352,6 +353,8 @@ function BookForm({
               Criar sumário
             </button>
           )}
+        </div>
+        {tocProgress && <p className="text-xs text-[var(--muted-ink)]" role="status">{tocProgress}</p>}
         </div>
           <textarea
             value={tocText}
