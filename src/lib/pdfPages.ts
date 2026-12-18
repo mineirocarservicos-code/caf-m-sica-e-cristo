@@ -77,7 +77,7 @@ export async function pdfToImages(
       );
       let text = "";
       try {
-        text = pageText(await page.getTextContent());
+        text = pageText(await page.getTextContent(), v1.width);
       } catch {
         /* página sem texto (só imagem) */
       }
@@ -91,28 +91,21 @@ export async function pdfToImages(
 }
 
 /** Junta os pedaços de texto da página em linhas legíveis. */
-function pageText(content: { items: { str?: string; hasEOL?: boolean; transform?: number[] }[] }) {
-  // PDF.js pode devolver fragmentos fora da ordem visual. Agrupa por Y
-  // e ordena cada linha da esquerda para a direita.
-  const positioned = content.items
-    .map((it) => ({
-      str: (it.str ?? "").replace(/\s+/g, " ").trim(),
-      x: it.transform?.[4] ?? 0,
-      y: it.transform?.[5] ?? 0,
-    }))
-    .filter((it) => it.str.length > 0);
+function pageText(content: { items: { str?: string; hasEOL?: boolean; transform?: number[] }[] }, pageWidth: number) {
+  const isContentsPage = content.items.some((it) => /sum[aá]rio/i.test(it.str ?? ""));
+  const positioned = content.items.map((it) => {
+    const x = it.transform?.[4] ?? 0;
+    const y = it.transform?.[5] ?? 0;
+    const inMiddleColumn = x > pageWidth * 0.14 && x < pageWidth * 0.8;
+    return { str: (it.str ?? "").replace(/\s+/g, " ").trim(), x, y: isContentsPage && inMiddleColumn ? y + 6.5 : y };
+  }).filter((it) => it.str.length > 0);
   const rows: { y: number; items: typeof positioned }[] = [];
   for (const item of positioned) {
-    let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 7);
-    if (!row) {
-      row = { y: item.y, items: [] };
-      rows.push(row);
-    }
+    let row = rows.find((candidate) => Math.abs(candidate.y - item.y) <= 3.5);
+    if (!row) { row = { y: item.y, items: [] }; rows.push(row); }
     row.items.push(item);
   }
-  return rows
-    .sort((a, b) => b.y - a.y)
+  return rows.sort((a, b) => b.y - a.y)
     .map((row) => row.items.sort((a, b) => a.x - b.x).map((it) => it.str).join(" ").replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n");
+    .filter(Boolean).join("\n");
 }
