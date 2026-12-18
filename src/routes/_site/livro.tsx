@@ -1,10 +1,20 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowRight, BookOpen, Headphones, Heart, Music2, Sparkles } from "lucide-react";
+import { listLatestBooks, listSections } from "@/lib/books";
+import { safe } from "@/lib/ssr";
+import { BookMockup } from "@/components/site/BooksCarousel";
 import { pageMeta } from "@/lib/ssr";
 
 const BUY_URL = "https://loja.uiclap.com/titulo/ua238901";
 
 export const Route = createFileRoute("/_site/livro")({
+  loader: async () => {
+    const [books, sections] = await Promise.all([safe(listLatestBooks(10)), safe(listSections())]);
+    const list = books ?? [];
+    const libraryId = sections?.find((s) => s.slug === "biblioteca")?.id;
+    const mainBook = [...list].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? list[list.length - 1] ?? null;
+    return { mainBook };
+  },
   head: () => ({
     meta: pageMeta({
       title: "Compre o livro | Café, Música e Cristo",
@@ -17,6 +27,7 @@ export const Route = createFileRoute("/_site/livro")({
 });
 
 function ComprarLivro() {
+  const { mainBook } = Route.useLoaderData();
   return (
     <div className="overflow-hidden bg-[#f5efe5] text-[#30251e]">
       <section className="relative isolate bg-[radial-gradient(ellipse_at_15%_10%,#76553b_0%,#39291f_48%,#211914_100%)] px-5 py-14 text-[#fff9ef] sm:px-8 sm:py-20">
@@ -42,14 +53,13 @@ function ComprarLivro() {
           </div>
           <div className="relative mx-auto w-full max-w-[340px]">
             <div className="absolute inset-8 rounded-full bg-[#d9ad75]/20 blur-3xl" />
-            <div className="relative mx-auto w-[78%] -rotate-3 rounded-r-lg shadow-[22px_25px_35px_rgba(0,0,0,.45)] transition-transform duration-500 hover:rotate-0">
-              <div className="absolute -left-2 top-1 bottom-1 w-3 rounded-l-sm bg-gradient-to-r from-[#b9a58b] via-[#f1e4d1] to-[#8c765e]" />
-              <img
-                src="/capas/capa-cafe-musica-e-cristo.jpg"
-                alt="Capa do livro Café, Música e Cristo"
-                className="relative aspect-[3/4] w-full rounded-r-md object-cover"
-              />
-            </div>
+            {mainBook ? (
+              <div className="relative mx-auto w-[78%] -rotate-3 transition-transform duration-500 hover:rotate-0">
+                <BookMockup book={mainBook} className="shadow-[22px_25px_35px_rgba(0,0,0,.45)]" />
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-white/20 p-6 text-center text-sm text-white/70">Livro indisponível no momento.</div>
+            )}
             <p className="mt-7 text-center text-xs font-semibold uppercase tracking-[.2em] text-[#e7c99f]/80">Uma leitura para o coração</p>
           </div>
         </div>
@@ -107,9 +117,7 @@ function ComprarLivro() {
             </a>
             <p className="mt-3 text-xs text-white/50">Compra realizada diretamente na loja UICLAP.</p>
           </div>
-          <div className="mx-auto w-36 rotate-3 rounded-r-md shadow-2xl sm:w-44">
-            <img src="/capas/capa-cafe-musica-e-cristo.jpg" alt="Livro Café, Música e Cristo" className="aspect-[3/4] w-full rounded-r-md object-cover" />
-          </div>
+          <div className="mx-auto w-36 rotate-3 sm:w-44">{mainBook && <BookMockup book={mainBook} className="shadow-2xl" />}</div>
         </div>
         <div className="mt-8 text-center">
           <Link to="/" className="text-sm font-semibold text-[#806044] underline-offset-4 hover:underline">Voltar ao portal Café, Música e Cristo</Link>
