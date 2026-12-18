@@ -655,6 +655,7 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
   const [prepared, setPrepared] = useState<QuotePrepared | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const previewRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -717,11 +718,29 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
         style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(12,8,5,.97)", color: "var(--text, #f5ece0)", overflowY: "auto", overscrollBehavior: "contain", "--edge": "oklch(1 0 0 / 11%)", "--muted-ink": "var(--text-muted)" } as CSSProperties}
       >
         <style>{STUDIO_CSS}</style>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="btn-mini" style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}>
+        <button
+          type="button"
+          onClick={() => working ? setConfirmCancel(true) : onClose()}
+          aria-label={working ? "Solicitar cancelamento" : "Fechar"}
+          className="btn-mini"
+          style={{ position: "fixed", top: 12, right: 12, zIndex: 2, width: 44, height: 44, justifyContent: "center" }}
+        >
           <X size={20} />
         </button>
 
-        {working && <CupWait progress={st.progress} onCancel={onClose} />}
+        {working && <CupWait progress={st.progress} onCancel={() => setConfirmCancel(true)} />}
+        {confirmCancel && working && (
+          <div className="fixed inset-0 z-[5] flex items-center justify-center bg-black/75 px-5" role="alertdialog" aria-modal="true" aria-labelledby="cancel-video-title">
+            <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#21170f] p-5 text-center shadow-2xl">
+              <p id="cancel-video-title" className="text-lg font-extrabold">Cancelar a geração do vídeo?</p>
+              <p className="mt-2 text-sm text-[var(--text-muted)]">O vídeo não será concluído. Você poderá voltar e gerar novamente depois.</p>
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setConfirmCancel(false)} className="btn-studio btn-studio-alt">Continuar gerando</button>
+                <button type="button" onClick={onClose} className="btn-studio" style={{ background: "#b45309", color: "#fff" }}>Sim, cancelar</button>
+              </div>
+            </div>
+          </div>
+        )}
         {st.failed && (
           <div className="flex min-h-full flex-col items-center justify-center px-6 text-center">
             <p className="text-lg font-extrabold">Não consegui gerar agora</p>
