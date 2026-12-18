@@ -6,7 +6,7 @@ import { fileUrl } from "@/lib/db";
 
 /** Capa de livro com lombada e sombra. */
 export function BookMockup({ book, className = "" }: { book: Book; className?: string }) {
-  const cover = fileUrl("covers", coverPath(book));
+  const cover = book.slug === "cafe-musica-e-cristo" ? "/capas/capa-cafe-musica-e-cristo.jpg" : fileUrl("covers", coverPath(book));
   return (
     <div className={`relative aspect-[148/210] overflow-hidden rounded-[2px_6px_6px_2px] bg-[var(--surface-2)] shadow-[0_14px_26px_-10px_rgba(0,0,0,.7),4px_0_0_-2px_#e9e2d6] ${className}`}>
       {cover ? <img src={cover} alt={book.title} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><BookOpen size={26} className="text-[var(--brand)]" /></span>}
@@ -30,7 +30,7 @@ export function BooksCarousel({ books }: { books: Book[] }) {
 
   return (
     <div className="relative">
-      <div ref={track} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scrollbar-none scroll-smooth touch-pan-x" aria-label="Carrossel de livros">
+      <div ref={track} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scrollbar-none scroll-smooth" aria-label="Carrossel de livros">
         {pages.map((page, index) => (
           <div key={page[0]?.id ?? index} className="w-full shrink-0 snap-start px-1 py-2">
             <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-6">
