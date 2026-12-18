@@ -41,11 +41,22 @@ function ComprarLivro() {
               Eu não sou escritor. Não sou cantor.
               <span className="mt-2 block text-[#e7c99f]">Eu só senti que precisava começar.</span>
             </h1>
-            <p className="mt-7 max-w-xl text-lg leading-relaxed text-[#f3e8d9]/85 sm:text-xl">
+            <div className="mt-7 max-w-xl">
+              <h2 className="font-serif text-2xl font-bold leading-tight text-[#e7c99f] sm:text-3xl">
+                Canções que nasceram de um encontro. Histórias que merecem ser contadas.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#f3e8d9]/90 sm:text-lg">
+                Depois do meu encontro com Jesus e do chamado que recebi, algumas canções começaram a nascer. E, junto com elas, vieram histórias, experiências e acontecimentos que marcaram profundamente minha caminhada com Deus.
+              </p>
+              <p className="mt-3 text-base leading-relaxed text-[#f3e8d9]/90 sm:text-lg">
+                Cada música carrega um pedaço dessa trajetória. Neste livro, compartilho não apenas as canções, mas também as histórias por trás delas: o que aconteceu, o que vivi e como Deus foi conduzindo cada passo dessa jornada.
+              </p>
+              <p className="mt-4 text-sm leading-relaxed text-[#f3e8d9]/70 sm:text-base">
+                <strong className="text-white">Café, Música e Cristo</strong> é um convite para conhecer a história que existe por trás de cada canção.
+              </p>
+            </div>
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-[#f3e8d9]/70 sm:text-base">
               Deus não quer que a gente saiba fazer tudo. Ele quer que estejamos disponíveis para Ele.
-            </p>
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#f3e8d9]/70 sm:text-base">
-              Conheça <strong className="text-white">Café, Música e Cristo</strong>, um livro que nasceu de um encontro real com Jesus e do desejo de compartilhar aquilo que Ele começou a transformar.
             </p>
             <a href="#conheca" className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#e4c49a] px-6 py-3.5 font-extrabold text-[#30251e] shadow-lg transition hover:-translate-y-0.5 hover:bg-[#f0d7b4]">
               Conheça o livro <ArrowDown size={18} />
