@@ -266,7 +266,7 @@ async function encodeFast(
       failure = e;
     },
   });
-  venc.configure({ codec: vcodec, width: Q_W, height: Q_H, bitrate: 3_000_000, framerate: QUOTE_FPS, avc: { format: "avc" } });
+  venc.configure({ codec: vcodec, width: Q_W, height: Q_H, bitrate: 1_500_000, framerate: QUOTE_FPS, avc: { format: "avc" } });
   const aenc =
     music && acodec
       ? new AudioEncoder({
@@ -307,13 +307,14 @@ async function encodeFast(
     for (let i = 0; i < frames; i++) {
       if (signal?.aborted) throw abortErr();
       if (failure) throw failure;
-      drawQuoteFrame(ctx, p, i / QUOTE_FPS, i);
+      // o quadro é sempre o mesmo: desenha uma vez só (mais rápido) e reaproveita nos demais
+      if (i === 0) drawQuoteFrame(ctx, p, 0, 0);
       const f = new VideoFrame(cv, { timestamp: Math.round((i * 1e6) / QUOTE_FPS), duration: Math.round(1e6 / QUOTE_FPS) });
-      venc.encode(f, { keyFrame: i % (QUOTE_FPS * 2) === 0 });
+      venc.encode(f, { keyFrame: i % (QUOTE_FPS * 10) === 0 });
       f.close();
       if (i % 6 === 0) onProgress?.(i / frames);
       while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4));
-      if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+      if (i % 60 === 0) await new Promise((r) => setTimeout(r, 0));
     }
     await Promise.all([venc.flush(), aenc?.flush()]);
     if (failure) throw failure;
