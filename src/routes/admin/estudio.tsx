@@ -774,8 +774,9 @@ function ResultModal({ scene, cacheKey, open, onOpen, onClose }: { scene: QuoteP
           </div>
         )}
 
-        {confirmed && !working && !st.failed && (
-          <div className="mx-auto max-w-md px-4 pb-10 pt-14">
+        {/* o vídeo é feito aqui dentro (escondido enquanto espera) e aparece quando fica pronto */}
+        {confirmed && (
+          <div className="mx-auto max-w-md px-4 pb-10 pt-14" style={working || st.failed ? { display: "none" } : undefined}>
             <p className="mb-3 text-center text-lg font-extrabold">Seu vídeo está pronto ✨</p>
             <Result scene={scene} cacheKey={cacheKey} onState={setSt} />
             <button type="button" onClick={onClose} className="btn-studio btn-studio-alt mt-3 w-full">Fechar</button>

@@ -101,39 +101,6 @@ function Home() {
         </div>
       </section>
 
-      {/* Conheça o livro: capa em mockup 3D, folhear e comprar */}
-      {mainBook && (
-        <section className="band-graphite py-12 sm:py-16">
-          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
-            <div className="rise overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#4a3120,#1a110b)] p-6 ring-1 ring-white/10 sm:p-12">
-              <div className="flex items-center gap-5 sm:gap-14">
-                <div className="min-w-0 flex-1">
-                  <p className="kicker">O livro</p>
-                  <h3 className="mt-2 text-[1.7rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
-                    Conheça o livro <span className="text-[var(--brand-strong)]">Café, Música e Cristo</span>
-                  </h3>
-                  <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-lg">
-                    Para ler e também ouvir: cada capítulo nasce de uma música autoral.
-                  </p>
-                  <div className="mt-6 flex flex-col items-start gap-3">
-                    <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
-                    <a href="https://loja.uiclap.com/titulo/ua238901" target="_blank" rel="noopener noreferrer" className="btn btn-outline lift">Comprar o livro</a>
-                  </div>
-                </div>
-                <Link
-                  to="/ler/$slug"
-                  params={{ slug: mainBook.slug }}
-                  aria-label={`Abrir ${mainBook.title}`}
-                  className="w-[34%] max-w-[240px] shrink-0 -rotate-3 transition duration-500 hover:rotate-0"
-                >
-                  <BookMockup book={mainBook} />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
       {/* Versículo do dia: cartão com o versículo e o botão de compartilhar */}
       <section className="band-graphite py-12 sm:py-16">
         <div className="mx-auto max-w-[640px] px-5 sm:px-8">
@@ -184,6 +151,39 @@ function Home() {
         <section className="band-graphite py-12 sm:py-16">
           <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
             <HeroBanner banners={banners.data} />
+          </div>
+        </section>
+      )}
+
+      {/* Conheça o livro: capa em mockup 3D, folhear e comprar */}
+      {mainBook && (
+        <section className="band-graphite py-12 sm:py-16">
+          <div className="mx-auto max-w-[1180px] px-5 sm:px-8">
+            <div className="rise overflow-hidden rounded-3xl bg-[linear-gradient(135deg,#4a3120,#1a110b)] p-6 ring-1 ring-white/10 sm:p-12">
+              <div className="flex items-center gap-5 sm:gap-14">
+                <div className="min-w-0 flex-1">
+                  <p className="kicker">O livro</p>
+                  <h3 className="mt-2 text-[1.7rem] font-extrabold leading-[1.1] tracking-tight sm:text-5xl">
+                    Conheça o livro <span className="text-[var(--brand-strong)]">Café, Música e Cristo</span>
+                  </h3>
+                  <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-muted)] sm:text-lg">
+                    Para ler e também ouvir: cada capítulo nasce de uma música autoral.
+                  </p>
+                  <div className="mt-6 flex flex-col items-start gap-3">
+                    <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
+                    <a href="https://loja.uiclap.com/titulo/ua238901" target="_blank" rel="noopener noreferrer" className="btn btn-outline lift">Comprar o livro</a>
+                  </div>
+                </div>
+                <Link
+                  to="/ler/$slug"
+                  params={{ slug: mainBook.slug }}
+                  aria-label={`Abrir ${mainBook.title}`}
+                  className="w-[34%] max-w-[240px] shrink-0 -rotate-3 transition duration-500 hover:rotate-0"
+                >
+                  <BookMockup book={mainBook} />
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
       )}
