@@ -23,16 +23,25 @@ function lsSet(key: string, v: unknown) {
   }
 }
 
+/** Se o aparelho não responder em `ms`, segue sem esperar (alguns navegadores travam o IndexedDB). */
+function limite<T>(p: Promise<T>, ms: number, vazio: T): Promise<T> {
+  return Promise.race([p, new Promise<T>((res) => setTimeout(() => res(vazio), ms))]);
+}
+
 function idb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
     const r = indexedDB.open("cmc-estudio", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("blobs");
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error("bloqueado"));
   });
 }
 /** Guarda um arquivo (vídeo/imagem) pronto, com uma etiqueta para saber de qual cena ele é. */
-export async function saveBlob(key: string, blob: Blob, tag: string) {
+export function saveBlob(key: string, blob: Blob, tag: string): Promise<void> {
+  return limite(saveBlobSemLimite(key, blob, tag), 3000, undefined);
+}
+async function saveBlobSemLimite(key: string, blob: Blob, tag: string) {
   try {
     const db = await idb();
     await new Promise<void>((res, rej) => {
@@ -45,7 +54,10 @@ export async function saveBlob(key: string, blob: Blob, tag: string) {
     /* sem IndexedDB: fica só na memória */
   }
 }
-export async function loadBlob(key: string): Promise<{ blob: Blob; tag: string } | null> {
+export function loadBlob(key: string): Promise<{ blob: Blob; tag: string } | null> {
+  return limite(loadBlobSemLimite(key), 2000, null);
+}
+async function loadBlobSemLimite(key: string): Promise<{ blob: Blob; tag: string } | null> {
   try {
     const db = await idb();
     return await new Promise((res) => {

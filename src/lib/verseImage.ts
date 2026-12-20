@@ -32,13 +32,12 @@ export function loadImage(src: string): Promise<HTMLImageElement | null> {
 
 export async function fontsReady() {
   try {
-    await Promise.all([
+    await Promise.race([new Promise((r) => setTimeout(r, 3000)), Promise.all([
       document.fonts.load("800 48px Inter"),
       document.fonts.load("700 48px Inter"),
       document.fonts.load("500 24px Inter"),
       document.fonts.load("400 40px 'Gochi Hand'"),
-    ]);
-    await document.fonts.ready;
+    ]).then(() => document.fonts.ready)]);
   } catch {
     /* segue com a fonte padrão */
   }

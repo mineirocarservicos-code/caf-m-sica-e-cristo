@@ -1,3 +1,4 @@
+import { fraseDoVersiculo } from "@/lib/fraseDoVersiculo";
 import { proximaFrase } from "@/lib/frasesEfeito";
 import { phraseShareText, songShareText, verseShareText } from "@/lib/shareText";
 import { createFileRoute } from "@tanstack/react-router";
@@ -328,6 +329,7 @@ function VerseStudio() {
   const [style, setStyle] = useCached<QuoteStyle>("v:style", "clean");
   const [scene, setScene] = useCached<QuotePreparedInput | null>("v:scene", null);
   const [open, setOpen] = useState(false);
+  const [fraseN, setFraseN] = useState(0);
   const [mus, setMus] = useCached<MusicChoice>("v:mus", { songId: "", start: 0 });
   const allSongs = useStudioSongs();
   const [pick, setPick] = useCached<{ verseRef: string; verses: { number: number; text: string }[] } | null>("v:pick", null);
@@ -459,6 +461,29 @@ function VerseStudio() {
                   <span className="st-label">Referência</span>
                   <input value={refText} onChange={(e) => setRefText(e.target.value.slice(0, 40))} className={`${field} mt-1`} />
                 </label>
+                <div className="st-row">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const base = verseText(pick.verses.filter((v) => sel.includes(v.number)).length ? pick.verses.filter((v) => sel.includes(v.number)) : pick.verses);
+                      setText(fraseDoVersiculo(base, fraseN));
+                      setFraseN((n) => n + 1);
+                    }}
+                    className="btn-mini"
+                  >
+                    <Sparkles size={15} /> Criar frase de efeito
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = pick.verses.filter((v) => sel.includes(v.number));
+                      setText(verseText(chosen.length ? chosen : pick.verses));
+                    }}
+                    className="btn-mini"
+                  >
+                    Voltar ao versículo
+                  </button>
+                </div>
               </>
             ) : (
               <Loader2 className="animate-spin" size={18} />
