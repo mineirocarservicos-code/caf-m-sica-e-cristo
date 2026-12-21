@@ -53,6 +53,7 @@ type Path =
   | "/versiculo-do-dia"
   | "/devocional-do-dia"
   | "/livros"
+  | "/jejum"
   | "/devocional"
   | "/livro"
   | "/podcast"
