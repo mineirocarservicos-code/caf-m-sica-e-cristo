@@ -103,7 +103,7 @@ const STUDIO_CSS = `
 .studio .btn-studio-alt{background:transparent;color:var(--text);border:1.5px solid var(--edge)}
 .studio .btn-mini{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9999px;background:var(--surface-3);color:var(--text);border:1px solid var(--edge);font-size:13px;font-weight:700;white-space:nowrap}
 .studio .st-verse{border-radius:14px;padding:14px;background:var(--surface-2);border:1px solid var(--edge)}
-.studio .st-row{display:flex;gap:8px}
+.studio .st-row{display:flex;flex-wrap:wrap;gap:8px}\n.studio .st-row>.btn-mini{flex:1 1 150px;white-space:normal;text-align:center;padding:8px 12px;line-height:1.2}\n.studio .st-row>.st-field{flex:1 1 150px;width:auto;min-width:0}
 .studio .st-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;font-size:13px;font-weight:800}
 .studio .st-badge-ok{background:rgba(34,197,94,.18);color:#4ade80;border:1px solid rgba(34,197,94,.5)}
 .studio .st-badge-err{background:rgba(239,68,68,.16);color:#f87171;border:1px solid rgba(239,68,68,.5)}

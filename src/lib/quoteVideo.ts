@@ -101,7 +101,7 @@ function loadBg(url: string): Promise<HTMLImageElement | null> {
 
 // área do texto dentro do painel do fundo (a logo fica no canto de cima, a xícara embaixo)
 const X0 = 215;
-const AREA_W = 740;
+const AREA_W = 650;
 const AREA_H = 900;
 const TEXT_TOP = 540;
 
