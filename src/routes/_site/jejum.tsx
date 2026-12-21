@@ -22,6 +22,7 @@ import {
   type Respostas,
 } from "@/lib/jejum";
 import { CoffeeCup } from "@/components/site/Decor";
+import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
 
 export const Route = createFileRoute("/_site/jejum")({
   head: () => ({
@@ -41,9 +42,10 @@ const DOURADO = "#a9783f";
 const OLIVA = "#6b7440";
 
 function Jejum() {
-  const { ready, session, needAccount } = useAuth();
+  const { ready, session, plan, needPro } = useAuth();
   const qc = useQueryClient();
-  const jornadasQ = useQuery({ queryKey: ["jejum-jornadas", session?.user.id], queryFn: listarJornadas, enabled: !!session });
+  const liberado = !!session && plan === "pro";
+  const jornadasQ = useQuery({ queryKey: ["jejum-jornadas", session?.user.id], queryFn: listarJornadas, enabled: liberado });
   const textosQ = useQuery({ queryKey: ["jejum-textos"], queryFn: carregarTextos, staleTime: 5 * 60 * 1000 });
   const paginas = useMemo(() => montarPaginas(textosQ.data), [textosQ.data]);
   const [aberta, setAberta] = useState<Jornada | null>(null);
@@ -51,6 +53,14 @@ function Jejum() {
   const [novo, setNovo] = useState(false);
   const jornadas = jornadasQ.data ?? [];
   const decidiu = useRef(false);
+  const convidou = useRef(false);
+
+  // só o plano Pro faz o jejum digital: quem não é Pro vê o convite (pop-up) ao abrir
+  useEffect(() => {
+    if (!ready || liberado || convidou.current) return;
+    convidou.current = true;
+    needPro("jejum");
+  }, [ready, liberado, needPro]);
 
   // QR do livro: se já há um jejum em andamento, abre direto nele
   useEffect(() => {
@@ -61,11 +71,11 @@ function Jejum() {
     else setLista(true);
   }, [jornadasQ.isSuccess, jornadasQ.data]);
 
-  if (!ready || (session && (jornadasQ.isLoading || textosQ.isLoading))) {
+  if (!ready || (liberado && (jornadasQ.isLoading || textosQ.isLoading))) {
     return <div className="flex min-h-[60vh] items-center justify-center"><Loader2 className="animate-spin" /></div>;
   }
 
-  if (!session) {
+  if (!liberado || !session) {
     return (
       <Casca>
         <div className="mx-auto max-w-md px-5 py-10 text-center">
@@ -73,10 +83,12 @@ function Jejum() {
           <p className="kicker">Jejum</p>
           <h1 className="page-title">Café, Jejum e Oração</h1>
           <p className="mt-3 text-[var(--text-muted)]">
-            O diário digital do livro de bolso: 7 dias de leitura, oração e entrega, para preencher pelo celular. Tudo fica salvo para você reler. É grátis, e sempre será.
+            O diário digital do livro de bolso: 7 dias de leitura, oração e entrega, para preencher pelo celular. Tudo fica salvo para você reler.
           </p>
-          <button type="button" onClick={() => needAccount("jejum")} className="btn btn-primary mt-6 w-full justify-center">
-            Entrar ou criar conta grátis
+          <p className="mt-3 font-bold">Leia todos os livros da biblioteca e faça quantos jejuns quiser, tudo por R$ 9,90.</p>
+          <p className="mt-1 text-xs text-[var(--text-muted)]">Quem comprou o livro físico também libera o diário digital por R$ 9,90.</p>
+          <button type="button" onClick={() => needPro("jejum")} className="btn btn-primary mt-6 w-full justify-center">
+            {session ? "Liberar por R$ 9,90" : "Criar conta e liberar"}
           </button>
         </div>
       </Casca>
@@ -208,6 +220,7 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
   const [dir, setDir] = useState<1 | -1>(1);
   const [menu, setMenu] = useState(false);
   const [fim, setFim] = useState(false);
+  const [parabens, setParabens] = useState(false);
   const [estado, setEstado] = useState<"salvo" | "salvando" | "erro">("salvo");
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pend = useRef(new Map<string, unknown>());
@@ -318,6 +331,13 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
   };
 
   const mostrarFinalizar = !finalizado && (pagina.n === 101 || pagina.n === 110);
+  const origem = typeof window !== "undefined" ? window.location.origin : "https://cafemusicaecristo.com.br";
+  const compartilhar: SharePayload = {
+    title: "Finalizei meu jejum — Café, Música e Cristo",
+    text: "🙏☕ Finalizei meu jejum no aplicativo Café, Música e Cristo, no complemento digital do livro Café, Jejum e Oração. Vem fazer o seu também:",
+    url: `${origem}/jejum`,
+  };
+  const btnShare = "inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-extrabold bg-[var(--brand)] text-[var(--brand-ink)]";
   const finalizar = async () => {
     await flush();
     const agora = new Date().toISOString();
@@ -326,6 +346,7 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
     setJornada(nova);
     onMudou(nova);
     setFim(false);
+    setParabens(true);
   };
 
   return (
@@ -368,6 +389,11 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
         <style>{`@keyframes jj-in-r{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}@keyframes jj-in-l{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}`}</style>
         <div key={pagina.n} className="min-h-[62vh] px-5 pb-6 pt-6" style={{ animation: `${dir === 1 ? "jj-in-r" : "jj-in-l"} .25s ease-out` }}>
           <VerPagina p={pagina} ctx={ctx} />
+          {finalizado && (pagina.n === 101 || pagina.n === 110) && (
+            <div className="mt-8">
+              <ShareButton payload={compartilhar} label=" Compartilhar meu jejum" size={18} className={btnShare} />
+            </div>
+          )}
           {mostrarFinalizar && (
             <button type="button" onClick={() => setFim(true)} className="mt-8 w-full rounded-full px-6 py-4 text-base font-black uppercase tracking-wide text-white shadow-lg" style={{ background: OLIVA }}>
               Finalizar jejum
@@ -410,6 +436,20 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
                 Finalizar jejum
               </button>
             )}
+          </div>
+        </div>
+      )}
+
+      {parabens && (
+        <div className="fixed inset-0 z-[310] flex items-center justify-center bg-black/70 p-4" onClick={() => setParabens(false)} role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-center text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 w-20"><CoffeeCup /></div>
+            <h2 className="text-xl font-extrabold">Jejum finalizado! 🙏</h2>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">Que Jesus abençoe a sua caminhada. Quer contar para alguém?</p>
+            <div className="mt-5 space-y-2">
+              <ShareButton payload={compartilhar} label=" Compartilhar meu jejum" size={18} className={btnShare} />
+              <button type="button" onClick={() => setParabens(false)} className="btn btn-outline w-full justify-center">Fechar</button>
+            </div>
           </div>
         </div>
       )}
