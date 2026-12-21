@@ -5,7 +5,7 @@ export type PaginaBase = { n: number; linhas: string[] };
 export const PAGINAS_BASE: PaginaBase[] = [
  {
   "n": 3,
-  "l": [
+  "linhas": [
    "Uma ressalva",
    "importante",
    "O café representa o momento.",
@@ -23,7 +23,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 5,
-  "l": [
+  "linhas": [
    "Ao leitor",
    "O que vou aprender com este livro?",
    "Este é um livro de bolso, feito para caber na bolsa ou na mochila e acompanhar você durante um jejum de 7 dias. Ele é um guia e também um companheiro, que vai conduzir você a uma rotina simples de leitura, oração e entrega, um dia de cada vez.",
@@ -34,7 +34,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 9,
-  "l": [
+  "linhas": [
    "Este livro",
    "É DE:",
    "",
@@ -50,7 +50,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 11,
-  "l": [
+  "linhas": [
    "Talvez você não precise",
    "DE MAIS RESPOSTAS",
    "neste momento.",
@@ -65,7 +65,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 16,
-  "l": [
+  "linhas": [
    "Um propósito",
    "DE CADA VEZ",
    "Hoje você pode jejuar pela família. Daqui a um tempo, por uma cura, pelas finanças ou por uma decisão.",
@@ -79,7 +79,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 17,
-  "l": [
+  "linhas": [
    "Abra seu diário no",
    "PORTAL",
    "cafemusicaecristo.com.br/jejum",
@@ -91,7 +91,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 19,
-  "l": [
+  "linhas": [
    "Prefácio",
    "Por que esta jornada?",
    "Existem momentos na vida em que sentimos que precisamos nos aproximar mais de Deus, e às vezes nem sabemos explicar o que está acontecendo dentro de nós. Temos preocupações, perguntas, planos, dificuldades e até orações que parecem não ter resposta.",
@@ -103,7 +103,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 20,
-  "l": [
+  "linhas": [
    "A proposta é criar espaço para ouvir a Palavra, conversar com Deus, rever prioridades e permitir que essa caminhada transforme também a maneira como vivemos.",
    "Você não precisa chegar aqui sabendo tudo sobre oração ou jejum. Comece com sinceridade, um passo de cada vez, porque Deus conhece o seu coração.",
    "Que este tempo seja menos sobre cumprir páginas e mais sobre cultivar presença.",
@@ -116,7 +116,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 21,
-  "l": [
+  "linhas": [
    "Eu e",
    "O JEJUM",
    "De onde eu venho e como comecei",
@@ -126,7 +126,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 23,
-  "l": [
+  "linhas": [
    "De onde eu venho",
    "Uma fé que eu só conhecia de ouvir falar",
    "Durante a maior parte da minha vida, eu não tive uma caminhada cristã como a que busco viver hoje. Eu conhecia a fé, cresci ouvindo falar de Deus e tive uma base cristã dentro da família, principalmente do lado do meu pai, onde havia parentes evangélicos que frequentavam a igreja, participavam das atividades e serviam à comunidade. Mas, apesar dessa referência, eu seguia a vida de outra maneira.",
@@ -137,7 +137,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 24,
-  "l": [
+  "linhas": [
    "histórias da Bíblia não é a mesma coisa que ter um relacionamento com Deus. Essa diferença só começou a fazer sentido de verdade depois do meu encontro com Jesus, que mexeu com a maneira como eu enxergava a vida, as minhas escolhas e a minha própria história. Mas essa é uma história para outro café.",
    "Com o jejum aconteceu algo parecido. Eu já tinha ouvido falar de Daniel, de jejuns de 21 dias, de gente que fazia sete dias de propósito e de pessoas que jejuavam quando buscavam uma resposta ou enfrentavam uma situação difícil. Eu conhecia os relatos, mas não conhecia o sentido. Para mim, o jejum era algo distante, quase sempre ligado a uma necessidade urgente ou a um desafio muito grande.",
    "",
@@ -146,7 +146,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 25,
-  "l": [
+  "linhas": [
    "Jejuar não é só",
    "DEIXAR ALGUMA COISA.",
    "É buscar",
@@ -155,7 +155,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 27,
-  "l": [
+  "linhas": [
    "A igreja e o batismo",
    "Onde o jejum ganhou sentido",
    "Depois do meu encontro com Jesus, comecei a procurar uma igreja e a entender melhor esse novo caminho, e foi assim que cheguei à Igreja Casa da Bênção do Rodeio, em Mogi das Cruzes. Não fui levado pelo convite de alguém, não conhecia as pessoas nem tinha qualquer relação com aquela comunidade, simplesmente fui. E uma das coisas que mais me chamaram a atenção foi a importância que davam à oração e ao jejum.",
@@ -165,7 +165,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 28,
-  "l": [
+  "linhas": [
    "Comecei a pesquisar, a assistir a conteúdos, a estudar as passagens e a comparar o que ouvia com o que estava escrito na Palavra, porque eu não queria repetir algo só porque outras pessoas faziam, eu queria compreender. Aos poucos fui percebendo que o jejum não é uma troca com Deus, nem uma maneira de pressioná-lo a fazer o que eu desejo. A questão era outra, era separar um tempo, abrir mão de algo e voltar a minha atenção para estar mais perto Dele.",
    "Durante a preparação para o meu batismo, o pastor propôs sete dias de jejum até o meio-dia, acompanhados de oração, leitura da Bíblia e momentos a sós com Deus, e eu aceitei participar. No começo a proposta parecia bem definida, sete dias, até aquele horário, buscando disciplina e intimidade com Deus.",
    "Só que a experiência foi se estendendo. Os sete dias viraram semanas, passei a seguir até as três horas da tarde e, somando toda a caminhada, foram aproximadamente quarenta dias de propósito. Não conto isso como medida de espiritualidade, nem como algo que você precise repetir."
@@ -173,7 +173,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 29,
-  "l": [
+  "linhas": [
    "Foi o caminho que vivi naquele momento, dentro da minha preparação e daquilo que eu estava aprendendo.",
    "Foram dias muito intensos. Passei a acordar várias vezes em determinados horários da madrugada, tive sonhos marcantes e momentos que me causaram surpresa e até temor. Em algumas noites tive a impressão de ouvir passos, sons e vozes, e em outras acordei com a sensação de que havia algo diferente no ambiente. Naquele contexto, entendi essas experiências como parte de uma batalha espiritual e procurei responder a elas com oração, buscando permanecer firme em Deus.",
    "Não é medida de fé.",
@@ -182,7 +182,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 30,
-  "l": [
+  "linhas": [
    "A cesta",
    "Quando a oração virou atitude",
    "De tudo o que vivi naqueles dias, uma situação ficou guardada comigo por outro motivo. Em um sonho, e também numa impressão que continuou voltando ao meu pensamento, senti que uma mulher da igreja precisava de ajuda com alimentos. Eu mal conhecia aquela pessoa. Comentei com a minha esposa que deveríamos falar com ela discretamente e conseguir o seu contato, mas ela ficou sem jeito, achou estranho abordar alguém daquela forma, e acabamos não fazendo nada naquele primeiro momento.",
@@ -192,7 +192,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 31,
-  "l": [
+  "linhas": [
    "Foi quando ela me contou que a casa da família havia sido atingida por uma enchente. Havia crianças em casa, a situação era difícil e eles precisavam de ajuda. Aquilo me tocou muito. Preparei uma cesta de alimentos para a família, que não foi algo grandioso, mas foi uma atitude concreta diante de uma necessidade real.",
    "O jejum me aproximou de Deus e me fez ouvir, literalmente ouvir, a instrução Dele. Eu consegui ouvir, entender, seguir e cumprir um pedido direto de Deus. Não é garantia de que quem jejua vai ouvir, mas eu estava disposto, estava conectado com Ele, e por isso pude ser direcionado a fazer o que Ele me pediu.",
    "",
@@ -201,7 +201,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 32,
-  "l": [
+  "linhas": [
    "O que aprendi",
    "Mais um passo, não a chegada",
    "Concluí aquele período de jejum na sexta-feira, 11 de dezembro de 2026, e no sábado, dia 12, fui batizado. Para mim, as duas datas ficaram ligadas a um momento muito importante da caminhada que estava começando. O batismo não encerrou a minha busca, foi mais um passo de uma vida que eu desejava construir com Jesus.",
@@ -212,7 +212,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 33,
-  "l": [
+  "linhas": [
    "O jejum deixou de ser apenas a ausência de alimento, ou de alguma coisa de que eu gostava, e passou a ser um tempo separado, uma escolha consciente de dedicar atenção, oração e disposição a Deus.",
    "É dessa experiência, ainda em construção, que nasce este livro. Não escrevo como alguém que tem todas as respostas, escrevo como alguém que está aprendendo, que erra, que pergunta e que deseja caminhar mais perto de Cristo. Quero compartilhar o que tenho vivido para que outras pessoas também encontrem espaço para buscar a Deus com sinceridade.",
    "Escrevo como quem ainda está",
@@ -221,7 +221,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 34,
-  "l": [
+  "linhas": [
    "“Jesus, eu quero",
    "OUVIR VOCÊ.",
    "Quero reconhecer",
@@ -232,7 +232,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 35,
-  "l": [
+  "linhas": [
    "Antes de",
    "COMEÇAR",
    "7 dias",
@@ -242,13 +242,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 36,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 37,
-  "l": [
+  "linhas": [
    "O sentido da jornada",
    "Sete dias para criar espaço",
    "Os sete dias são um período organizado para ajudar você a começar, ou a fortalecer, uma rotina de oração. Não existe fórmula espiritual que obrigue tudo a acontecer nesse prazo, porque a transformação não obedece a um cronômetro. Os dias funcionam como um caminho, com um começo, um processo e a oportunidade de olhar para o que Deus está trabalhando no seu coração.",
@@ -258,7 +258,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 38,
-  "l": [
+  "linhas": [
    "Não é fazer mais coisas para Deus.",
    "É separar tempo para",
    "ESTAR COM ELE."
@@ -266,7 +266,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 39,
-  "l": [
+  "linhas": [
    "1. Prepare o coração",
    "Propósito vem antes da regra",
    "Antes de escolher qualquer forma de jejum, pare por alguns minutos e pense no motivo dessa decisão. O jejum pode ser uma expressão de busca, de entrega e de dependência de Deus, mas ele não é moeda de troca, não obriga Deus a responder e não prova que alguém tem mais fé do que outra pessoa.",
@@ -277,7 +277,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 40,
-  "l": [
+  "linhas": [
    "O que quero CULTIVAR",
    "Marque o que fala com você hoje.",
    "constância na oração",
@@ -291,7 +291,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 41,
-  "l": [
+  "linhas": [
    "2. O jejum na Bíblia",
    "Busca, humildade e entrega",
    "A Bíblia apresenta o jejum em momentos diferentes da vida, na oração, no arrependimento, no luto, na consagração, na busca por direção. Em todos eles, o que se faz por fora nunca substitui o que acontece por dentro. Os próprios profetas alertam contra um jejum acompanhado de injustiça, de orgulho ou de indiferença diante do próximo, e o capítulo 58 de Isaías é talvez o recado mais forte sobre isso.",
@@ -301,7 +301,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 42,
-  "l": [
+  "linhas": [
    "O jejum não muda quem Deus é, ele nos ajuda a rever prioridades, a sair do automático e a dar mais atenção à oração.",
    "A pergunta não é",
    "“quanto eu aguento?”",
@@ -311,7 +311,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 43,
-  "l": [
+  "linhas": [
    "Gente que JEJUOU",
    "Antes de arriscar a vida pelo povo. Ester 4:16",
    "Ester",
@@ -331,7 +331,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 44,
-  "l": [
+  "linhas": [
    "3. A saúde vem primeiro",
    "Cuidar do corpo não é falta de fé",
    "Este livro é devocional e não substitui a orientação de um profissional de saúde. Ficar sem comer pode não ser seguro para muita gente, e nenhuma prática espiritual exige colocar a sua vida em risco.",
@@ -342,7 +342,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 45,
-  "l": [
+  "linhas": [
    "PARE se sentir",
    "tontura ou fraqueza forte",
    "desmaio ou quase desmaio",
@@ -355,7 +355,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 46,
-  "l": [
+  "linhas": [
    "4. Escolha sua renúncia",
    "Possível, clara e do seu tamanho",
    "Depois de pensar no propósito e nos cuidados, escolha como vai viver estes sete dias. Para algumas pessoas, com orientação, pode ser trocar uma refeição por oração. Para outras, o caminho será entregar algo que não é comida. Não existe necessidade de copiar a experiência de ninguém.",
@@ -365,7 +365,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 47,
-  "l": [
+  "linhas": [
    "Quantas horas sem comer?",
    "Escolha o seu nível",
    "Jejum de alimento não é prova de resistência. O tempo sem comer não mede o tamanho da sua fé, Jesus olha o coração. Comece pelo que é seguro para você e, se quiser, aumente aos poucos nas próximas jornadas.",
@@ -377,7 +377,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 48,
-  "l": [
+  "linhas": [
    "Não faça jejum de alimento sem falar com um médico se você: está grávida ou amamentando, tem diabetes, pressão alta ou baixa, problemas no coração ou nos rins, toma remédio todo dia, já teve um transtorno alimentar ou tem menos de 18 anos. Nesses casos, escolha outra entrega, como telas, redes sociais, doce ou café. Ela vale do mesmo jeito.",
    "Interrompa na hora se sentir: tontura forte, fraqueza fora do normal, coração disparado, confusão ou vontade de desmaiar. Coma algo leve e, se não passar, procure atendimento. Parar não é fracasso.",
    "Para quebrar o jejum: comece com algo leve, como uma fruta, uma sopa ou um pão com chá, e coma devagar. Não compense com exagero.",
@@ -386,7 +386,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 49,
-  "l": [
+  "linhas": [
    "As quatro PAUSAS",
    "Manhã: café com Deus",
    "Agradeça, leia a passagem do dia e converse com Deus do seu jeito.",
@@ -402,7 +402,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 50,
-  "l": [
+  "linhas": [
    "Meus horários",
    "Combine com o nível que você escolheu.",
    "Meu nível:  ( ) 1    ( ) 2    ( ) 3",
@@ -424,7 +424,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 51,
-  "l": [
+  "linhas": [
    "O propósito é criar",
    "ESPAÇO,",
    "não culpa."
@@ -432,7 +432,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 52,
-  "l": [
+  "linhas": [
    "Um jejum para",
    "CADA MOMENTO",
    "Vou deixar aqui alguns temas pelos quais você pode fazer o seu jejum, caso isso te ajude. Escolha um, ou mais de um, para apresentar a Deus durante estes dias.",
@@ -452,7 +452,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 53,
-  "l": [
+  "linhas": [
    "Alguém doente",
    "Salmos 35:13",
    "Abra mão de um doce ou bebida e ore toda vez que lembrar.",
@@ -474,7 +474,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 54,
-  "l": [
+  "linhas": [
    "Meu COMBINADO",
    "com Deus, do meu jeito",
    "Por que vou fazer:",
@@ -488,7 +488,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 55,
-  "l": [
+  "linhas": [
    "6. Durante e depois",
    "Não acaba na última página",
    "Ao longo dos sete dias, observe mais do que o cumprimento de uma regra. Perceba quais pensamentos voltam com frequência, quais hábitos disputam a sua atenção, quais relações precisam de cuidado e quais atitudes podem mostrar melhor o amor de Cristo. Se a renúncia deixar de ser adequada, ajuste ou interrompa.",
@@ -499,7 +499,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 56,
-  "l": [
+  "linhas": [
    "Antes do primeiro dia,",
    "ORE COMIGO",
    "“Senhor, guia minhas escolhas nestes dias. Ensina-me a buscar Tua presença com sinceridade, sabedoria e cuidado. Que minha fé apareça também nas minhas atitudes. Amém.”"
@@ -507,7 +507,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 57,
-  "l": [
+  "linhas": [
    "Tudo pronto pra gente começar",
    "7 dias",
    "para desacelerar,",
@@ -521,7 +521,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 59,
-  "l": [
+  "linhas": [
    "DIA 1",
    "Voltar ao",
    "PRIMEIRO AMOR",
@@ -531,13 +531,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 60,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 61,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 1: voltar ao primeiro amor",
    "“Aproximem-se de Deus, e ele se aproximará de vocês! Pecadores, limpem as mãos, e vocês, que têm a mente dividida, purifiquem o coração.” (Tiago 4:8, NVI)",
@@ -547,7 +547,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 62,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 1",
    "Uma caminhada com Deus começa com uma decisão simples, a de se aproximar. Talvez você esteja há muito tempo sem separar um momento para orar, talvez nunca tenha tido esse hábito. Não importa de onde está começando.",
@@ -558,7 +558,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 63,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Senhor, hoje eu quero me aproximar de Ti. Ajuda-me a deixar de lado as distrações e a separar um tempo verdadeiro para estar em Tua presença. Recebe minha sinceridade e ensina-me a caminhar contigo. Em nome de Jesus, amém.",
    "Meio-dia: uma pausa",
@@ -569,7 +569,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 64,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -584,7 +584,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 65,
-  "l": [
+  "linhas": [
    "DIA 2",
    "Aprender a",
    "OUVIR",
@@ -594,13 +594,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 66,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 67,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 2: aprender a ouvir",
    "“Fala, Senhor, pois o teu servo ouve.” (1 Samuel 3:9, NVI)",
@@ -611,7 +611,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 68,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 2",
    "Orar não é apenas falar. Também é aprender a ouvir, a meditar e a permitir que a Palavra ilumine as nossas escolhas. Numa rotina cheia de ruídos, silenciar pode parecer difícil, mas a gente pode aprender a desacelerar.",
@@ -622,7 +622,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 69,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Pai, aquieta meu coração. Dá-me atenção para compreender Tua Palavra e humildade para aprender. Que eu desenvolva um relacionamento verdadeiro contigo. Em nome de Jesus, amém.",
    "Meio-dia: uma pausa",
@@ -633,7 +633,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 70,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -648,7 +648,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 71,
-  "l": [
+  "linhas": [
    "DIA 3",
    "Entregar as",
    "PREOCUPAÇÕES",
@@ -658,13 +658,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 72,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 73,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 3: entregar as preocupações",
    "“Portanto, humilhem-se debaixo da poderosa mão de Deus, para que ele os exalte no devido tempo. Lancem sobre ele toda a sua ansiedade, porque ele cuida de vocês.” (1 Pedro 5:6-7, NVI)",
@@ -674,7 +674,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 74,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 3",
    "Há preocupações que parecem acompanhar a gente o dia inteiro. Algumas têm solução prática, outras dependem de decisões, pessoas ou circunstâncias que não controlamos.",
@@ -685,7 +685,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 75,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Deus, entrego a Ti minhas preocupações, meus medos e aquilo que não consigo controlar. Dá-me sabedoria para agir no que depende de mim e confiança para descansar no que está em Tuas mãos. Em nome de Jesus, amém.",
    "Meio-dia: uma pausa",
@@ -696,7 +696,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 76,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -711,7 +711,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 77,
-  "l": [
+  "linhas": [
    "DIA 4",
    "Examinar o",
    "CORAÇÃO",
@@ -721,13 +721,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 78,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 79,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 4: examinar o coração",
    "“Sonda-me, ó Deus, e conhece o meu coração; prova-me e conhece as minhas inquietações. Vê se no meu caminho algo te ofende e dirige-me pelo caminho eterno.”",
@@ -738,7 +738,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 80,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 4",
    "Aproximar-se de Deus também nos leva a olhar para dentro. Às vezes percebemos atitudes que precisam mudar, como a impaciência, o orgulho, as palavras duras, o ressentimento ou a falta de disposição para perdoar.",
@@ -749,7 +749,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 81,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Senhor, examina meu coração. Mostra com amor aquilo que precisa mudar em mim. Dá-me coragem para reconhecer meus erros, pedir perdão quando necessário e agir de uma maneira que reflita o caráter de Cristo. Amém.",
    "Meio-dia: uma pausa",
@@ -760,7 +760,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 82,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -775,7 +775,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 83,
-  "l": [
+  "linhas": [
    "DIA 5",
    "A renúncia que",
    "ABRE ESPAÇO",
@@ -785,13 +785,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 84,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 85,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 5: a renúncia que abre espaço",
    "“Mas acumulem para vocês tesouros nos céus, onde a traça e a ferrugem não destroem e onde os ladrões não arrombam nem furtam. Pois, onde estiver o seu tesouro, ali também estará o seu coração.” (Mateus 6:20-21, NVI)",
@@ -801,7 +801,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 86,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 5",
    "Renunciar não é apenas deixar de consumir alguma coisa. É perceber o que tem ocupado espaço demais na nossa atenção e escolher, de propósito, colocar Deus no centro.",
@@ -812,7 +812,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 87,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Pai, ensina-me a reconhecer o que tem ocupado meu coração. Que minhas escolhas sejam feitas com consciência e que a renúncia me ajude a buscar Tua presença, não a provar minha força. Amém.",
    "Meio-dia: uma pausa",
@@ -823,7 +823,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 88,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -838,7 +838,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 89,
-  "l": [
+  "linhas": [
    "DIA 6",
    "Fé que vira",
    "ATITUDE",
@@ -848,13 +848,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 90,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 91,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 6: fé que vira atitude",
    "“Se um irmão ou uma irmã precisar de roupas e do alimento de cada dia e um de vocês lhe disser: ‘Vá em paz, aqueça-se e alimente-se até satisfazer-se’, sem, porém, lhe dar o que necessita, de que adianta? Assim também a fé, por si só, se não é acompanhada de obras, está morta.” (Tiago 2:15-17, NVI)",
@@ -864,7 +864,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 92,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 6",
    "A oração muda a nossa maneira de enxergar a vida e as pessoas. Não faz sentido falar de amor ao próximo e ficar indiferente diante de uma necessidade que podemos ajudar a atender.",
@@ -875,7 +875,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 93,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Jesus, abre meus olhos para perceber as pessoas ao meu redor. Dá-me sensibilidade para reconhecer necessidades e disposição para ajudar dentro das minhas possibilidades. Que minha fé apareça também nas minhas atitudes. Amém.",
    "Meio-dia: uma pausa",
@@ -886,7 +886,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 94,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -901,7 +901,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 95,
-  "l": [
+  "linhas": [
    "DIA 7",
    "Continuar",
    "CAMINHANDO",
@@ -911,13 +911,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 96,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 97,
-  "l": [
+  "linhas": [
    "O que diz a Palavra de Deus?",
    "Dia 7: continuar caminhando",
    "“Permaneçam em mim, e eu permanecerei em vocês.” (João 15:4, NVI)",
@@ -928,7 +928,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 98,
-  "l": [
+  "linhas": [
    "Café com Deus",
    "Manhã do dia 7",
    "Chegar ao sétimo dia não significa concluir a sua relação com Deus. Esta jornada foi um começo, uma oportunidade de reorganizar prioridades e viver pequenos encontros ao longo do dia.",
@@ -939,7 +939,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 99,
-  "l": [
+  "linhas": [
    "Minha oração",
    "Senhor, obrigado por estes dias. Não quero que esta caminhada termine aqui. Ajuda-me a continuar buscando Tua presença, lendo Tua Palavra, orando com sinceridade e vivendo o que tenho aprendido. Em nome de Jesus, amém.",
    "Meio-dia: uma pausa",
@@ -950,7 +950,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 100,
-  "l": [
+  "linhas": [
    "Hoje eu entreguei:",
    "uma refeição",
    "um alimento",
@@ -965,7 +965,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 101,
-  "l": [
+  "linhas": [
    "Ao final dos 7 dias",
    "A jornada continua",
    "Se você chegou até aqui, reserve alguns minutos para olhar para o caminho percorrido. Talvez tenha conseguido viver os quatro momentos todos os dias, talvez só alguns deles, talvez tenha encontrado perguntas novas. Não transforme essa avaliação em cobrança, apenas observe com sinceridade o que aprendeu e o que deseja cultivar daqui para frente.",
@@ -976,7 +976,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 102,
-  "l": [
+  "linhas": [
    "Conclusão",
    "O café acaba, a conversa não",
    "Comecei este livro contando que só conhecia a Deus de ouvir falar. Termino dizendo que Ele estava mais perto do que eu imaginava, eu é que precisava parar um pouco para ouvir.",
@@ -989,7 +989,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 103,
-  "l": [
+  "linhas": [
    "Uma oração para",
    "CONTINUAR",
    "Senhor meu Deus, obrigado por caminhar comigo durante estes dias. Obrigado pela Tua Palavra, pelos momentos de oração e por tudo aquilo que pude perceber em meu coração. Ajuda-me a não tratar esta experiência como algo que termina na última página. Ensina-me a continuar Te buscando na rotina, nas decisões, nas dificuldades e nas pequenas alegrias. Que eu aprenda a ouvir, confiar, renunciar ao que me afasta de Ti e amar as pessoas com atitudes. Que minha vida seja um espaço de relacionamento contigo. Em nome de Jesus, amém."
@@ -997,7 +997,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 104,
-  "l": [
+  "linhas": [
    "Eu aprendi:",
    "O que mais falou ao meu coração?",
    "Que hábito quero manter com Deus?",
@@ -1007,7 +1007,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 105,
-  "l": [
+  "linhas": [
    "Orações RESPONDIDAS",
    "Volte aqui sempre que Deus responder.",
    "",
@@ -1024,13 +1024,13 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 106,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 107,
-  "l": [
+  "linhas": [
    "Continue no",
    "PORTAL",
    "cafemusicaecristo.com.br/jejum",
@@ -1042,19 +1042,19 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 108,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 109,
-  "l": [
+  "linhas": [
    "Minhas anotações"
   ]
  },
  {
   "n": 110,
-  "l": [
+  "linhas": [
    "A jornada termina aqui.",
    "A CAMINHADA",
    "com Deus",
@@ -1063,7 +1063,7 @@ export const PAGINAS_BASE: PaginaBase[] = [
  },
  {
   "n": 112,
-  "l": [
+  "linhas": [
    "Sobre o autor",
    "dani martins",
    "Dani nasceu em Minas Gerais e vive no estado de São Paulo. É casado, pai de três filhos e apaixonado por música, leitura e escrita.",
