@@ -119,6 +119,7 @@ export const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: "/livro", label: "O livro", icon: BookOpen },
       { to: "/livros", label: "Ler o e-book", icon: BookOpenText },
+      { to: "/jejum", label: "Jejum", icon: Sun },
     ],
   },
   {

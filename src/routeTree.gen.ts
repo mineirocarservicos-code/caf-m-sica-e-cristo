@@ -31,6 +31,7 @@ import { Route as SiteJogosRouteImport } from './routes/_site/jogos'
 import { Route as SiteLancamentosRouteImport } from './routes/_site/lancamentos'
 import { Route as SiteLivroRouteImport } from './routes/_site/livro'
 import { Route as SiteLivrosRouteImport } from './routes/_site/livros'
+import { Route as SiteJejumRouteImport } from './routes/_site/jejum'
 import { Route as SiteMusicasRouteImport } from './routes/_site/musicas'
 import { Route as SitePalavraRouteImport } from './routes/_site/palavra'
 import { Route as SitePlanosRouteImport } from './routes/_site/planos'
@@ -49,6 +50,7 @@ import { Route as AdminConfiguracoesRouteImport } from './routes/admin/configura
 import { Route as AdminContasRouteImport } from './routes/admin/contas'
 import { Route as AdminEstudioRouteImport } from './routes/admin/estudio'
 import { Route as AdminLivrosRouteImport } from './routes/admin/livros'
+import { Route as AdminJejumRouteImport } from './routes/admin/jejum'
 import { Route as AdminNotificacoesRouteImport } from './routes/admin/notificacoes'
 import { Route as ApiAcessoRouteImport } from './routes/api/acesso'
 import { Route as ApiAdminAgendarRouteImport } from './routes/api/admin-agendar'
@@ -203,6 +205,11 @@ const SiteLivrosRoute = SiteLivrosRouteImport.update({
   path: '/livros',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteJejumRoute = SiteJejumRouteImport.update({
+  id: '/jejum',
+  path: '/jejum',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteMusicasRoute = SiteMusicasRouteImport.update({
   id: '/musicas',
   path: '/musicas',
@@ -291,6 +298,11 @@ const AdminEstudioRoute = AdminEstudioRouteImport.update({
 const AdminLivrosRoute = AdminLivrosRouteImport.update({
   id: '/livros',
   path: '/livros',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminJejumRoute = AdminJejumRouteImport.update({
+  id: '/jejum',
+  path: '/jejum',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminNotificacoesRoute = AdminNotificacoesRouteImport.update({
@@ -536,6 +548,7 @@ export interface FileRoutesByFullPath {
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
   '/livros': typeof SiteLivrosRoute
+  '/jejum': typeof SiteJejumRoute
   '/musicas': typeof SiteMusicasRoute
   '/palavra': typeof SitePalavraRoute
   '/planos': typeof SitePlanosRoute
@@ -553,6 +566,7 @@ export interface FileRoutesByFullPath {
   '/admin/contas': typeof AdminContasRoute
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
+  '/admin/jejum': typeof AdminJejumRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
@@ -619,6 +633,7 @@ export interface FileRoutesByTo {
   '/lancamentos': typeof SiteLancamentosRoute
   '/livro': typeof SiteLivroRoute
   '/livros': typeof SiteLivrosRoute
+  '/jejum': typeof SiteJejumRoute
   '/musicas': typeof SiteMusicasRoute
   '/palavra': typeof SitePalavraRoute
   '/planos': typeof SitePlanosRoute
@@ -636,6 +651,7 @@ export interface FileRoutesByTo {
   '/admin/contas': typeof AdminContasRoute
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
+  '/admin/jejum': typeof AdminJejumRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
@@ -706,6 +722,7 @@ export interface FileRoutesById {
   '/_site/lancamentos': typeof SiteLancamentosRoute
   '/_site/livro': typeof SiteLivroRoute
   '/_site/livros': typeof SiteLivrosRoute
+  '/_site/jejum': typeof SiteJejumRoute
   '/_site/musicas': typeof SiteMusicasRoute
   '/_site/palavra': typeof SitePalavraRoute
   '/_site/planos': typeof SitePlanosRoute
@@ -723,6 +740,7 @@ export interface FileRoutesById {
   '/admin/contas': typeof AdminContasRoute
   '/admin/estudio': typeof AdminEstudioRoute
   '/admin/livros': typeof AdminLivrosRoute
+  '/admin/jejum': typeof AdminJejumRoute
   '/admin/notificacoes': typeof AdminNotificacoesRoute
   '/api/acesso': typeof ApiAcessoRoute
   '/api/admin-agendar': typeof ApiAdminAgendarRoute
@@ -794,6 +812,7 @@ export interface FileRouteTypes {
     | '/lancamentos'
     | '/livro'
     | '/livros'
+    | '/jejum'
     | '/musicas'
     | '/palavra'
     | '/planos'
@@ -811,6 +830,7 @@ export interface FileRouteTypes {
     | '/admin/contas'
     | '/admin/estudio'
     | '/admin/livros'
+    | '/admin/jejum'
     | '/admin/notificacoes'
     | '/api/acesso'
     | '/api/admin-agendar'
@@ -877,6 +897,7 @@ export interface FileRouteTypes {
     | '/lancamentos'
     | '/livro'
     | '/livros'
+    | '/jejum'
     | '/musicas'
     | '/palavra'
     | '/planos'
@@ -894,6 +915,7 @@ export interface FileRouteTypes {
     | '/admin/contas'
     | '/admin/estudio'
     | '/admin/livros'
+    | '/admin/jejum'
     | '/admin/notificacoes'
     | '/api/acesso'
     | '/api/admin-agendar'
@@ -963,6 +985,7 @@ export interface FileRouteTypes {
     | '/_site/lancamentos'
     | '/_site/livro'
     | '/_site/livros'
+    | '/_site/jejum'
     | '/_site/musicas'
     | '/_site/palavra'
     | '/_site/planos'
@@ -980,6 +1003,7 @@ export interface FileRouteTypes {
     | '/admin/contas'
     | '/admin/estudio'
     | '/admin/livros'
+    | '/admin/jejum'
     | '/admin/notificacoes'
     | '/api/acesso'
     | '/api/admin-agendar'
@@ -1218,6 +1242,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteLivrosRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/jejum': {
+      id: '/_site/jejum'
+      path: '/jejum'
+      fullPath: '/jejum'
+      preLoaderRoute: typeof SiteJejumRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/musicas': {
       id: '/_site/musicas'
       path: '/musicas'
@@ -1342,6 +1373,13 @@ declare module '@tanstack/react-router' {
       path: '/livros'
       fullPath: '/admin/livros'
       preLoaderRoute: typeof AdminLivrosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/jejum': {
+      id: '/admin/jejum'
+      path: '/jejum'
+      fullPath: '/admin/jejum'
+      preLoaderRoute: typeof AdminJejumRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/notificacoes': {
@@ -1670,6 +1708,7 @@ interface SiteRouteChildren {
   SiteLancamentosRoute: typeof SiteLancamentosRoute
   SiteLivroRoute: typeof SiteLivroRoute
   SiteLivrosRoute: typeof SiteLivrosRoute
+  SiteJejumRoute: typeof SiteJejumRoute
   SiteMusicasRoute: typeof SiteMusicasRoute
   SitePalavraRoute: typeof SitePalavraRoute
   SitePlanosRoute: typeof SitePlanosRoute
@@ -1710,6 +1749,7 @@ const SiteRouteChildren: SiteRouteChildren = {
   SiteLancamentosRoute: SiteLancamentosRoute,
   SiteLivroRoute: SiteLivroRoute,
   SiteLivrosRoute: SiteLivrosRoute,
+  SiteJejumRoute: SiteJejumRoute,
   SiteMusicasRoute: SiteMusicasRoute,
   SitePalavraRoute: SitePalavraRoute,
   SitePlanosRoute: SitePlanosRoute,
@@ -1746,6 +1786,7 @@ interface AdminRouteChildren {
   AdminContasRoute: typeof AdminContasRoute
   AdminEstudioRoute: typeof AdminEstudioRoute
   AdminLivrosRoute: typeof AdminLivrosRoute
+  AdminJejumRoute: typeof AdminJejumRoute
   AdminNotificacoesRoute: typeof AdminNotificacoesRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminMusicasIdRoute: typeof AdminMusicasIdRoute
@@ -1765,6 +1806,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminContasRoute: AdminContasRoute,
   AdminEstudioRoute: AdminEstudioRoute,
   AdminLivrosRoute: AdminLivrosRoute,
+  AdminJejumRoute: AdminJejumRoute,
   AdminNotificacoesRoute: AdminNotificacoesRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminMusicasIdRoute: AdminMusicasIdRoute,

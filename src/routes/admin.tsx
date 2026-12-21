@@ -98,6 +98,7 @@ type AdminPath =
   | "/admin/banco"
   | "/admin/notificacoes"
   | "/admin/livros"
+  | "/admin/jejum"
   | "/admin/contas"
   | "/admin/categorias-perfil"
   | "/admin/estudio";
@@ -136,6 +137,7 @@ const MENU: { group: string; items: MenuLink[] }[] = [
     group: "Conteúdo",
     items: [
       { label: "Livros (e-book)", icon: BookOpenText, to: "/admin/livros" },
+      { label: "Jejum (diário)", icon: BookOpen, to: "/admin/jejum" },
       { label: "Devocional", icon: BookOpen, resource: "devocional" },
       { label: "Blog", icon: Newspaper, resource: "blog" },
       { label: "Categorias do blog", icon: Tags, resource: "categorias-blog" },

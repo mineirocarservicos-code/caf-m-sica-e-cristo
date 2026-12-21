@@ -34,6 +34,7 @@ export type GateReason =
   | "studio"
   | "leave"
   | "invite"
+  | "jejum"
   | "friend"
   | "welcome"
   | "paid"
