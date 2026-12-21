@@ -11,6 +11,8 @@ export type Jornada = {
   finalizado_em: string | null;
   pagina_atual: number;
   updated_at: string;
+  grupo_id: string;
+  codigo: string;
 };
 
 export type Respostas = Record<string, unknown>;
@@ -151,3 +153,27 @@ export function paginaInicial(j: Jornada, r: Respostas): number {
 
 export const fmtData = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+
+// ---------- convite (jejum em grupo) ----------
+export type Convite = { proposito: string; participantes: number };
+
+export async function verConvite(codigo: string): Promise<Convite | null> {
+  const { data, error } = await db().rpc("jejum_ver_convite", { p_codigo: codigo });
+  if (error) throw new Error(error.message);
+  const row = (Array.isArray(data) ? data[0] : data) as Convite | undefined;
+  return row ?? null;
+}
+
+/** Aceita o convite: cria o jejum da pessoa no mesmo grupo e devolve o id. */
+export async function aceitarConvite(codigo: string): Promise<string> {
+  const { data, error } = await db().rpc("jejum_aceitar_convite", { p_codigo: codigo });
+  if (error) throw new Error(error.message);
+  return String(data);
+}
+
+export async function qtdParticipantes(jornadaId: string): Promise<number> {
+  const { data } = await db().rpc("jejum_qtd_participantes", { p_jornada: jornadaId });
+  return typeof data === "number" ? data : 1;
+}
+
+export const linkConvite = (codigo: string) => `${typeof window !== "undefined" ? window.location.origin : "https://cafemusicaecristo.com.br"}/jejum?convite=${encodeURIComponent(codigo)}`;

@@ -268,3 +268,70 @@ export async function makeDevotionalCard(o: { title: string; verse: string; refe
   ctx.fillText(o.url.replace(/^https?:\/\//, "").replace(/\/.*$/, ""), W / 2, 1285);
   return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))), "image/png"));
 }
+
+/** Cartão de convite para fazer um jejum junto (com o link e, se der, o QR Code). */
+export async function makeJejumConviteCard(o: { url: string; proposito: string }): Promise<Blob> {
+  const W = 1080;
+  const H = 1350;
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext("2d")!;
+  const serif = '"Fraunces", Georgia, "Times New Roman", serif';
+  const sans = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+  try { await document.fonts?.load(`700 80px ${serif}`); } catch { /* fonte reserva */ }
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#4a3022");
+  bg.addColorStop(1, "#1d130c");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `700 28px ${sans}`;
+  ctx.fillText("CAFÉ, MÚSICA E CRISTO", W / 2, 90);
+  ctx.font = "150px serif";
+  ctx.fillText("☕", W / 2, 260);
+  ctx.fillStyle = "#f7efe0";
+  ctx.font = `800 96px ${serif}`;
+  ctx.fillText("Faça um jejum", W / 2, 400);
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `800 110px ${serif}`;
+  ctx.fillText("comigo", W / 2, 520);
+  const prop = o.proposito.trim();
+  if (prop) {
+    ctx.fillStyle = "#e6d9bf";
+    ctx.font = `600 40px ${sans}`;
+    ctx.fillText(`Propósito: ${prop.slice(0, 40)}`, W / 2, 600);
+  }
+  ctx.fillStyle = "#f7efe0";
+  ctx.font = `600 36px ${sans}`;
+  ctx.fillText("7 dias de leitura, oração e entrega", W / 2, 680);
+  ctx.fillText("com o livro Café, Jejum e Oração", W / 2, 730);
+  // QR Code (serviço gratuito); se não carregar, o cartão segue só com o link
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("qr"));
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=0&format=png&data=${encodeURIComponent(o.url)}`;
+      setTimeout(() => reject(new Error("qr")), 4000);
+    });
+    ctx.fillStyle = "#f7efe0";
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 150, 790, 300, 300, 24);
+    ctx.fill();
+    ctx.drawImage(img, W / 2 - 130, 810, 260, 260);
+  } catch { /* sem QR */ }
+  ctx.fillStyle = "#7d9a32";
+  ctx.beginPath();
+  ctx.roundRect(150, 1130, W - 300, 90, 45);
+  ctx.fill();
+  ctx.fillStyle = "#fff8ea";
+  ctx.font = `800 40px ${sans}`;
+  ctx.fillText("Aponte a câmera ou abra o link  →", W / 2, 1190);
+  ctx.fillStyle = "#e0a94a";
+  ctx.font = `700 30px ${sans}`;
+  ctx.fillText(o.url.replace(/^https?:\/\//, "").slice(0, 52), W / 2, 1275);
+  return await new Promise<Blob>((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("Não foi possível criar a imagem."))), "image/png"));
+}

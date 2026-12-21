@@ -272,6 +272,58 @@ export async function runReminders(): Promise<number> {
   return sent;
 }
 
+const PAUSAS_JEJUM: { campo: string; pausa: string; title: string; body: string }[] = [
+  { campo: "h_manha", pausa: "manha", title: "☕ Hora do café com Jesus", body: "Pegue seu café, leia a passagem do dia e converse com Jesus do seu jeito." },
+  { campo: "h_meiodia", pausa: "meiodia", title: "⏸️ Meio-dia: hora da pausa", body: "Pare a correria, lembre do que leu e entregue as preocupações a Jesus." },
+  { campo: "h_tarde", pausa: "tarde", title: "🙏 Fim da tarde: hora da entrega", body: "Reveja suas atitudes e pratique a renúncia de hoje com Jesus." },
+  { campo: "h_noite", pausa: "noite", title: "🌙 Hora da gratidão", body: "Lembre do que viveu, agradeça a Jesus e escreva uma frase no seu diário." },
+];
+
+/** Avisos das 4 pausas do jejum, nos horários que a pessoa marcou em "Meus horários" (janela de 15 min do relógio). */
+export async function runAvisosJejum(): Promise<number> {
+  const now = brazilNow();
+  const agora = now.hour * 60 + now.minute;
+  const { data: jData } = await db.from("jejum_jornadas").select("id, user_id, iniciado_em").eq("status", "andamento");
+  const jornadas = (jData ?? []) as { id: string; user_id: string; iniciado_em: string }[];
+  if (!jornadas.length) return 0;
+  const ids = jornadas.map((j) => j.id);
+  const { data: rData } = await db.from("jejum_respostas").select("jornada_id, campo, valor").in("jornada_id", ids).in("campo", PAUSAS_JEJUM.map((p) => p.campo));
+  const horas = new Map<string, Map<string, number>>();
+  for (const r of (rData ?? []) as { jornada_id: string; campo: string; valor: unknown }[]) {
+    const m = typeof r.valor === "string" ? /^(\d{1,2}):(\d{2})$/.exec(r.valor) : null;
+    if (!m) continue;
+    const mapa = horas.get(r.jornada_id) ?? new Map<string, number>();
+    mapa.set(r.campo, Number(m[1]) * 60 + Number(m[2]));
+    horas.set(r.jornada_id, mapa);
+  }
+  const { data: sData } = await db.from("push_subscriptions").select("id, endpoint, p256dh, auth, user_id").in("user_id", [...new Set(jornadas.map((j) => j.user_id))]);
+  const subs = (sData ?? []) as (Sub & { user_id: string })[];
+  let sent = 0;
+  const gone: string[] = [];
+  for (const j of jornadas) {
+    const h = horas.get(j.id);
+    if (!h) continue;
+    const inicio = new Date(j.iniciado_em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const dia = Math.round((Date.parse(`${now.dateKey}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / 86400000) + 1;
+    if (dia < 1 || dia > 7) continue;
+    for (const p of PAUSAS_JEJUM) {
+      const alvo = h.get(p.campo);
+      // janela: do horário marcado até 14 minutos depois (o relógio roda a cada 15 min)
+      if (alvo === undefined || agora < alvo || agora > alvo + 14) continue;
+      const { data: claimed } = await db.from("jejum_avisos").upsert({ jornada_id: j.id, dia, pausa: p.pausa }, { onConflict: "jornada_id,dia,pausa", ignoreDuplicates: true }).select("jornada_id");
+      if (!claimed?.length) continue;
+      const content: PushContent = { title: `${p.title} · Dia ${dia}`, body: p.body, url: "/jejum", tag: `jejum-${p.pausa}` };
+      for (const s of subs.filter((x) => x.user_id === j.user_id)) {
+        const r = await sendOne(s, content);
+        if (r === "ok") sent++;
+        else if (r === "gone") gone.push(s.id);
+      }
+    }
+  }
+  if (gone.length) await db.from("push_subscriptions").delete().in("id", gone);
+  return sent;
+}
+
 /** Envia o que estiver na hora: mensagens agendadas e o versículo do dia. */
 export async function runDue(): Promise<{ processed: number; daily: boolean }> {
   let processed = 0;
@@ -335,6 +387,11 @@ export async function runDue(): Promise<{ processed: number; daily: boolean }> {
     processed += await runReminders();
   } catch {
     /* o lembrete não pode atrapalhar o resto */
+  }
+  try {
+    processed += await runAvisosJejum();
+  } catch {
+    /* os avisos do jejum não podem atrapalhar o resto */
   }
   return { processed, daily };
 }

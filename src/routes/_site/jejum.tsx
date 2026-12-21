@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, ChevronLeft, ChevronRight, List, Loader2, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, Check, ChevronLeft, ChevronRight, List, Loader2, Plus, Trash2, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/authContext";
 import { pageMeta } from "@/lib/ssr";
@@ -10,18 +10,25 @@ import {
   carregarRespostas,
   carregarTextos,
   diaConcluidoKey,
+  aceitarConvite,
   fmtData,
+  linkConvite,
   listarJornadas,
   montarPaginas,
   novaJornada,
   paginaInicial,
+  qtdParticipantes,
   salvarResposta,
+  verConvite,
+  type Convite,
   type Jornada,
   type Oracao,
   type Pagina,
   type Respostas,
 } from "@/lib/jejum";
 import { CoffeeCup } from "@/components/site/Decor";
+import { PushToggle } from "@/components/PushNotifications";
+import { makeJejumConviteCard } from "@/lib/gameCard";
 import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
 
 export const Route = createFileRoute("/_site/jejum")({
@@ -32,8 +39,14 @@ export const Route = createFileRoute("/_site/jejum")({
       path: "/jejum",
     }),
   }),
+  validateSearch: (s: Record<string, unknown>): { convite?: string | undefined } => {
+    const c = s["convite"];
+    return { convite: typeof c === "string" && /^[a-z0-9]{4,16}$/i.test(c) ? c : undefined };
+  },
   component: Jejum,
 });
+
+const CONVITE_KEY = "cmc-jejum-convite";
 
 // Cores do livro: creme, marrom, dourado e oliva.
 const PAPEL = "#f6f0e4";
@@ -50,10 +63,21 @@ function Jejum() {
   const paginas = useMemo(() => montarPaginas(textosQ.data), [textosQ.data]);
   const [aberta, setAberta] = useState<Jornada | null>(null);
   const [lista, setLista] = useState(false);
-  const [novo, setNovo] = useState(false);
+  const [novo, setNovo] = useState<false | "abrir" | "convidar">(false);
   const jornadas = jornadasQ.data ?? [];
   const decidiu = useRef(false);
   const convidou = useRef(false);
+  const { convite: conviteUrl } = Route.useSearch();
+  const [bemVindo, setBemVindo] = useState(false);
+  const [conviteJ, setConviteJ] = useState<Jornada | null>(null);
+  const [recebido, setRecebido] = useState<{ codigo: string; info: Convite } | null>(null);
+
+  // guarda o código do convite (sobrevive ao cadastro e ao pagamento)
+  useEffect(() => {
+    if (conviteUrl) {
+      try { localStorage.setItem(CONVITE_KEY, conviteUrl); } catch { /* sem armazenamento */ }
+    }
+  }, [conviteUrl]);
 
   // só o plano Pro faz o jejum digital: quem não é Pro vê o convite (pop-up) ao abrir
   useEffect(() => {
@@ -62,13 +86,30 @@ function Jejum() {
     needPro("jejum");
   }, [ready, liberado, needPro]);
 
-  // QR do livro: se já há um jejum em andamento, abre direto nele
+  // QR do livro (página nova): se já há um jejum em andamento, abre direto nele.
+  // Vindo do menu do aplicativo: mostra as boas-vindas antes.
   useEffect(() => {
     if (decidiu.current || !jornadasQ.isSuccess) return;
     decidiu.current = true;
+    let guardado: string | null = null;
+    try { guardado = localStorage.getItem(CONVITE_KEY); } catch { /* sem armazenamento */ }
+    if (guardado) {
+      const codigo = guardado;
+      verConvite(codigo)
+        .then((info) => {
+          if (info) setRecebido({ codigo, info });
+          else try { localStorage.removeItem(CONVITE_KEY); } catch { /* ok */ }
+        })
+        .catch(() => undefined);
+    }
     const andamento = jornadasQ.data.find((j) => j.status === "andamento");
-    if (andamento) setAberta(andamento);
-    else setLista(true);
+    const idx = (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
+    const veioDoMenu = idx > 0;
+    if (andamento && !veioDoMenu && !guardado) setAberta(andamento);
+    else {
+      setLista(true);
+      if (!guardado) setBemVindo(true);
+    }
   }, [jornadasQ.isSuccess, jornadasQ.data]);
 
   if (!ready || (liberado && (jornadasQ.isLoading || textosQ.isLoading))) {
@@ -117,7 +158,7 @@ function Jejum() {
         <p className="kicker">Jejum</p>
         <h1 className="page-title">Meus jejuns</h1>
         <p className="mt-2 text-sm text-[var(--text-muted)]">Comece quantos jejuns quiser. Cada propósito, uma nova jornada.</p>
-        <button type="button" onClick={() => setNovo(true)} className="btn btn-primary mt-5 w-full justify-center">
+        <button type="button" onClick={() => setNovo("abrir")} className="btn btn-primary mt-5 w-full justify-center">
           <Plus size={18} /> Começar novo jejum
         </button>
         {lista && !jornadas.length && (
@@ -142,14 +183,61 @@ function Jejum() {
           ))}
         </ul>
       </div>
+      {bemVindo && (
+        <BemVindo
+          onClose={() => setBemVindo(false)}
+          onIniciar={() => {
+            setBemVindo(false);
+            const andamento = jornadas.find((j) => j.status === "andamento");
+            if (andamento) setAberta(andamento);
+            else setNovo("abrir");
+          }}
+          onConvidar={() => {
+            setBemVindo(false);
+            const andamento = jornadas.find((j) => j.status === "andamento");
+            if (andamento) setConviteJ(andamento);
+            else setNovo("convidar");
+          }}
+        />
+      )}
       {novo && (
         <NovoJejum
           onClose={() => setNovo(false)}
           onCriar={async (proposito) => {
             const j = await novaJornada(session.user.id, proposito);
+            const depois = novo;
             setNovo(false);
             void qc.invalidateQueries({ queryKey: ["jejum-jornadas"] });
-            setAberta(j);
+            if (depois === "convidar") setConviteJ(j);
+            else setAberta(j);
+          }}
+        />
+      )}
+      {conviteJ && (
+        <ConviteModal
+          jornada={conviteJ}
+          onClose={() => {
+            const j = conviteJ;
+            setConviteJ(null);
+            if (j && !aberta && j.status === "andamento") setAberta(j);
+          }}
+        />
+      )}
+      {recebido && (
+        <ConviteRecebido
+          convite={recebido.info}
+          onNao={() => {
+            try { localStorage.removeItem(CONVITE_KEY); } catch { /* ok */ }
+            setRecebido(null);
+            setBemVindo(true);
+          }}
+          onSim={async () => {
+            const id = await aceitarConvite(recebido.codigo);
+            try { localStorage.removeItem(CONVITE_KEY); } catch { /* ok */ }
+            const lista2 = await qc.fetchQuery({ queryKey: ["jejum-jornadas", session.user.id], queryFn: listarJornadas, staleTime: 0 });
+            const nova = lista2.find((j) => j.id === id);
+            setRecebido(null);
+            if (nova) setAberta(nova);
           }}
         />
       )}
@@ -200,6 +288,94 @@ function NovoJejum({ onClose, onCriar }: { onClose: () => void; onCriar: (propos
   );
 }
 
+function BemVindo({ onClose, onIniciar, onConvidar }: { onClose: () => void; onIniciar: () => void; onConvidar: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
+        <div className="mx-auto mb-3 w-20"><CoffeeCup /></div>
+        <h2 className="text-center text-xl font-extrabold">Olá, seja bem-vindo à área de jejum digital! ☕</h2>
+        <p className="mt-3 text-center text-sm leading-6 text-[var(--text-muted)]">
+          Aqui você vai ler, aprender, preencher e arquivar toda a sua jornada e trajetória de aprendizado sobre o jejum.
+        </p>
+        <div className="mt-4 space-y-3">
+          <div className="rounded-2xl border-2 p-3 text-sm leading-6" style={{ borderColor: DOURADO, background: "#a9783f14" }}>
+            <p className="font-extrabold" style={{ color: DOURADO }}>⭐ Super importante</p>
+            <p>Você pode convidar outra pessoa para fazer o mesmo jejum, com o mesmo propósito, junto com você.</p>
+          </div>
+          <div className="rounded-2xl border-2 p-3 text-sm leading-6" style={{ borderColor: OLIVA, background: "#6b744014" }}>
+            <p className="font-extrabold" style={{ color: OLIVA }}>🔔 Avisos das pausas</p>
+            <p>O aplicativo envia notificações e lembretes de acordo com o seu planejamento: o horário da oração, a mensagem para ler e a hora de anotar.</p>
+            <PushToggle className="mt-2 inline-flex items-center gap-2 rounded-full border border-[var(--edge)] px-3 py-2 text-xs font-extrabold" />
+          </div>
+        </div>
+        <div className="mt-5 space-y-2.5">
+          <button type="button" onClick={onIniciar} className="btn btn-primary w-full justify-center"><BookOpen size={17} /> Iniciar agora</button>
+          <button type="button" onClick={onConvidar} className="btn btn-outline w-full justify-center"><Users size={17} /> Convidar alguém para fazer junto</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConviteModal({ jornada, onClose }: { jornada: Jornada; onClose: () => void }) {
+  const url = linkConvite(jornada.codigo);
+  const payload: SharePayload = {
+    title: "Faça um jejum comigo — Café, Música e Cristo",
+    text: `☕🙏 Faça um jejum comigo! São 7 dias de leitura, oração e entrega com o livro Café, Jejum e Oração${jornada.proposito ? `, pelo propósito: ${jornada.proposito}` : ""}. Entre pelo link, crie sua conta e vamos juntos:`,
+    url,
+    getImage: () => makeJejumConviteCard({ url, proposito: jornada.proposito }),
+    imageName: "convite-jejum.png",
+  };
+  return (
+    <div className="fixed inset-0 z-[310] flex items-center justify-center bg-black/70 p-4" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-center text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-3 w-20"><CoffeeCup /></div>
+        <h2 className="text-xl font-extrabold">Convidar alguém para fazer junto</h2>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Envie o convite. Quem entrar pelo link cria a conta e faz o mesmo jejum, com o mesmo propósito. As anotações de cada um ficam só com cada um.
+        </p>
+        <div className="mt-5 space-y-2">
+          <ShareButton payload={payload} label=" Enviar convite" size={18} className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[var(--brand)] px-5 text-sm font-extrabold text-[var(--brand-ink)]" />
+          <button type="button" onClick={onClose} className="btn btn-outline w-full justify-center">Fechar</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConviteRecebido({ convite, onSim, onNao }: { convite: Convite; onSim: () => Promise<void>; onNao: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [erro, setErro] = useState("");
+  return (
+    <div className="fixed inset-0 z-[320] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-center text-[var(--text)] shadow-2xl">
+        <div className="mx-auto mb-3 w-20"><CoffeeCup /></div>
+        <h2 className="text-xl font-extrabold">Você foi convidado para um jejum! 🙏</h2>
+        <p className="mt-2 text-sm text-[var(--text-muted)]">
+          Fazer junto, com o mesmo propósito{convite.proposito ? `: ${convite.proposito}` : ""}. {convite.participantes > 1 ? `${convite.participantes} pessoas já estão nessa caminhada.` : ""}
+        </p>
+        {erro && <p className="mt-2 text-sm font-semibold text-red-600">{erro}</p>}
+        <div className="mt-5 space-y-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setErro("");
+              try { await onSim(); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível entrar agora."); setBusy(false); }
+            }}
+            className="btn btn-primary w-full justify-center"
+          >
+            {busy ? <Loader2 className="animate-spin" size={18} /> : <Check size={18} />} Aceitar e começar
+          </button>
+          <button type="button" onClick={onNao} className="btn btn-outline w-full justify-center">Agora não</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- o livro
 
 type Ctx = {
@@ -221,6 +397,11 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
   const [menu, setMenu] = useState(false);
   const [fim, setFim] = useState(false);
   const [parabens, setParabens] = useState(false);
+  const [convidar, setConvidar] = useState(false);
+  const [juntos, setJuntos] = useState(1);
+  useEffect(() => {
+    void qtdParticipantes(inicial.id).then(setJuntos).catch(() => undefined);
+  }, [inicial.id]);
   const [estado, setEstado] = useState<"salvo" | "salvando" | "erro">("salvo");
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pend = useRef(new Map<string, unknown>());
@@ -363,6 +544,9 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
         </button>
       </div>
 
+      {juntos > 1 && (
+        <p className="mt-3 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-center text-xs font-bold">🤝 {juntos} pessoas fazem este jejum juntas</p>
+      )}
       {finalizado && (
         <p className="mt-3 rounded-xl bg-emerald-600/15 px-3 py-2 text-center text-xs font-bold text-emerald-700">
           Jejum finalizado em {fmtData(jornada.finalizado_em)}. Os textos estão só para leitura. As orações respondidas continuam abertas.
@@ -431,6 +615,9 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
                 );
               })}
             </div>
+            <button type="button" onClick={() => { setMenu(false); setConvidar(true); }} className="mt-4 w-full rounded-xl bg-[var(--surface-2)] px-4 py-3 text-sm font-extrabold">
+              <Users size={15} className="mr-1.5 inline" /> Convidar alguém para fazer junto
+            </button>
             {!finalizado && (
               <button type="button" onClick={() => { setMenu(false); setFim(true); }} className="mt-4 w-full rounded-xl px-4 py-3 text-sm font-extrabold text-white" style={{ background: OLIVA }}>
                 Finalizar jejum
@@ -439,6 +626,8 @@ function Livro({ jornada: inicial, paginas, onSair, onMudou }: { jornada: Jornad
           </div>
         </div>
       )}
+
+      {convidar && <ConviteModal jornada={jornada} onClose={() => setConvidar(false)} />}
 
       {parabens && (
         <div className="fixed inset-0 z-[310] flex items-center justify-center bg-black/70 p-4" onClick={() => setParabens(false)} role="dialog" aria-modal="true">
@@ -669,6 +858,11 @@ function VerPagina({ p, ctx }: { p: Pagina; ctx: Ctx }) {
           <Rotulo>{g(7)}</Rotulo>
           {L.slice(8, 11).map((o) => <Marca key={o} ctx={ctx} campo="separe" valor={o} rotulo={o} />)}
           <p className="mt-5 text-sm leading-6">{g(11)}</p>
+          <div className="mt-5 rounded-2xl border-2 p-3 text-sm leading-6" style={{ borderColor: OLIVA, background: "#6b744014" }}>
+            <p className="font-extrabold" style={{ color: OLIVA }}>🔔 Avisos das pausas</p>
+            <p>Ative as notificações para receber o lembrete de cada pausa nos horários que você marcou acima.</p>
+            <PushToggle className="mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-extrabold" />
+          </div>
         </div>
       );
     case "temas": {
