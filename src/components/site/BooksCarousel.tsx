@@ -1,8 +1,10 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BookOpen, Crown, ChevronLeft, ChevronRight } from "lucide-react";
 import { coverPath, type Book } from "@/lib/books";
 import { fileUrl } from "@/lib/db";
+import { useAuth } from "@/lib/authContext";
+import { BookGate, bookIsLocked } from "./BookGate";
 
 /** Capa de livro com lombada e sombra. */
 export function BookMockup({ book, className = "" }: { book: Book; className?: string }) {
@@ -18,6 +20,8 @@ export function BookMockup({ book, className = "" }: { book: Book; className?: s
 /** Carrossel manual em páginas de seis livros: três por linha, duas linhas. */
 export function BooksCarousel({ books }: { books: Book[] }) {
   const track = useRef<HTMLDivElement | null>(null);
+  const { plan } = useAuth();
+  const [gated, setGated] = useState<Book | null>(null);
   const orderedBooks = [...books].sort((a, b) => {
     const aMain = a.slug === "cafe-musica-e-cristo" ? 0 : 1;
     const bMain = b.slug === "cafe-musica-e-cristo" ? 0 : 1;
@@ -42,7 +46,17 @@ export function BooksCarousel({ books }: { books: Book[] }) {
               {page.map((book) => {
                 const cover = fileUrl("covers", coverPath(book));
                 return (
-                  <Link key={book.id} to="/ler/$slug" params={{ slug: book.slug }} className="group min-w-0">
+                  <Link
+                    key={book.id}
+                    to="/ler/$slug"
+                    params={{ slug: book.slug }}
+                    className="group min-w-0"
+                    onClick={(e) => {
+                      if (!bookIsLocked(book, plan)) return;
+                      e.preventDefault();
+                      setGated(book);
+                    }}
+                  >
                     <div className="relative mx-auto w-full max-w-[148px]">
                       <div className="relative aspect-[148/210] overflow-hidden rounded-[2px_6px_6px_2px] bg-[var(--surface-2)] shadow-[0_10px_20px_-10px_rgba(0,0,0,.65),3px_0_0_-2px_#e9e2d6] transition-transform duration-200 group-hover:-translate-y-1">
                         {cover ? <img src={cover} alt={book.title} loading="lazy" draggable={false} className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><BookOpen size={24} className="text-[var(--brand)]" /></span>}
@@ -63,6 +77,7 @@ export function BooksCarousel({ books }: { books: Book[] }) {
         ))}
       </div>
       {pages.length > 1 && <div className="mt-3 flex justify-end gap-2"><button type="button" onClick={() => move(-1)} aria-label="Livros anteriores" className="icon-btn"><ChevronLeft size={18} /></button><button type="button" onClick={() => move(1)} aria-label="Próximos livros" className="icon-btn"><ChevronRight size={18} /></button></div>}
+      {gated && <BookGate book={gated} onClose={() => setGated(null)} />}
     </div>
   );
 }

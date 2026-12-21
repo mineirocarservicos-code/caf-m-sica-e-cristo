@@ -19,6 +19,10 @@ export type Book = {
   text_path?: string | null;
   /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */
   access?: "free" | "pro" | null;
+  /** link para comprar o livro físico (loja) */
+  buy_url?: string | null;
+  /** livro com página de vendas própria */
+  sales_page?: boolean | null;
   /** seção da tela Livros (Biblioteca, Kids…) */
   section_id?: string | null;
   is_published: boolean;
@@ -343,3 +347,6 @@ export function slugify(s: string) {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+/** Endereço da página de vendas do livro (o livro principal tem a página /livro). */
+export const salesPath = (book: Pick<Book, "slug">) => (book.slug === "cafe-musica-e-cristo" ? "/livro" : `/comprar/${book.slug}`);

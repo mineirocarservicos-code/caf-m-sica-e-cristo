@@ -11,6 +11,7 @@ import {
   listBooks,
   removeDir,
   saveBook,
+  salesPath,
   slugify,
   textToToc,
   tocToText,
@@ -133,6 +134,8 @@ function BookForm({
   const sectionsQ = useQuery({ queryKey: ["book-sections"], queryFn: listSections });
   const [sectionId, setSectionId] = useState<string>(book?.section_id ?? "");
   const [access, setAccess] = useState<"free" | "pro">(book?.access === "pro" ? "pro" : "free");
+  const [buyUrl, setBuyUrl] = useState(book?.buy_url ?? "");
+  const [salesPage, setSalesPage] = useState(!!book?.sales_page);
   const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -158,6 +161,8 @@ function BookForm({
         description: description.trim() || null,
         is_published: published,
         access,
+        buy_url: buyUrl.trim() || null,
+        sales_page: access === "pro" ? salesPage : false,
         section_id: sectionId || (sectionsQ.data?.[0]?.id ?? null),
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
         toc: textToToc(tocText),
@@ -169,6 +174,7 @@ function BookForm({
         setCoverFile(null);
       }
 
+      let noToc = false;
       if (file) {
         // transforma o PDF em imagens e envia (3 envios ao mesmo tempo)
         const ctrl = new AbortController();
@@ -198,11 +204,10 @@ function BookForm({
         const old = saved.pages_dir;
         const text_path = await uploadTexts(dir, texts);
         const extractedToc = detectToc(texts);
-        if (!extractedToc.length) {
-          throw new Error("Não consegui ler a página SUMÁRIO deste PDF. O upload foi interrompido para não publicar um menu incompleto.");
-        }
+        noToc = !extractedToc.length;
+        // sem sumário legível o livro é salvo mesmo assim (sem menu); nada fica solto no banco
         saved = await saveBook(saved.id, {
-          toc: extractedToc,
+          ...(extractedToc.length ? { toc: extractedToc } : {}),
           pages_dir: dir,
           page_count: info.pages,
           page_width: info.width,
@@ -212,7 +217,7 @@ function BookForm({
         if (old && old !== dir) void removeDir(old).catch(() => undefined);
         setFile(null);
       }
-      setMsg({ ok: true, text: file ? "Livro enviado! Já dá para ver no site." : "Salvo!" });
+      setMsg({ ok: true, text: file ? (noToc ? "Livro enviado! Já dá para ler, mas não consegui ler a página SUMÁRIO: o menu ficou sem links." : "Livro enviado! Já dá para ver no site.") : "Salvo!" });
       onSaved(saved);
     } catch (err) {
       setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível salvar." });
@@ -270,6 +275,26 @@ function BookForm({
       if (worker) await worker.terminate();
       setBusy(false);
       setTocProgress(null);
+    }
+  };
+
+  const createSales = async () => {
+    const url = buyUrl.trim() || null;
+    if (!book) {
+      setSalesPage(true);
+      setMsg({ ok: true, text: "A página de vendas será criada quando você salvar o livro." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const updated = await saveBook(book.id, { sales_page: true, buy_url: url });
+      setSalesPage(true);
+      setMsg({ ok: true, text: `Página de vendas criada: ${salesPath(book)}` });
+      onSaved(updated);
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Não foi possível criar a página." });
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -399,6 +424,31 @@ function BookForm({
           <option value="pro">Só plano Pro</option>
         </select>
       </label>
+
+      <label className="block text-sm font-semibold">
+        Link para comprar o livro físico
+        <input value={buyUrl} onChange={(e) => setBuyUrl(e.target.value)} placeholder="https://loja.uiclap.com/titulo/…" inputMode="url" className={input} />
+      </label>
+
+      {access === "pro" && (
+        <div className="rounded-xl bg-[var(--sand)]/50 p-3 text-sm">
+          {salesPage && book ? (
+            <p>
+              Página de vendas criada:{" "}
+              <a href={salesPath(book)} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+                {salesPath(book)}
+              </a>
+              . O botão Comprar usa o link acima; é só salvar para atualizar.
+            </p>
+          ) : salesPage ? (
+            <p>A página de vendas será criada ao salvar o livro.</p>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => void createSales()} className="rounded-lg bg-[var(--coffee)] px-4 py-2.5 font-bold text-white disabled:opacity-60">
+              Criar página de vendas
+            </button>
+          )}
+        </div>
+      )}
 
       <label className="flex items-center gap-2 text-sm font-semibold">
         <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} className="h-5 w-5" />
