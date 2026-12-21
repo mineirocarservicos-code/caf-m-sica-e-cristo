@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, ChevronLeft, ChevronRight, List, Loader2, Plus, Trash2, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -27,6 +27,8 @@ import {
   type Respostas,
 } from "@/lib/jejum";
 import { CoffeeCup } from "@/components/site/Decor";
+import { BookMockup } from "@/components/site/BooksCarousel";
+import { getBookBySlug, salesPath, type Book } from "@/lib/books";
 import { PushToggle } from "@/components/PushNotifications";
 import { makeJejumConviteCard } from "@/lib/gameCard";
 import { ShareButton, type SharePayload } from "@/components/site/ShareSheet";
@@ -69,6 +71,8 @@ function Jejum() {
   const convidou = useRef(false);
   const { convite: conviteUrl } = Route.useSearch();
   const [bemVindo, setBemVindo] = useState(false);
+  const [apresentar, setApresentar] = useState(false);
+  const livroQ = useQuery({ queryKey: ["jejum-livro"], queryFn: () => getBookBySlug("cafe-jejum-e-oracao"), staleTime: 5 * 60 * 1000 });
   const [conviteJ, setConviteJ] = useState<Jornada | null>(null);
   const [recebido, setRecebido] = useState<{ codigo: string; info: Convite } | null>(null);
 
@@ -83,8 +87,8 @@ function Jejum() {
   useEffect(() => {
     if (!ready || liberado || convidou.current) return;
     convidou.current = true;
-    needPro("jejum");
-  }, [ready, liberado, needPro]);
+    setBemVindo(true);
+  }, [ready, liberado]);
 
   // QR do livro (página nova): se já há um jejum em andamento, abre direto nele.
   // Vindo do menu do aplicativo: mostra as boas-vindas antes.
@@ -132,6 +136,7 @@ function Jejum() {
             {session ? "Liberar por R$ 9,90" : "Criar conta e liberar"}
           </button>
         </div>
+        {bemVindo && <BemVindo livro={livroQ.data ?? null} pro={false} onClose={() => setBemVindo(false)} onContinuar={() => { setBemVindo(false); needPro("jejum"); }} />}
       </Casca>
     );
   }
@@ -183,17 +188,19 @@ function Jejum() {
           ))}
         </ul>
       </div>
-      {bemVindo && (
-        <BemVindo
-          onClose={() => setBemVindo(false)}
+      {bemVindo && <BemVindo livro={livroQ.data ?? null} pro onClose={() => setBemVindo(false)} onContinuar={() => { setBemVindo(false); setApresentar(true); }} />}
+      {apresentar && (
+        <Apresentacao
+          livro={livroQ.data ?? null}
+          onClose={() => setApresentar(false)}
           onIniciar={() => {
-            setBemVindo(false);
+            setApresentar(false);
             const andamento = jornadas.find((j) => j.status === "andamento");
             if (andamento) setAberta(andamento);
             else setNovo("abrir");
           }}
           onConvidar={() => {
-            setBemVindo(false);
+            setApresentar(false);
             const andamento = jornadas.find((j) => j.status === "andamento");
             if (andamento) setConviteJ(andamento);
             else setNovo("convidar");
@@ -288,30 +295,65 @@ function NovoJejum({ onClose, onCriar }: { onClose: () => void; onCriar: (propos
   );
 }
 
-function BemVindo({ onClose, onIniciar, onConvidar }: { onClose: () => void; onIniciar: () => void; onConvidar: () => void }) {
+function BemVindo({ livro, pro, onClose, onContinuar }: { livro: Book | null; pro: boolean; onClose: () => void; onContinuar: () => void }) {
   return (
     <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
       <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
-        <div className="mx-auto mb-3 w-20"><CoffeeCup /></div>
-        <h2 className="text-center text-xl font-extrabold">Olá, seja bem-vindo à área de jejum digital! ☕</h2>
-        <p className="mt-3 text-center text-sm leading-6 text-[var(--text-muted)]">
-          Aqui você vai ler, aprender, preencher e arquivar toda a sua jornada e trajetória de aprendizado sobre o jejum.
-        </p>
-        <div className="mt-4 space-y-3">
-          <div className="rounded-2xl border-2 p-3 text-sm leading-6" style={{ borderColor: DOURADO, background: "#a9783f14" }}>
-            <p className="font-extrabold" style={{ color: DOURADO }}>⭐ Super importante</p>
-            <p>Você pode convidar outra pessoa para fazer o mesmo jejum, com o mesmo propósito, junto com você.</p>
-          </div>
-          <div className="rounded-2xl border-2 p-3 text-sm leading-6" style={{ borderColor: OLIVA, background: "#6b744014" }}>
-            <p className="font-extrabold" style={{ color: OLIVA }}>🔔 Avisos das pausas</p>
-            <p>O aplicativo envia notificações e lembretes de acordo com o seu planejamento: o horário da oração, a mensagem para ler e a hora de anotar.</p>
-            <PushToggle className="mt-2 inline-flex items-center gap-2 rounded-full border border-[var(--edge)] px-3 py-2 text-xs font-extrabold" />
-          </div>
+        <div className="mx-auto mb-4 w-32">
+          {livro ? <BookMockup book={livro} /> : <CoffeeCup />}
         </div>
+        <h2 className="text-center text-xl font-extrabold">Olá! Seja bem-vindo ☕</h2>
+        <p className="mt-3 text-center text-sm leading-6 text-[var(--text-muted)]">
+          Aqui você será conduzido por uma caminhada de 7 dias em busca de algo: um jejum. Tudo fica registrado. Você escreve o seu propósito, marca os seus horários e faz as suas anotações.
+        </p>
+        <ul className="mt-4 space-y-2 text-sm leading-6">
+          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🔔 O aplicativo lembra você nos horários que escolher.</li>
+          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🪜 Você recebe o passo a passo de cada dia.</li>
+          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">📖 E ainda lê o conteúdo exclusivo do livro Café, Jejum e Oração.</li>
+          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🤝 Pode convidar alguém para fazer o mesmo jejum com você.</li>
+        </ul>
+        {pro ? (
+          <button type="button" onClick={onContinuar} className="btn btn-primary mt-5 w-full justify-center">Continuar</button>
+        ) : (
+          <>
+            <p className="mt-4 text-center text-sm font-bold">Leia todos os livros da biblioteca e faça quantos jejuns quiser, tudo por R$ 9,90.</p>
+            <button type="button" onClick={onContinuar} className="btn btn-primary mt-3 w-full justify-center">Liberar por R$ 9,90 e começar</button>
+            <p className="mt-2 text-center text-xs text-[var(--text-muted)]">Quem comprou o livro físico também libera por R$ 9,90. A conta fica vinculada a você.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Apresentacao({ livro, onClose, onIniciar, onConvidar }: { livro: Book | null; onClose: () => void; onIniciar: () => void; onConvidar: () => void }) {
+  return (
+    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
+      <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
+        <p className="kicker text-center">Antes de começar</p>
+        <h2 className="mt-1 text-center text-xl font-extrabold">Café, Jejum e Oração</h2>
+        <p className="mt-3 text-sm leading-6">
+          Este é um livro de bolso para acompanhar você durante um jejum de 7 dias. Ele é um guia e também um companheiro, que conduz você a uma rotina simples de leitura, oração e entrega, um dia de cada vez.
+        </p>
+        <p className="mt-3 text-sm font-extrabold">No livro você encontra:</p>
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6">
+          <li>o testemunho real de quem jejuou;</li>
+          <li>a explicação do que é o jejum e como ele funciona;</li>
+          <li>o propósito: criar espaço para Jesus, e não culpa;</li>
+          <li>os 7 dias com leitura, oração, entrega e anotações.</li>
+        </ul>
+        <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">Você não precisa ter jejuado antes, nem saber orar bonito. Precisa de alguns minutos por dia e vontade de estar com Jesus.</p>
         <div className="mt-5 space-y-2.5">
-          <button type="button" onClick={onIniciar} className="btn btn-primary w-full justify-center"><BookOpen size={17} /> Iniciar agora</button>
-          <button type="button" onClick={onConvidar} className="btn btn-outline w-full justify-center"><Users size={17} /> Convidar alguém para fazer junto</button>
+          {livro && (
+            <>
+              <Link to="/ler/$slug" params={{ slug: livro.slug }} className="btn btn-outline w-full justify-center"><BookOpen size={17} /> Ler o livro no digital</Link>
+              <a href={salesPath(livro)} className="btn btn-outline w-full justify-center">Comprar o livro</a>
+            </>
+          )}
+          <button type="button" onClick={onIniciar} className="btn btn-primary w-full justify-center">Iniciar jejum</button>
+          <button type="button" onClick={onConvidar} className="inline-flex w-full items-center justify-center gap-2 py-2 text-sm font-bold underline-offset-4 hover:underline"><Users size={15} /> Convidar alguém para fazer junto</button>
         </div>
       </div>
     </div>
@@ -835,6 +877,14 @@ function VerPagina({ p, ctx }: { p: Pagina; ctx: Ctx }) {
         <div>
           <Titulo>{g(0)}</Titulo>
           <p className="mt-1 text-[15px]">{g(1)}</p>
+          <div className="mt-3 rounded-xl border-2 p-3 text-[14px] leading-6" style={{ borderColor: OLIVA, background: "#6b744014" }}>
+            <p className="font-extrabold" style={{ color: OLIVA }}>Passo 1: como você vai jejuar?</p>
+            <p>O nível é só quanto tempo você fica sem comer, trocando esse tempo por oração. Escolha o que é seguro para você, sem comparar com ninguém.</p>
+            <p className="mt-1"><b>Nível 1:</b> troca uma refeição (café da manhã ou almoço) por oração. É o melhor jeito de começar.</p>
+            <p><b>Nível 2:</b> do jantar da noite anterior até o almoço.</p>
+            <p><b>Nível 3:</b> até as 15h ou 18h, para quem já jejuou e está com a saúde em dia.</p>
+            <p><b>Não vou jejuar de alimento:</b> você faz a jornada entregando outra coisa, como o celular ou um hábito.</p>
+          </div>
           <Rotulo>Meu nível</Rotulo>
           {[["1", "Nível 1"], ["2", "Nível 2"], ["3", "Nível 3"], ["nao", "Não vou jejuar de alimento"]].map(([v, t]) => {
             const on = ctx.r["nivel"] === v;
