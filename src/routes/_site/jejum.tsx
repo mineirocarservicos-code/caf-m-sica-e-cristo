@@ -65,13 +65,11 @@ function Jejum() {
   const paginas = useMemo(() => montarPaginas(textosQ.data), [textosQ.data]);
   const [aberta, setAberta] = useState<Jornada | null>(null);
   const [lista, setLista] = useState(false);
-  const [novo, setNovo] = useState<false | "abrir" | "convidar">(false);
+  const [assist, setAssist] = useState<false | "boas" | "proposito">(false);
   const jornadas = jornadasQ.data ?? [];
   const decidiu = useRef(false);
   const convidou = useRef(false);
   const { convite: conviteUrl } = Route.useSearch();
-  const [bemVindo, setBemVindo] = useState(false);
-  const [apresentar, setApresentar] = useState(false);
   const livroQ = useQuery({ queryKey: ["jejum-livro"], queryFn: () => getBookBySlug("cafe-jejum-e-oracao"), staleTime: 5 * 60 * 1000 });
   const [conviteJ, setConviteJ] = useState<Jornada | null>(null);
   const [recebido, setRecebido] = useState<{ codigo: string; info: Convite } | null>(null);
@@ -87,7 +85,7 @@ function Jejum() {
   useEffect(() => {
     if (!ready || liberado || convidou.current) return;
     convidou.current = true;
-    setBemVindo(true);
+    setAssist("boas");
   }, [ready, liberado]);
 
   // QR do livro (página nova): se já há um jejum em andamento, abre direto nele.
@@ -112,7 +110,7 @@ function Jejum() {
     if (andamento && !veioDoMenu && !guardado) setAberta(andamento);
     else {
       setLista(true);
-      if (!guardado) setBemVindo(true);
+      if (!guardado) setAssist("boas");
     }
   }, [jornadasQ.isSuccess, jornadasQ.data]);
 
@@ -136,7 +134,7 @@ function Jejum() {
             {session ? "Liberar por R$ 9,90" : "Criar conta e liberar"}
           </button>
         </div>
-        {bemVindo && <BemVindo livro={livroQ.data ?? null} pro={false} onClose={() => setBemVindo(false)} onContinuar={() => { setBemVindo(false); needPro("jejum"); }} />}
+        {assist && <Assistente livro={livroQ.data ?? null} pro={false} comeco="boas" andamento={null} onFechar={() => setAssist(false)} onLiberar={() => { setAssist(false); needPro("jejum"); }} onContinuarAndamento={() => undefined} onCriar={async () => { throw new Error("Libere o acesso primeiro."); }} onFim={() => undefined} />}
       </Casca>
     );
   }
@@ -163,7 +161,7 @@ function Jejum() {
         <p className="kicker">Jejum</p>
         <h1 className="page-title">Meus jejuns</h1>
         <p className="mt-2 text-sm text-[var(--text-muted)]">Comece quantos jejuns quiser. Cada propósito, uma nova jornada.</p>
-        <button type="button" onClick={() => setNovo("abrir")} className="btn btn-primary mt-5 w-full justify-center">
+        <button type="button" onClick={() => setAssist("proposito")} className="btn btn-primary mt-5 w-full justify-center">
           <Plus size={18} /> Começar novo jejum
         </button>
         {lista && !jornadas.length && (
@@ -188,34 +186,23 @@ function Jejum() {
           ))}
         </ul>
       </div>
-      {bemVindo && <BemVindo livro={livroQ.data ?? null} pro onClose={() => setBemVindo(false)} onContinuar={() => { setBemVindo(false); setApresentar(true); }} />}
-      {apresentar && (
-        <Apresentacao
+      {assist && (
+        <Assistente
           livro={livroQ.data ?? null}
-          onClose={() => setApresentar(false)}
-          onIniciar={() => {
-            setApresentar(false);
-            const andamento = jornadas.find((j) => j.status === "andamento");
-            if (andamento) setAberta(andamento);
-            else setNovo("abrir");
-          }}
-          onConvidar={() => {
-            setApresentar(false);
-            const andamento = jornadas.find((j) => j.status === "andamento");
-            if (andamento) setConviteJ(andamento);
-            else setNovo("convidar");
-          }}
-        />
-      )}
-      {novo && (
-        <NovoJejum
-          onClose={() => setNovo(false)}
+          pro
+          comeco={assist}
+          andamento={jornadas.find((j) => j.status === "andamento") ?? null}
+          onFechar={() => setAssist(false)}
+          onLiberar={() => undefined}
+          onContinuarAndamento={(j) => { setAssist(false); setAberta(j); }}
           onCriar={async (proposito) => {
             const j = await novaJornada(session.user.id, proposito);
-            const depois = novo;
-            setNovo(false);
             void qc.invalidateQueries({ queryKey: ["jejum-jornadas"] });
-            if (depois === "convidar") setConviteJ(j);
+            return j;
+          }}
+          onFim={(j, convidar) => {
+            setAssist(false);
+            if (convidar) setConviteJ(j);
             else setAberta(j);
           }}
         />
@@ -236,7 +223,7 @@ function Jejum() {
           onNao={() => {
             try { localStorage.removeItem(CONVITE_KEY); } catch { /* ok */ }
             setRecebido(null);
-            setBemVindo(true);
+            setAssist("boas");
           }}
           onSim={async () => {
             const id = await aceitarConvite(recebido.codigo);
@@ -256,109 +243,192 @@ function Casca({ children }: { children: ReactNode }) {
   return <div className="min-h-[70vh]">{children}</div>;
 }
 
-function NovoJejum({ onClose, onCriar }: { onClose: () => void; onCriar: (proposito: string) => Promise<void> }) {
-  const [texto, setTexto] = useState("");
+type PassoId = "boas" | "livro" | "proposito" | "nivel" | "horas" | "manha" | "meiodia" | "tarde" | "noite" | "avisos" | "pronto";
+
+const NIVEIS: { v: string; t: string; d: string }[] = [
+  { v: "1", t: "Nível 1", d: "Troco uma refeição por oração. É o melhor jeito de começar." },
+  { v: "2", t: "Nível 2", d: "Do jantar da noite anterior até o almoço." },
+  { v: "3", t: "Nível 3", d: "Até as 15h ou 18h. Só para quem já jejuou e está com a saúde em dia." },
+  { v: "nao", t: "Sem jejuar de comida", d: "Vou entregar outra coisa, como o celular ou um hábito." },
+];
+const HORAS_NIVEL: Record<string, [string, string]> = { "1": ["06:00", "10:00"], "2": ["20:00", "12:00"], "3": ["20:00", "15:00"] };
+const PAUSAS: { id: PassoId; campo: string; padrao: string; emoji: string; titulo: string; texto: string }[] = [
+  { id: "manha", campo: "h_manha", padrao: "06:00", emoji: "☕", titulo: "Que horas é o seu café com Jesus?", texto: "De manhã, agradeça, leia a passagem do dia e converse com Jesus." },
+  { id: "meiodia", campo: "h_meiodia", padrao: "12:00", emoji: "⏸️", titulo: "Que horas é a sua pausa do meio-dia?", texto: "Pare a correria, lembre do que leu e entregue as preocupações." },
+  { id: "tarde", campo: "h_tarde", padrao: "18:00", emoji: "🙏", titulo: "Que horas é a sua entrega no fim da tarde?", texto: "Reveja suas atitudes e pratique a renúncia do dia." },
+  { id: "noite", campo: "h_noite", padrao: "21:00", emoji: "🌙", titulo: "Que horas é a sua gratidão da noite?", texto: "Lembre do que viveu, agradeça e escreva uma frase." },
+];
+
+/** Passo a passo em tela cheia: uma pergunta por vez, letras grandes, sem rolagem. */
+function Assistente({ livro, pro, comeco, andamento, onFechar, onLiberar, onContinuarAndamento, onCriar, onFim }: {
+  livro: Book | null;
+  pro: boolean;
+  comeco: "boas" | "proposito";
+  andamento: Jornada | null;
+  onFechar: () => void;
+  onLiberar: () => void;
+  onContinuarAndamento: (j: Jornada) => void;
+  onCriar: (proposito: string) => Promise<Jornada>;
+  onFim: (j: Jornada, convidar: boolean) => void;
+}) {
+  const [passo, setPasso] = useState<PassoId>(comeco);
+  const [hist, setHist] = useState<PassoId[]>([]);
+  const [prop, setProp] = useState("");
+  const [nivel, setNivel] = useState("");
+  const [das, setDas] = useState("20:00");
+  const [ate, setAte] = useState("12:00");
+  const [horas, setHoras] = useState<Record<string, string>>(() => Object.fromEntries(PAUSAS.map((x) => [x.campo, x.padrao])));
+  const [jor, setJor] = useState<Jornada | null>(null);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState("");
+
+  const ir = (p: PassoId) => { setHist((h) => [...h, passo]); setErro(""); setPasso(p); };
+  const voltar = () => { const h = [...hist]; const ant = h.pop(); if (ant) { setHist(h); setPasso(ant); setErro(""); } else onFechar(); };
+  const salvar = async (campo: string, valor: unknown) => { if (jor) await salvarResposta(jor.id, campo, valor); };
+  const rodar = async (fn: () => Promise<void>) => {
+    setBusy(true); setErro("");
+    try { await fn(); } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível agora."); } finally { setBusy(false); }
+  };
+
+  const ordem: PassoId[] = ["boas", "livro", "proposito", "nivel", ...(nivel && nivel !== "nao" ? ["horas" as PassoId] : []), "manha", "meiodia", "tarde", "noite", "avisos", "pronto"];
+  const total = ordem.length;
+  const pos = Math.max(0, ordem.indexOf(passo));
+
+  const tela = (emoji: ReactNode, titulo: string, texto?: string, corpo?: ReactNode) => (
+    <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+      <div className="text-6xl">{emoji}</div>
+      <h2 className="mt-5 text-2xl font-extrabold leading-tight">{titulo}</h2>
+      {texto && <p className="mt-3 text-lg leading-7 text-[var(--text-muted)]">{texto}</p>}
+      {corpo}
+    </div>
+  );
+  const btn = "btn btn-primary w-full justify-center py-4 text-lg";
+  const inputHora = "mt-6 w-48 rounded-2xl border-2 border-[var(--edge)] bg-[var(--surface-2)] px-4 py-4 text-center text-4xl font-extrabold";
+
+  let conteudo: ReactNode = null;
+  let rodape: ReactNode = null;
+
+  if (passo === "boas") {
+    conteudo = tela(
+      livro ? <div className="w-28"><BookMockup book={livro} /></div> : "☕",
+      "Olá! Seja bem-vindo",
+      "Aqui você vai fazer uma caminhada de 7 dias com Jesus, em busca de algo: um jejum. Eu levo você passo a passo.",
+      pro ? undefined : <p className="mt-4 text-base font-bold">Leia todos os livros e faça quantos jejuns quiser, tudo por R$ 9,90.</p>,
+    );
+    rodape = pro ? <button type="button" className={btn} onClick={() => ir("livro")}>Continuar</button> : <button type="button" className={btn} onClick={onLiberar}>Liberar por R$ 9,90</button>;
+  } else if (passo === "livro") {
+    conteudo = tela(
+      "📖",
+      "Café, Jejum e Oração",
+      "No livro você encontra o testemunho real, a explicação de como o jejum funciona, o propósito e os 7 dias com leitura, oração e anotações.",
+      livro ? (
+        <div className="mt-5 flex w-full max-w-xs flex-col gap-2">
+          <Link to="/ler/$slug" params={{ slug: livro.slug }} className="btn btn-outline w-full justify-center py-3 text-base">Ler o livro no digital</Link>
+          <a href={salesPath(livro)} className="btn btn-outline w-full justify-center py-3 text-base">Comprar o livro</a>
+        </div>
+      ) : undefined,
+    );
+    rodape = andamento
+      ? <button type="button" className={btn} onClick={() => onContinuarAndamento(andamento)}>Continuar meu jejum</button>
+      : <button type="button" className={btn} onClick={() => ir("proposito")}>Iniciar jejum</button>;
+  } else if (passo === "proposito") {
+    conteudo = tela(
+      "🙏",
+      "Qual é o seu propósito?",
+      "Por quem ou pelo quê você vai jejuar?",
+      <input value={prop} onChange={(e) => setProp(e.target.value.slice(0, 120))} placeholder="Escreva aqui" className="mt-6 w-full max-w-sm rounded-2xl border-2 border-[var(--edge)] bg-[var(--surface-2)] px-4 py-4 text-center text-xl font-bold" />,
+    );
+    rodape = (
+      <button type="button" disabled={busy || !prop.trim()} className={btn} onClick={() => rodar(async () => { const j = jor ?? (await onCriar(prop.trim())); setJor(j); ir("nivel"); })}>
+        {busy ? <Loader2 className="animate-spin" /> : "Continuar"}
+      </button>
+    );
+  } else if (passo === "nivel") {
+    conteudo = (
+      <div className="flex flex-1 flex-col justify-center px-5">
+        <h2 className="text-center text-2xl font-extrabold leading-tight">Como você vai jejuar?</h2>
+        <div className="mt-4 space-y-2.5">
+          {NIVEIS.map((n) => {
+            const on = nivel === n.v;
+            return (
+              <button key={n.v} type="button" onClick={() => { setNivel(n.v); const h = HORAS_NIVEL[n.v]; if (h) { setDas(h[0]); setAte(h[1]); } }} className="w-full rounded-2xl border-2 px-4 py-3 text-left" style={{ borderColor: on ? OLIVA : "#d9c9ad", background: on ? "#6b744022" : "transparent" }}>
+                <span className="block text-lg font-extrabold">{n.t}</span>
+                <span className="block text-sm leading-5 text-[var(--text-muted)]">{n.d}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+    rodape = (
+      <button type="button" disabled={busy || !nivel} className={btn} onClick={() => rodar(async () => { await salvar("nivel", nivel); ir(nivel === "nao" ? "manha" : "horas"); })}>
+        {busy ? <Loader2 className="animate-spin" /> : "Continuar"}
+      </button>
+    );
+  } else if (passo === "horas") {
+    conteudo = tela(
+      "🍽️",
+      "Sem comer, de que horas até que horas?",
+      "É uma sugestão do seu nível. Mude se quiser. Beba água à vontade.",
+      <div className="mt-4 flex items-center gap-3">
+        <input type="time" value={das} onChange={(e) => setDas(e.target.value)} className="w-36 rounded-2xl border-2 border-[var(--edge)] bg-[var(--surface-2)] px-2 py-3 text-center text-2xl font-extrabold" />
+        <span className="text-lg font-bold">até</span>
+        <input type="time" value={ate} onChange={(e) => setAte(e.target.value)} className="w-36 rounded-2xl border-2 border-[var(--edge)] bg-[var(--surface-2)] px-2 py-3 text-center text-2xl font-extrabold" />
+      </div>,
+    );
+    rodape = (
+      <button type="button" disabled={busy} className={btn} onClick={() => rodar(async () => { await salvar("sem_comer_das", das); await salvar("sem_comer_as", ate); ir("manha"); })}>
+        {busy ? <Loader2 className="animate-spin" /> : "Continuar"}
+      </button>
+    );
+  } else if (passo === "manha" || passo === "meiodia" || passo === "tarde" || passo === "noite") {
+    const x = PAUSAS.find((q) => q.id === passo)!;
+    const prox: PassoId = passo === "manha" ? "meiodia" : passo === "meiodia" ? "tarde" : passo === "tarde" ? "noite" : "avisos";
+    conteudo = tela(
+      x.emoji,
+      x.titulo,
+      x.texto,
+      <input type="time" value={horas[x.campo] ?? x.padrao} onChange={(e) => setHoras((h) => ({ ...h, [x.campo]: e.target.value }))} className={inputHora} />,
+    );
+    rodape = (
+      <button type="button" disabled={busy} className={btn} onClick={() => rodar(async () => { await salvar(x.campo, horas[x.campo] ?? x.padrao); ir(prox); })}>
+        {busy ? <Loader2 className="animate-spin" /> : "Continuar"}
+      </button>
+    );
+  } else if (passo === "avisos") {
+    conteudo = tela(
+      "🔔",
+      "Quer que eu avise você?",
+      "Eu mando um lembrete em cada horário que você escolheu: a oração, a mensagem para ler e a hora de anotar.",
+      <PushToggle className="mt-6 inline-flex items-center gap-2 rounded-full border-2 border-[var(--edge)] px-6 py-4 text-lg font-extrabold" />,
+    );
+    rodape = <button type="button" className={btn} onClick={() => ir("pronto")}>Continuar</button>;
+  } else {
+    conteudo = tela("✨", "Tudo pronto!", "Seu jejum está preparado. Quer chamar alguém para fazer junto com você, com o mesmo propósito?");
+    rodape = (
+      <div className="space-y-2.5">
+        <button type="button" className={btn} onClick={() => jor && onFim(jor, false)}>Abrir meu livro</button>
+        <button type="button" className="btn btn-outline w-full justify-center py-3 text-base" onClick={() => jor && onFim(jor, true)}>Convidar alguém para fazer junto</button>
+      </div>
+    );
+  }
+
   return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="relative w-full max-w-sm rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
-        <h2 className="text-xl font-extrabold">Um propósito de cada vez</h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">Por quem ou pelo quê você vai jejuar? Família, cura, finanças, uma decisão…</p>
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value.slice(0, 120))}
-          placeholder="Meu propósito"
-          className="mt-4 w-full rounded-xl border border-[var(--edge)] bg-[var(--surface-2)] px-3 py-3 font-semibold"
-        />
-        {erro && <p className="mt-2 text-sm font-semibold text-red-600">{erro}</p>}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setErro("");
-            try {
-              await onCriar(texto.trim());
-            } catch (e) {
-              setErro(e instanceof Error ? e.message : "Não foi possível começar agora.");
-              setBusy(false);
-            }
-          }}
-          className="btn btn-primary mt-4 w-full justify-center"
-        >
-          {busy ? <Loader2 className="animate-spin" size={18} /> : <BookOpen size={18} />} Abrir o livro
-        </button>
+    <div className="fixed inset-0 z-[300] flex h-[100dvh] flex-col overflow-hidden bg-[var(--surface)] text-[var(--text)]" role="dialog" aria-modal="true">
+      <div className="flex items-center gap-3 px-4 pb-2 pt-4">
+        <button type="button" onClick={voltar} aria-label="Voltar" className="rounded-full p-2 hover:bg-[var(--surface-2)]"><ChevronLeft size={26} /></button>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]"><div className="h-full rounded-full transition-all" style={{ width: `${((pos + 1) / total) * 100}%`, background: OLIVA }} /></div>
+        <button type="button" onClick={onFechar} aria-label="Fechar" className="rounded-full p-2 hover:bg-[var(--surface-2)]"><X size={24} /></button>
+      </div>
+      {conteudo}
+      <div className="px-5 pb-6 pt-3">
+        {erro && <p className="mb-2 text-center text-sm font-semibold text-red-600">{erro}</p>}
+        {rodape}
       </div>
     </div>
   );
 }
 
-function BemVindo({ livro, pro, onClose, onContinuar }: { livro: Book | null; pro: boolean; onClose: () => void; onContinuar: () => void }) {
-  return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
-        <div className="mx-auto mb-4 w-32">
-          {livro ? <BookMockup book={livro} /> : <CoffeeCup />}
-        </div>
-        <h2 className="text-center text-xl font-extrabold">Olá! Seja bem-vindo ☕</h2>
-        <p className="mt-3 text-center text-sm leading-6 text-[var(--text-muted)]">
-          Aqui você será conduzido por uma caminhada de 7 dias em busca de algo: um jejum. Tudo fica registrado. Você escreve o seu propósito, marca os seus horários e faz as suas anotações.
-        </p>
-        <ul className="mt-4 space-y-2 text-sm leading-6">
-          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🔔 O aplicativo lembra você nos horários que escolher.</li>
-          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🪜 Você recebe o passo a passo de cada dia.</li>
-          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">📖 E ainda lê o conteúdo exclusivo do livro Café, Jejum e Oração.</li>
-          <li className="rounded-2xl bg-[var(--surface-2)] px-3 py-2">🤝 Pode convidar alguém para fazer o mesmo jejum com você.</li>
-        </ul>
-        {pro ? (
-          <button type="button" onClick={onContinuar} className="btn btn-primary mt-5 w-full justify-center">Continuar</button>
-        ) : (
-          <>
-            <p className="mt-4 text-center text-sm font-bold">Leia todos os livros da biblioteca e faça quantos jejuns quiser, tudo por R$ 9,90.</p>
-            <button type="button" onClick={onContinuar} className="btn btn-primary mt-3 w-full justify-center">Liberar por R$ 9,90 e começar</button>
-            <p className="mt-2 text-center text-xs text-[var(--text-muted)]">Quem comprou o livro físico também libera por R$ 9,90. A conta fica vinculada a você.</p>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Apresentacao({ livro, onClose, onIniciar, onConvidar }: { livro: Book | null; onClose: () => void; onIniciar: () => void; onConvidar: () => void }) {
-  return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/70 p-4 sm:items-center" onClick={onClose} role="dialog" aria-modal="true">
-      <div className="relative max-h-[92vh] w-full max-w-sm overflow-y-auto rounded-3xl bg-[var(--surface)] p-6 text-[var(--text)] shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute right-3 top-3 rounded-full p-1.5 hover:bg-[var(--surface-2)]"><X size={18} /></button>
-        <p className="kicker text-center">Antes de começar</p>
-        <h2 className="mt-1 text-center text-xl font-extrabold">Café, Jejum e Oração</h2>
-        <p className="mt-3 text-sm leading-6">
-          Este é um livro de bolso para acompanhar você durante um jejum de 7 dias. Ele é um guia e também um companheiro, que conduz você a uma rotina simples de leitura, oração e entrega, um dia de cada vez.
-        </p>
-        <p className="mt-3 text-sm font-extrabold">No livro você encontra:</p>
-        <ul className="mt-1 list-disc space-y-1 pl-5 text-sm leading-6">
-          <li>o testemunho real de quem jejuou;</li>
-          <li>a explicação do que é o jejum e como ele funciona;</li>
-          <li>o propósito: criar espaço para Jesus, e não culpa;</li>
-          <li>os 7 dias com leitura, oração, entrega e anotações.</li>
-        </ul>
-        <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">Você não precisa ter jejuado antes, nem saber orar bonito. Precisa de alguns minutos por dia e vontade de estar com Jesus.</p>
-        <div className="mt-5 space-y-2.5">
-          {livro && (
-            <>
-              <Link to="/ler/$slug" params={{ slug: livro.slug }} className="btn btn-outline w-full justify-center"><BookOpen size={17} /> Ler o livro no digital</Link>
-              <a href={salesPath(livro)} className="btn btn-outline w-full justify-center">Comprar o livro</a>
-            </>
-          )}
-          <button type="button" onClick={onIniciar} className="btn btn-primary w-full justify-center">Iniciar jejum</button>
-          <button type="button" onClick={onConvidar} className="inline-flex w-full items-center justify-center gap-2 py-2 text-sm font-bold underline-offset-4 hover:underline"><Users size={15} /> Convidar alguém para fazer junto</button>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ConviteModal({ jornada, onClose }: { jornada: Jornada; onClose: () => void }) {
   const url = linkConvite(jornada.codigo);
