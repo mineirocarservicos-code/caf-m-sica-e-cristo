@@ -109,8 +109,9 @@ function Ler() {
     enabled: !!book?.text_path && ready,
     staleTime: 60 * 60 * 1000,
   });
-  const coverUrl = ebook ? fileUrl("covers", book?.cover_path) : null;
-  const backUrl = ebook ? fileUrl("covers", book?.back_cover_path) : null;
+  // PDF só com o miolo: abre na capa cadastrada e termina na contracapa (livro ou e-book)
+  const coverUrl = book && !book.cover_in_pdf ? fileUrl("covers", book.cover_path) : null;
+  const backUrl = book && !book.cover_in_pdf ? fileUrl("covers", book.back_cover_path) : null;
   const lead = coverUrl ? 1 : 0;
 
   // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo. No e-book: capa, miolo e contracapa.

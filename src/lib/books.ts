@@ -17,6 +17,8 @@ export type Book = {
   cover_path?: string | null;
   /** contracapa (usada no e-book) */
   back_cover_path?: string | null;
+  /** o PDF já traz a capa na primeira página */
+  cover_in_pdf?: boolean | null;
   toc?: TocEntry[] | null;
   text_path?: string | null;
   /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */

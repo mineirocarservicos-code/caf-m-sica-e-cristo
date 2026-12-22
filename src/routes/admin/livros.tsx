@@ -140,6 +140,7 @@ function BookForm({
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [backFile, setBackFile] = useState<File | null>(null);
+  const [coverInPdf, setCoverInPdf] = useState(!!book?.cover_in_pdf);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [tocProgress, setTocProgress] = useState<string | null>(null);
@@ -164,6 +165,7 @@ function BookForm({
         access,
         buy_url: buyUrl.trim() || null,
         sales_page: access === "pro" ? salesPage : false,
+        cover_in_pdf: coverInPdf,
         section_id: sectionId || (sectionsQ.data?.[0]?.id ?? null),
         ...(book ? {} : { slug: slugify(title) || `livro-${Date.now()}` }),
         toc: textToToc(tocText),
@@ -349,6 +351,14 @@ function BookForm({
           <img src={(coverFile ? URL.createObjectURL(coverFile) : fileUrl("covers", book?.cover_path ?? undefined)) ?? undefined} alt="Prévia da capa" className="h-48 w-auto rounded-lg object-contain shadow" />
         )}
       </div>
+
+      <label className="flex items-start gap-3 rounded-xl bg-white/60 p-3 text-sm">
+        <input type="checkbox" checked={coverInPdf} onChange={(e) => setCoverInPdf(e.target.checked)} className="mt-1 h-5 w-5" />
+        <span>
+          <b className="block">O PDF já tem a capa na primeira página</b>
+          <span className="text-[var(--muted-ink)]">Deixe desmarcado quando o PDF for só o miolo: o leitor abre na capa cadastrada acima e termina na contracapa.</span>
+        </span>
+      </label>
 
       <div className="space-y-2">
         <label className="block text-sm font-semibold">
