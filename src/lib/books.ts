@@ -126,13 +126,17 @@ export async function pageUrls(book: Book): Promise<string[]> {
   return data.map((d, i) => d.signedUrl || `/f/${BUCKET}/${paths[i]}`);
 }
 
-export async function uploadBookCover(bookId: string, file: File): Promise<string> {
+/** Cada capa nova vai para um nome novo: o endereço antigo fica guardado por 1 ano no navegador e na rede, e a troca não apareceria. */
+export async function uploadBookCover(bookId: string, file: File, oldPath?: string | null): Promise<string> {
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-  const path = `livros/${bookId}/capa.${ext}`;
+  const path = `livros/${bookId}/capa-${Date.now()}.${ext}`;
   const { error } = await db().storage.from(BUCKET).upload(path, file, {
     upsert: true, contentType: file.type || "image/jpeg", cacheControl: "31536000",
   });
   if (error) throw new Error(error.message);
+  if (oldPath && oldPath !== path && oldPath.startsWith(`livros/${bookId}/capa`)) {
+    await db().storage.from(BUCKET).remove([oldPath]);
+  }
   return path;
 }
 

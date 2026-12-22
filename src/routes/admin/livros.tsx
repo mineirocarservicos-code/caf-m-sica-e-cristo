@@ -169,7 +169,7 @@ function BookForm({
       });
 
       if (coverFile) {
-        const cover_path = await uploadBookCover(saved.id, coverFile);
+        const cover_path = await uploadBookCover(saved.id, coverFile, book?.cover_path);
         saved = await saveBook(saved.id, { cover_path });
         setCoverFile(null);
       }
