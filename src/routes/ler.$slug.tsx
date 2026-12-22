@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getBookBySlug, listSections, pageUrls, type TocEntry } from "@/lib/books";
+import { getBookBySlug, listSections, loadTexts, pageUrls, type TocEntry } from "@/lib/books";
 import { songSlugFromPage } from "@/lib/qrScan";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
@@ -102,14 +102,39 @@ function Ler() {
   // O menu usa exclusivamente a transcrição da página SUMÁRIO salva no cadastro.
   const toc = book?.toc ?? [];
 
-  // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo
-  const shownUrls = useMemo(() => {
+  // textos das páginas: página sem texto (ou só com o número) é candidata a "em branco" no e-book
+  const textsQ = useQuery({
+    queryKey: ["book-texts", book?.id, book?.text_path],
+    queryFn: () => loadTexts(book!),
+    enabled: !!book?.text_path && ready,
+    staleTime: 60 * 60 * 1000,
+  });
+  const coverUrl = ebook ? fileUrl("covers", book?.cover_path) : null;
+  const backUrl = ebook ? fileUrl("covers", book?.back_cover_path) : null;
+  const lead = coverUrl ? 1 : 0;
+
+  // sem acesso: a capa + 10 páginas de prévia; com acesso: o livro todo. No e-book: capa, miolo e contracapa.
+  const { shownUrls, skipFlags } = useMemo(() => {
     const all = urlsQ.data ?? [];
-    if (need === null) return all;
-    const head = all.slice(0, 1 + PREVIEW_PAGES);
-    const tail = all.length > head.length + TAIL_PAGES ? all.slice(-TAIL_PAGES) : all.slice(head.length);
-    return [...head, ...tail];
-  }, [urlsQ.data, need]);
+    let idx = all.map((_, i) => i);
+    if (need !== null) {
+      const head = idx.slice(0, 1 + PREVIEW_PAGES);
+      idx = [...head, ...(all.length > head.length + TAIL_PAGES ? idx.slice(-TAIL_PAGES) : idx.slice(head.length))];
+    }
+    const texts = textsQ.data ?? [];
+    const urlsOut: string[] = idx.map((i) => all[i]!);
+    // candidata a em branco: sem texto algum ou só dígitos (número da página); sem texto salvo, confere pela imagem
+    const flags: boolean[] = idx.map((i) => (texts.length ? !/[^\s\d]/.test(texts[i] ?? "") : true));
+    if (coverUrl) {
+      urlsOut.unshift(coverUrl);
+      flags.unshift(false);
+    }
+    if (backUrl) {
+      urlsOut.push(backUrl);
+      flags.push(false);
+    }
+    return { shownUrls: urlsOut, skipFlags: flags };
+  }, [urlsQ.data, textsQ.data, need, coverUrl, backUrl]);
   const totalPages = shownUrls.length;
   const visible = useMemo(() => {
     if (!totalPages) return [];
@@ -347,6 +372,7 @@ function Ler() {
           ) : (
           <EbookViewer
             urls={urls}
+            skip={skipFlags}
             page={Math.min(page, total - 1)}
             onPage={setPage}
             onLockedTap={locked && !preview ? askAccess : undefined}
@@ -361,9 +387,9 @@ function Ler() {
         <TocSheet
           toc={toc}
           bookmark={bookmark.page}
-          current={page + 1}
+          current={page + 1 - lead}
           onPick={(p) => {
-            setPage(Math.max(0, Math.min(p - 1, totalPages - 1)));
+            setPage(Math.max(0, Math.min(p - 1 + lead, totalPages - 1)));
             setTocOpen(false);
           }}
           onClose={() => setTocOpen(false)}

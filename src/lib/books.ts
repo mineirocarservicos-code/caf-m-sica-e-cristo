@@ -15,6 +15,8 @@ export type Book = {
   page_height: number | null;
   pages_dir: string | null;
   cover_path?: string | null;
+  /** contracapa (usada no e-book) */
+  back_cover_path?: string | null;
   toc?: TocEntry[] | null;
   text_path?: string | null;
   /** "free" = quem tem conta grátis lê; "pro" = só plano Pro */
@@ -127,14 +129,14 @@ export async function pageUrls(book: Book): Promise<string[]> {
 }
 
 /** Cada capa nova vai para um nome novo: o endereço antigo fica guardado por 1 ano no navegador e na rede, e a troca não apareceria. */
-export async function uploadBookCover(bookId: string, file: File, oldPath?: string | null): Promise<string> {
+export async function uploadBookCover(bookId: string, file: File, oldPath?: string | null, kind: "capa" | "contracapa" = "capa"): Promise<string> {
   const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-  const path = `livros/${bookId}/capa-${Date.now()}.${ext}`;
+  const path = `livros/${bookId}/${kind}-${Date.now()}.${ext}`;
   const { error } = await db().storage.from(BUCKET).upload(path, file, {
     upsert: true, contentType: file.type || "image/jpeg", cacheControl: "31536000",
   });
   if (error) throw new Error(error.message);
-  if (oldPath && oldPath !== path && oldPath.startsWith(`livros/${bookId}/capa`)) {
+  if (oldPath && oldPath !== path && oldPath.startsWith(`livros/${bookId}/${kind}`)) {
     await db().storage.from(BUCKET).remove([oldPath]);
   }
   return path;

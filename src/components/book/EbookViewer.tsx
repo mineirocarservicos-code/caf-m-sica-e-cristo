@@ -20,15 +20,15 @@ export function isBlankPage(url: string): Promise<boolean> {
     p = (async () => {
       try {
         const res = await fetch(url);
-        if (!res.ok) return false;
-        const bmp = await createImageBitmap(await res.blob());
+        if (!res.ok) return true;
         const w = 48;
         const h = 64;
+        const bmp = await createImageBitmap(await res.blob(), { resizeWidth: w, resizeHeight: h, resizeQuality: "low" });
         const c = document.createElement("canvas");
         c.width = w;
         c.height = h;
         const ctx = c.getContext("2d", { willReadFrequently: true });
-        if (!ctx) return false;
+        if (!ctx) return true;
         ctx.drawImage(bmp, 0, 0, w, h);
         bmp.close();
         const d = ctx.getImageData(0, 0, w, h).data;
@@ -36,11 +36,11 @@ export function isBlankPage(url: string): Promise<boolean> {
         for (let i = 0; i < d.length; i += 4) lum.push(0.299 * d[i]! + 0.587 * d[i + 1]! + 0.114 * d[i + 2]!);
         const sorted = [...lum].sort((a, b) => a - b);
         const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
-        if (median < 225) return false; // fundo escuro ou colorido: é uma página de verdade
+        if (median < 205) return false; // fundo escuro ou colorido: é uma página de verdade
         const marks = lum.filter((v) => Math.abs(v - median) > 40).length;
-        return marks <= 8;
+        return marks <= 30; // sobra só número de página ou um fio
       } catch {
-        return false;
+        return true; // só é analisada quando o texto da página já está vazio
       }
     })();
     blankCache.set(url, p);
@@ -54,6 +54,7 @@ export function isBlankPage(url: string): Promise<boolean> {
  */
 export function EbookViewer({
   urls,
+  skip,
   page,
   onPage,
   onLockedTap,
@@ -61,6 +62,8 @@ export function EbookViewer({
   footer,
 }: {
   urls: string[];
+  /** true = página sem texto: só é pulada se a imagem também estiver em branco */
+  skip: boolean[];
   page: number;
   onPage: (p: number) => void;
   onLockedTap?: (() => void) | undefined;
@@ -71,16 +74,19 @@ export function EbookViewer({
   const [busy, setBusy] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
-  // pré-carrega as páginas vizinhas
+  // pré-carrega só a próxima página e já confere se as seguintes estão em branco (a virada fica instantânea)
   useEffect(() => {
-    for (let d = -1; d <= 3; d++) {
-      const u = urls[page + d];
-      if (u) {
-        const img = new Image();
-        img.src = u;
-      }
+    const nxt = urls[page + 1];
+    if (nxt) {
+      const img = new Image();
+      img.src = nxt;
     }
-  }, [page, urls]);
+    for (let d = 1; d <= 3; d++) {
+      const u = urls[page + d];
+      if (u && skip[page + d]) void isBlankPage(u);
+    }
+  }, [page, urls, skip]);
+  const blank = useCallback((i: number) => (skip[i] ? isBlankPage(urls[i]!) : Promise.resolve(false)), [skip, urls]);
 
   const step = useCallback(
     async (dir: 1 | -1) => {
@@ -89,7 +95,7 @@ export function EbookViewer({
       setBusy(true);
       try {
         let i = page + dir;
-        while (i >= 0 && i < total && (await isBlankPage(urls[i]!))) i += dir;
+        while (i >= 0 && i < total && (await blank(i))) i += dir;
         if (i >= total) {
           if (dir === 1 && onEnd) onEnd();
           return;
@@ -100,7 +106,7 @@ export function EbookViewer({
         setBusy(false);
       }
     },
-    [busy, onEnd, onLockedTap, onPage, page, total, urls],
+    [blank, busy, onEnd, onLockedTap, onPage, page, total],
   );
 
   const canPrev = page > 0;

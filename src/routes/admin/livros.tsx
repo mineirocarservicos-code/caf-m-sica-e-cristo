@@ -139,6 +139,7 @@ function BookForm({
   const [tocText, setTocText] = useState(tocToText(book?.toc));
   const [file, setFile] = useState<File | null>(null);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [backFile, setBackFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [tocProgress, setTocProgress] = useState<string | null>(null);
@@ -172,6 +173,11 @@ function BookForm({
         const cover_path = await uploadBookCover(saved.id, coverFile, book?.cover_path);
         saved = await saveBook(saved.id, { cover_path });
         setCoverFile(null);
+      }
+      if (backFile) {
+        const back_cover_path = await uploadBookCover(saved.id, backFile, book?.back_cover_path, "contracapa");
+        saved = await saveBook(saved.id, { back_cover_path });
+        setBackFile(null);
       }
 
       let noToc = false;
@@ -341,6 +347,26 @@ function BookForm({
         </label>
         {(coverFile || book?.cover_path) && (
           <img src={(coverFile ? URL.createObjectURL(coverFile) : fileUrl("covers", book?.cover_path ?? undefined)) ?? undefined} alt="Prévia da capa" className="h-48 w-auto rounded-lg object-contain shadow" />
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <label className="block text-sm font-semibold">
+          Contracapa (opcional)
+          <span className="mt-1 block text-xs font-normal text-[var(--muted-ink)]">
+            No e-book o leitor abre na capa, segue pelo miolo (PDF) e termina na contracapa.
+          </span>
+        </label>
+        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-[var(--sand)] bg-white/60 p-4">
+          <FileUp size={26} className="shrink-0 text-[var(--coffee)]" />
+          <span className="min-w-0 flex-1 text-sm">
+            <b className="block">{backFile ? backFile.name : book?.back_cover_path ? "Trocar a contracapa" : "Enviar a contracapa"}</b>
+            <span className="text-[var(--muted-ink)]">{backFile ? "Será enviada ao salvar" : book?.back_cover_path ? "Já existe uma contracapa cadastrada." : "JPG, PNG ou WebP."}</span>
+          </span>
+          <input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="hidden" onChange={(e) => setBackFile(e.target.files?.[0] ?? null)} />
+        </label>
+        {(backFile || book?.back_cover_path) && (
+          <img src={(backFile ? URL.createObjectURL(backFile) : fileUrl("covers", book?.back_cover_path ?? undefined)) ?? undefined} alt="Prévia da contracapa" className="h-48 w-auto rounded-lg object-contain shadow" />
         )}
       </div>
 
