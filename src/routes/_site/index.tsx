@@ -6,6 +6,7 @@ import { QuizChooser } from "@/components/site/QuizChooser";
 import { listBanners, listPlaylistCards, listTopSongs } from "@/lib/api";
 import { listBooks, listSections } from "@/lib/books";
 import { BookMockup, BooksCarousel } from "@/components/site/BooksCarousel";
+import { BookGate } from "@/components/site/BookGate";
 import { PlaylistsCarousel } from "@/components/site/PlaylistsCarousel";
 import { TopPlayer } from "@/components/site/TopSongs";
 import { pageMeta, safe } from "@/lib/ssr";
@@ -44,6 +45,7 @@ function Home() {
 
   const libraryId = sections.data?.find((s) => s.slug === "biblioteca")?.id;
   const bookList = books.data ?? [];
+  const [gate, setGate] = useState<(typeof bookList)[number] | null>(null);
   const mainBook = [...bookList].reverse().find((b) => !libraryId || b.section_id === libraryId) ?? bookList[bookList.length - 1];
 
   return (
@@ -170,18 +172,19 @@ function Home() {
                     Para ler e também ouvir: cada capítulo nasce de uma música autoral.
                   </p>
                   <div className="mt-6 flex flex-col items-start gap-3">
-                    <Link to="/ler/$slug" params={{ slug: mainBook.slug }} className="btn btn-primary lift"><BookOpenText size={17} /> Folhear o livro</Link>
+                    <button type="button" onClick={() => setGate(mainBook)} className="btn btn-primary lift"><BookOpenText size={17} /> Ler o livro</button>
                     <a href="https://loja.uiclap.com/titulo/ua238901" target="_blank" rel="noopener noreferrer" className="btn btn-outline lift">Comprar o livro</a>
                   </div>
                 </div>
-                <Link
-                  to="/ler/$slug"
-                  params={{ slug: mainBook.slug }}
+                <button
+                  type="button"
+                  onClick={() => setGate(mainBook)}
                   aria-label={`Abrir ${mainBook.title}`}
                   className="w-[34%] max-w-[240px] shrink-0 -rotate-3 transition duration-500 hover:rotate-0"
                 >
                   <BookMockup book={mainBook} />
-                </Link>
+                </button>
+                {gate && <BookGate book={gate} onClose={() => setGate(null)} />}
               </div>
             </div>
           </div>

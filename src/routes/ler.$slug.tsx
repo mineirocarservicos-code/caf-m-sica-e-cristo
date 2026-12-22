@@ -19,12 +19,13 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { getBookBySlug, pageUrls, type TocEntry } from "@/lib/books";
+import { getBookBySlug, listSections, pageUrls, type TocEntry } from "@/lib/books";
 import { songSlugFromPage } from "@/lib/qrScan";
 import { pageMeta, safe } from "@/lib/ssr";
 import { fileUrl } from "@/lib/db";
 import { coverPath } from "@/lib/books";
 import { BookReader, spreadPages, useDefaultMode } from "@/components/book/BookReader";
+import { EbookViewer, type ReaderCtl } from "@/components/book/EbookViewer";
 import { getSongBySlug, toTrack, type Song } from "@/lib/api";
 import { usePlayer } from "@/components/player/PlayerProvider";
 import { useAuth } from "@/lib/authContext";
@@ -90,6 +91,11 @@ function Ler() {
     enabled: !!book?.pages_dir && ready,
     staleTime: 60 * 60 * 1000,
   });
+  const sectionsQ = useQuery({ queryKey: ["book-sections"], queryFn: listSections, staleTime: 5 * 60 * 1000 });
+  // e-book (seção "E-books"): só a leitura online, em tela cheia. Livro: leitura em tela cheia + opção de folhear.
+  const ebook = !!book?.section_id && sectionsQ.data?.find((x) => x.id === book.section_id)?.slug === "ebooks";
+  const [folheto, setFolheto] = useState(false);
+  const modoFolheto = !ebook && folheto;
   const [mode, setMode] = useDefaultMode();
   const [page, setPage] = useState(0);
   const [tocOpen, setTocOpen] = useState(false);
@@ -184,67 +190,7 @@ function Ler() {
     if (page >= total - 2) void markBookFinished(uidRead, bookIdRead);
   }, [uidRead, bookIdRead, locked, total, page]);
 
-  return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">
-      {/* cabeçalho */}
-      <header className="relative z-30 flex items-center gap-2 border-b border-[var(--on)]/5 bg-[var(--bg)]/95 px-2 py-2 backdrop-blur">
-        <button
-          type="button"
-          onClick={back}
-          aria-label="Voltar"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-[var(--on)]/10"
-        >
-          <ArrowLeft size={22} />
-        </button>
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Logo compact />
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-extrabold leading-tight">{book?.title ?? "Livro"}</p>
-            <p className="truncate text-xs text-[var(--text-muted)]">{book?.subtitle ?? "Café, Música e Cristo"}</p>
-          </div>
-        </div>
-        {total > 0 && (
-          <button
-            type="button"
-            onClick={() => setMode(mode === "spread" ? "single" : "spread")}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 text-xs font-semibold"
-            aria-label={mode === "spread" ? "Ver uma página" : "Ver duas páginas, como impresso"}
-          >
-            {mode === "spread" ? <RectangleVertical size={16} /> : <Columns2 size={16} />}
-            {mode === "spread" ? "1 página" : "Impresso"}
-          </button>
-        )}
-      </header>
-
-      {/* livro */}
-      {total > 0 && (
-        <div className="flex h-14 shrink-0 items-center justify-center px-4">
-          <ChapterSong song={pageSong} onPlay={(id) => startedHere.current.add(id)} />
-        </div>
-      )}
-      <main className="relative min-h-0 flex-1">
-        {bookQ.isLoading || !ready || (book?.pages_dir && urlsQ.isLoading) ? (
-          <div className="flex h-full items-center justify-center">
-            <Loader2 size={30} className="animate-spin text-[var(--brand)]" />
-          </div>
-        ) : !book || !total ? (
-          <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-            <BookOpen size={40} className="text-[var(--brand)]" />
-            <p className="font-semibold">Este livro ainda não está disponível.</p>
-            <Link to="/livros" className="btn btn-outline btn-sm">
-              Ver livros
-            </Link>
-          </div>
-        ) : (
-          <BookReader
-            urls={urls}
-            ratio={ratio}
-            mode={mode}
-            page={Math.min(page, total - 1)}
-            onPage={setPage}
-            {...(locked && !preview ? { onLockedTap: askAccess } : {})}
-            {...(preview ? { onEnd: askAccess } : {})}
-            footer={(c) => {
+  const renderFooter = (c: ReaderCtl) => {
               if (locked) return <LockFooter kind={need ?? "account"} onAction={askAccess} preview={preview} ctl={c} />;
               return (
               <footer className="relative z-30 border-t border-[var(--on)]/5 bg-[var(--surface)]/95 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
@@ -322,8 +268,92 @@ function Ler() {
                 </div>
               </footer>
               );
-            }}
+  };
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[var(--bg)] text-[var(--text)]">
+      {/* cabeçalho */}
+      <header className="relative z-30 flex items-center gap-2 border-b border-[var(--on)]/5 bg-[var(--bg)]/95 px-2 py-2 backdrop-blur">
+        <button
+          type="button"
+          onClick={back}
+          aria-label="Voltar"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-[var(--on)]/10"
+        >
+          <ArrowLeft size={22} />
+        </button>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <Logo compact />
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-extrabold leading-tight">{book?.title ?? "Livro"}</p>
+            <p className="truncate text-xs text-[var(--text-muted)]">{book?.subtitle ?? "Café, Música e Cristo"}</p>
+          </div>
+        </div>
+        {total > 0 && !ebook && (
+          <button
+            type="button"
+            onClick={() => setFolheto(!folheto)}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 text-xs font-semibold"
+            aria-label={modoFolheto ? "Voltar para a leitura em tela cheia" : "Folhear como o livro impresso"}
+          >
+            <BookOpen size={16} />
+            {modoFolheto ? "E-book" : "Folhear"}
+          </button>
+        )}
+        {total > 0 && modoFolheto && (
+          <button
+            type="button"
+            onClick={() => setMode(mode === "spread" ? "single" : "spread")}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 text-xs font-semibold"
+            aria-label={mode === "spread" ? "Ver uma página" : "Ver duas páginas, como impresso"}
+          >
+            {mode === "spread" ? <RectangleVertical size={16} /> : <Columns2 size={16} />}
+            <span className="hidden sm:inline">{mode === "spread" ? "1 página" : "Impresso"}</span>
+          </button>
+        )}
+      </header>
+
+      {/* livro */}
+      {total > 0 && (modoFolheto || !!pageSong) && (
+        <div className="flex h-14 shrink-0 items-center justify-center px-4">
+          <ChapterSong song={pageSong} onPlay={(id) => startedHere.current.add(id)} />
+        </div>
+      )}
+      <main className="relative min-h-0 flex-1">
+        {bookQ.isLoading || !ready || (book?.pages_dir && urlsQ.isLoading) ? (
+          <div className="flex h-full items-center justify-center">
+            <Loader2 size={30} className="animate-spin text-[var(--brand)]" />
+          </div>
+        ) : !book || !total ? (
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+            <BookOpen size={40} className="text-[var(--brand)]" />
+            <p className="font-semibold">Este livro ainda não está disponível.</p>
+            <Link to="/livros" className="btn btn-outline btn-sm">
+              Ver livros
+            </Link>
+          </div>
+        ) : (
+          modoFolheto ? (
+          <BookReader
+            urls={urls}
+            ratio={ratio}
+            mode={mode}
+            page={Math.min(page, total - 1)}
+            onPage={setPage}
+            {...(locked && !preview ? { onLockedTap: askAccess } : {})}
+            {...(preview ? { onEnd: askAccess } : {})}
+            footer={renderFooter}
           />
+          ) : (
+          <EbookViewer
+            urls={urls}
+            page={Math.min(page, total - 1)}
+            onPage={setPage}
+            onLockedTap={locked && !preview ? askAccess : undefined}
+            onEnd={preview ? askAccess : undefined}
+            footer={renderFooter}
+          />
+          )
         )}
       </main>
 
