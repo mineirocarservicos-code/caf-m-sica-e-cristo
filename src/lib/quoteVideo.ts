@@ -117,7 +117,16 @@ export async function prepareQuote(input: QuoteScene): Promise<QuotePrepared> {
   const text = raw.replace(/\*/g, "");
   const m = canvas(10, 10).getContext("2d")!;
   const hi = new Set(marked.length ? marked.flatMap((w) => w.split(/\s+/)) : autoHighlight(text));
-  const words = text.split(/\s+/).map((w) => ({ w, b: hi.has(w.toLowerCase().replace(/[^\p{L}]/gu, "")) }));
+  // cada Enter que a pessoa deu vira quebra de linha no vídeo (linha em branco vira um espaço entre os blocos)
+  const words: { w: string; b: boolean; br?: boolean }[] = [];
+  text.split(/\r?\n/).forEach((par, pi) => {
+    const ws = par.split(/\s+/).filter(Boolean);
+    if (!ws.length) {
+      if (pi > 0 && words.length) words.push({ w: "", b: false, br: true });
+      return;
+    }
+    ws.forEach((w, wi) => words.push({ w, b: hi.has(w.toLowerCase().replace(/[^\p{L}]/gu, "")), ...(wi === 0 && pi > 0 && words.length ? { br: true } : {}) }));
+  });
   let size = 84;
   let rich: { t: string; b: boolean }[][] = [];
   for (; size >= 44; size -= 4) {
@@ -128,7 +137,13 @@ export async function prepareQuote(input: QuoteScene): Promise<QuotePrepared> {
     rich = [];
     let line: { t: string; b: boolean }[] = [];
     let wLine = 0;
-    for (const { w, b } of words) {
+    for (const { w, b, br } of words) {
+      if (br) {
+        rich.push(line);
+        line = [];
+        wLine = 0;
+        if (!w) continue;
+      }
       m.font = b ? bold : reg;
       const ww = m.measureText(w).width;
       if (line.length && wLine + space + ww > AREA_W) {
