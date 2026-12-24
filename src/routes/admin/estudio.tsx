@@ -323,6 +323,37 @@ function shortRef(ref: string, nums: number[]) {
   return `${base}:${parts.join(",")}`;
 }
 
+type VerseFound = Awaited<ReturnType<typeof getVerseOption>>;
+const REF_RE = /^\s*[1-3]?\s?[A-Za-zÀ-ÿ]{2,}\.?\s+\d{1,3}(?:\s*[:.,]\s*\d{1,3}(?:\s*[-–]\s*\d{1,3})?)?\s*$/;
+
+/** Quando a pessoa digita uma referência bíblica (Sl 23, João 3:16), busca o versículo e entrega para trocar o texto. */
+function useVerseFromRef(ref: string, known: string, onFound: (v: VerseFound) => void) {
+  const last = useRef(known.toLowerCase());
+  const cb = useRef(onFound);
+  cb.current = onFound;
+  useEffect(() => {
+    last.current = known.toLowerCase();
+  }, [known]);
+  useEffect(() => {
+    const r = ref.trim();
+    if (!REF_RE.test(r) || r.toLowerCase() === last.current) return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      getVerseOption({ ref: r })
+        .then((v) => {
+          if (cancelled) return;
+          last.current = v.verseRef.toLowerCase();
+          cb.current(v);
+        })
+        .catch(() => undefined);
+    }, 900);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [ref]);
+}
+
 function VerseStudio() {
   const settings = useSiteSettings();
   const [date, setDate] = useCached("v:date", todayKey());
@@ -342,6 +373,8 @@ function VerseStudio() {
   const [text, setText] = useCached("v:text", "");
   const [refText, setRefText] = useCached("v:refText", "");
   const footer = footerOf(settings.site_url);
+  // digitou outra referência na caixa "Referência": troca o texto pelo versículo dela
+  useVerseFromRef(refText, pick?.verseRef ?? "", (v) => setPick(v));
 
   // ao voltar para a tela, mantém o que já estava (versículo, trecho marcado e texto editado)
   const restored = useRef(pick !== null);
@@ -467,6 +500,7 @@ function VerseStudio() {
                     onClick={() => {
                       const base = verseText(pick.verses.filter((v) => sel.includes(v.number)).length ? pick.verses.filter((v) => sel.includes(v.number)) : pick.verses);
                       setText(fraseDoVersiculo(base, fraseN));
+                      setRefText("Café, Música e Cristo");
                       setFraseN((n) => n + 1);
                     }}
                     className="btn-mini"
@@ -478,6 +512,7 @@ function VerseStudio() {
                     onClick={() => {
                       const chosen = pick.verses.filter((v) => sel.includes(v.number));
                       setText(verseText(chosen.length ? chosen : pick.verses));
+                      setRefText(chosen.length && chosen.length < pick.verses.length ? shortRef(pick.verseRef, chosen.map((v) => v.number)) : pick.verseRef);
                     }}
                     className="btn-mini"
                   >
@@ -530,6 +565,11 @@ function PhraseStudio() {
   const [mus, setMus] = useCached<MusicChoice>("f:mus", { songId: "", start: 0 });
   const allSongs = useStudioSongs();
   const footer = footerOf(settings.site_url);
+  // digitou uma referência bíblica na assinatura: traz o versículo para a caixa da frase
+  useVerseFromRef(ref, "", (v) => {
+    setText(verseText(v.verses).slice(0, 220));
+    setRef(v.verseRef.slice(0, 60));
+  });
   const generate = () => {
     if (!text.trim()) return;
     setScene({
