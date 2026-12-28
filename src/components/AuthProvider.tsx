@@ -15,6 +15,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const auth = db().auth;
+    // se a leitura da sessão demorar (aparelho lento ou aba travada), libera o site assim mesmo depois de 4 s
+    const fallback = window.setTimeout(() => setReady(true), 4000);
     void auth.getSession().then(({ data }) => {
       setSession(data.session);
       setReady(true);
@@ -31,7 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (event === "SIGNED_IN") setGate(null);
     });
-    return () => data.subscription.unsubscribe();
+    return () => {
+      window.clearTimeout(fallback);
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   // convite de um amigo Pro: guarda o código do link (?convite=...) até a pessoa ter conta

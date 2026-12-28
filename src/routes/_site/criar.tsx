@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Music2, Quote, Share2, Sparkles } from "lucide-react";
 import { StudioApp } from "@/routes/admin/estudio";
-import { useAuth } from "@/lib/authContext";
 import { pageMeta } from "@/lib/ssr";
 
 export const Route = createFileRoute("/_site/criar")({
@@ -41,18 +40,15 @@ function Boasvindas({ onClose }: { onClose: () => void }) {
 }
 
 function Criar() {
-  const { ready } = useAuth();
   const [bemVindo, setBemVindo] = useState(true);
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 md:px-8">
       {bemVindo && <Boasvindas onClose={() => setBemVindo(false)} />}
       <p className="kicker">Estúdio</p>
       <h1 className="page-title">Crie vídeos e versículos</h1>
-      {!ready ? null : (
-        <div className="theme-dark mt-4 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
-          <StudioApp />
-        </div>
-      )}
+      <div className="theme-dark mt-4 rounded-3xl bg-[var(--bg)] p-3 text-[var(--text)] sm:p-5">
+        <StudioApp />
+      </div>
 
       <section className="mt-10">
         <h2 className="text-lg font-extrabold">Como funciona</h2>
