@@ -1,4 +1,5 @@
 import { WaitOverlay } from "@/components/site/WaitOverlay";
+import { PasswordInput } from "@/components/PasswordInput";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Camera, Crown, Download, Heart, Loader2, LogOut, Share2, ShoppingBag } from "lucide-react";
 import { downloadBlob } from "@/lib/verseImage";
@@ -156,7 +157,7 @@ function NewPassword({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} className="mt-5 space-y-2 rounded-2xl bg-[var(--surface-2)] p-4">
       <p className="font-bold">Crie sua nova senha</p>
-      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
+      <PasswordInput value={pw} onChange={(e) => setPw(e.target.value)} placeholder="Nova senha" autoComplete="new-password" className={field} />
       <button type="submit" disabled={busy} className="btn btn-primary">
         Salvar nova senha
       </button>

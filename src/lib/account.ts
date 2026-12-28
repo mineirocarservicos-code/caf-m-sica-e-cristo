@@ -13,6 +13,8 @@ export function friendlyAuthError(message: string): string {
   if (m.includes("email") && m.includes("invalid")) return "Confira o e-mail digitado.";
   if (m.includes("not confirmed")) return "Confirme seu e-mail pelo link que enviamos e tente de novo.";
   if (m.includes("rate") || m.includes("too many")) return "Muitas tentativas. Espere um minutinho.";
+  if (m.includes("fetch") || m.includes("network") || m.includes("timeout") || m.includes("503") || m.includes("unavailable") || m.includes("paused"))
+    return "O servidor não respondeu agora. Espere um minuto e tente de novo.";
   return "Não foi possível agora. Tente de novo.";
 }
 

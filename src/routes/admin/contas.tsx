@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PasswordInput } from "@/components/PasswordInput";
 import { db } from "@/lib/db";
 import { usePush } from "@/components/PushNotifications";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -386,9 +387,8 @@ function SignupAlerts() {
         </label>
         <label className="block text-sm font-semibold">
           Chave do Resend {status.data?.hasKey ? "(já salva)" : ""}
-          <input
-            type="password"
-            value={key}
+          <PasswordInput
+                        value={key}
             onChange={(e) => setKey(e.target.value)}
             placeholder={status.data?.hasKey ? "Deixe vazio para manter a atual" : "re_..."}
             className="mt-1 w-full rounded-xl border border-black/10 bg-white px-3 py-2 font-normal"

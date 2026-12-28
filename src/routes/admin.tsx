@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { PasswordInput } from "@/components/PasswordInput";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -385,9 +386,8 @@ function Login() {
           className="mt-1 w-full rounded-lg border border-[var(--line)] bg-white px-3 py-2.5 outline-none focus:border-[var(--coffee)]"
         />
         <label className="mt-4 block text-sm font-semibold">Senha</label>
-        <input
-          type="password"
-          required
+        <PasswordInput
+                    required
           minLength={6}
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           value={password}

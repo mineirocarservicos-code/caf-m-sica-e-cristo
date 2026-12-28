@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { PasswordInput } from "@/components/PasswordInput";
 import { Bookmark, BookOpenText, Crown, ListMusic, Loader2, MessageCircle, Music2, Palette, Share2, Star, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth, type GateReason } from "@/lib/authContext";
@@ -148,9 +149,8 @@ export function AuthForm({ initialMode = "signup", onDone }: { initialMode?: "si
         className={field}
       />
       {mode !== "reset" && (
-        <input
-          type="password"
-          value={password}
+        <PasswordInput
+                    value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
           placeholder="Senha (mínimo 6 caracteres)"
