@@ -14,6 +14,7 @@ import { FullscreenButton, GameFrame } from "@/components/site/GameFrame";
 import { MuteButton } from "@/components/site/MuteButton";
 import { GameResult } from "@/components/site/GameResult";
 import { makeGameCard } from "@/lib/gameCard";
+import { bush, drawArt, drawCarArt, patchSpec } from "@/lib/carrinhoArt";
 
 export const Route = createFileRoute("/_site/jogo-carrinho")({
   head: () => ({
@@ -605,6 +606,30 @@ function Carrinho() {
       ground.addColorStop(1, lv.ground[1]);
       ctx.fillStyle = ground;
       ctx.fillRect(0, hy, W, H - hy);
+      if (!lv.sea) {
+        // manchas de moita e de terra no chão, fixas no mundo, para dar sensação de velocidade e volume
+        const SP = 2.4;
+        const base = Math.floor(s.dist / SP);
+        const greenish = lv.ground[0] < "#a" || lv.name.includes("curvas");
+        const dark = greenish ? "rgba(36,92,38,.55)" : "rgba(120,80,40,.28)";
+        const lite = greenish ? "rgba(150,210,90,.32)" : "rgba(255,236,190,.3)";
+        for (let n = 22; n >= 0; n--) {
+          const k = base + n;
+          const z = 1 + (k * SP - s.dist);
+          if (z < 0.55 || z > ZFAR) continue;
+          for (let j = 0; j < 2; j++) {
+            const sp = patchSpec(k * 2 + j);
+            const x = px(z, sp.side * sp.u, s, lv);
+            const y = yAt(z);
+            const r = W * 0.2 * sc(z) * sp.size;
+            ctx.fillStyle = sp.light ? lite : dark;
+            ctx.beginPath();
+            ctx.ellipse(x, y, r, r * 0.3, 0, 0, Math.PI * 2);
+            ctx.fill();
+            if (sp.bush && greenish) bush(ctx, x, y, r * 1.1, sp.v + k);
+          }
+        }
+      }
 
       const L = 1.3;
       for (let n = 0; n < 34; n++) {
@@ -692,11 +717,7 @@ function Carrinho() {
             const x = px(dc.z, dc.side * 1.45, s, lv);
             const y = yAt(dc.z);
             const size = 70 * sc(dc.z);
-            ctx.fillStyle = "rgba(0,0,0,.2)";
-            ctx.beginPath();
-            ctx.ellipse(x, y, size * 0.4, size * 0.08, 0, 0, Math.PI * 2);
-            ctx.fill();
-            emoji(dc.e, x, y, size);
+            if (!drawArt(ctx, dc.e, x, y, size * 1.25, dc.z * 7 + dc.side)) emoji(dc.e, x, y, size);
           },
         });
       }
@@ -756,9 +777,13 @@ function Carrinho() {
               ctx.arc(x, y - size * 0.45 - quica, size * 0.75, 0, Math.PI * 2);
               ctx.fill();
             }
-            ctx.filter = "saturate(1.8) contrast(1.15) brightness(1.05)";
-            emoji(o.e, x, y - (pegar ? size * 0.12 + quica : 0), size * pulso);
-            ctx.filter = "none";
+            if (o.kind === "obs" && drawArt(ctx, o.e, x, y, size * 1.1, o.z * 3 + o.lane)) {
+              // desenho próprio (pedra)
+            } else {
+              ctx.filter = "saturate(1.8) contrast(1.15) brightness(1.05)";
+              emoji(o.e, x, y - (pegar ? size * 0.12 + quica : 0), size * pulso);
+              ctx.filter = "none";
+            }
             ctx.shadowBlur = 0;
           },
         });
@@ -787,7 +812,7 @@ function Carrinho() {
         ctx.fill();
         ctx.restore();
       }
-      drawCar(ctx, carX, yAt(CARZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
+      drawCarArt(ctx, carX, yAt(CARZ) + bob, carW, s.vx * 0.05, s.hurt > 0 && Math.floor(s.hurt * 10) % 2 === 0);
       for (const it of items) if (it.z <= 1.35) it.draw();
       if (s.turbo > 0) {
         ctx.strokeStyle = "rgba(255,255,255,.35)";
