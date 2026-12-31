@@ -669,9 +669,11 @@ function Aventura() {
         passoT -= dt;
         if (passoT <= 0) { sfx("tick"); passoT = 0.42 - Math.min(0.16, s.speed * 0.02); }
       }
-      s.vx += (s.lane - s.x) * 60 * dt;
-      s.vx *= Math.pow(0.0008, dt);
-      s.x += s.vx * dt;
+      // troca de faixa curta e rápida: vai direto para a faixa, sem deslizar
+      const dx = s.lane - s.x;
+      s.x += dx * Math.min(1, 26 * dt);
+      if (Math.abs(s.lane - s.x) < 0.01) s.x = s.lane;
+      s.vx = (s.lane - s.x) * 6;
       s.x = Math.max(-1, Math.min(1, s.x));
       s.hurt = Math.max(0, s.hurt - dt);
       s.flash = Math.max(0, s.flash - dt);
