@@ -103,6 +103,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
   let ultimoTique = -1;
   let timer = 0;
   let modal: HTMLElement | null = null;
+  const marcas = new Map<string, SVGGElement>();
 
   const se = el("div", "se");
   const estilo = el("style");
@@ -132,6 +133,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
   const camada = (q: HTMLElement) => q.querySelector<SVGSVGElement>("svg.se-camada")!;
   function desenharCena() {
     const muda = new Set(alvo.map((d) => d.id));
+    marcas.clear();
     q1.innerHTML = `${cena.svg(new Set(), "a_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
     q2.innerHTML = `${cena.svg(muda, "b_")}<svg class="se-camada" viewBox="0 0 ${VW} ${VH}"></svg>`;
   }
@@ -149,6 +151,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
 
   // Acerto: um selinho verde pequeno com ✓, só na imagem que a pessoa tocou, na beirada do erro (não tampa o cenário)
   function marcaAcerto(q: HTMLElement, d: Diferenca) {
+    marcas.get(d.id)?.remove();
     const s = camada(q);
     const k = Math.min(d.r, 16) * 0.72;
     let x = d.x + k, y = d.y - k;
@@ -157,6 +160,7 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     const g = document.createElementNS(NS, "g");
     g.innerHTML = `<g class="se-ok"><circle cx="${x}" cy="${y}" r="8" fill="#2fa84f" stroke="#fff" stroke-width="2"/><path d="M${x - 3.6} ${y + 0.2} L${x - 1} ${y + 2.8} L${x + 3.8} ${y - 2.6}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>`;
     s.append(g);
+    marcas.set(d.id, g);
   }
   // Fim do tempo: mostra onde estavam os que faltaram (contorno fino), só na imagem de baixo
   function marcaFalta(d: Diferenca) {
@@ -194,6 +198,22 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
       if (achados.has(d.id)) continue;
       const dist = Math.hypot(d.x - x, d.y - y);
       if (dist <= d.r * folga + 4 && dist < md) { md = dist; melhor = d; }
+    }
+    // tocar num erro já marcado desmarca (sem multa)
+    let marcado: Diferenca | null = null;
+    let mm = Infinity;
+    for (const d of alvo) {
+      if (!achados.has(d.id)) continue;
+      const dist = Math.hypot(d.x - x, d.y - y);
+      if (dist <= d.r * folga + 4 && dist < mm) { mm = dist; marcado = d; }
+    }
+    if (marcado && mm <= md) {
+      achados.delete(marcado.id);
+      marcas.get(marcado.id)?.remove();
+      marcas.delete(marcado.id);
+      som("clique");
+      atualizarTopo();
+      return;
     }
     if (melhor) {
       achados.add(melhor.id);
@@ -277,18 +297,26 @@ export function montarSeteErros(raiz: HTMLElement, opcoes: OpcoesErros = {}): ()
     modal = null;
   }
 
+  // Distância mínima entre dois erros: as marcas (círculo de toque e selinho verde) nunca se encostam
+  const afastamento = (a: Diferenca, b: Diferenca, k: number) => (a.r + b.r) * 1.35 + 26 * k;
+  const longe = (d: Diferenca, esc: Diferenca[], k: number) => esc.every((o) => Math.hypot(o.x - d.x, o.y - d.y) >= afastamento(o, d, k));
+
   function escolherDiferencas(evitar: Set<string> = new Set()) {
     const pref = NIVEIS[nivel].prefere;
-    // as que não saíram na rodada anterior vêm primeiro (embaralhar troca o máximo possível)
-    const mix = embaralhar(cena.difs);
-    const todas = [...mix.filter((d) => !evitar.has(d.id)), ...mix.filter((d) => evitar.has(d.id))];
-    const ordem = pref ? [...todas.filter((d) => d.tam === pref), ...todas.filter((d) => d.tam !== pref)] : todas;
     // fácil: 5 grandes + 2 pequenas; difícil: 5 pequenas + 2 grandes; médio: mistura
-    if (pref) {
-      const a = ordem.filter((d) => d.tam === pref).slice(0, 5);
-      const b = ordem.filter((d) => d.tam !== pref).slice(0, TOTAL - a.length);
-      alvo = embaralhar([...a, ...b]);
-    } else alvo = ordem.slice(0, TOTAL);
+    for (const k of [1, 0.8, 0.6, 0.4, 0.2]) {
+      for (let t = 0; t < 60; t++) {
+        const mix = embaralhar(cena.difs);
+        // as que não saíram na rodada anterior vêm primeiro (embaralhar troca o máximo possível)
+        const todas = t < 30 ? [...mix.filter((d) => !evitar.has(d.id)), ...mix.filter((d) => evitar.has(d.id))] : mix;
+        const esc: Diferenca[] = [];
+        if (pref) for (const d of todas) if (esc.length < 5 && d.tam === pref && longe(d, esc, k)) esc.push(d);
+        for (const d of todas) if (esc.length < TOTAL && !esc.includes(d) && (!pref || d.tam !== pref) && longe(d, esc, k)) esc.push(d);
+        for (const d of todas) if (esc.length < TOTAL && !esc.includes(d) && longe(d, esc, k)) esc.push(d);
+        if (esc.length >= TOTAL) { alvo = embaralhar(esc); return; }
+      }
+    }
+    alvo = embaralhar(cena.difs).slice(0, TOTAL);
   }
 
   function comecar(mesmaCena = false) {
